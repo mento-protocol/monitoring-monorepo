@@ -436,8 +436,8 @@ importers:
         specifier: 0.9.0
         version: 0.9.0
       envio:
-        specifier: 3.16.0
-        version: 3.16.0
+        specifier: 3.17.1
+        version: 3.17.1
       viem:
         specifier: 2.58.0
         version: 2.58.0(typescript@5.9.3)(zod@4.6.7)
@@ -6418,36 +6418,36 @@ packages:
     resolution: {integrity: sha512-mJcxHQmLI1sT5oxvmMg3P8hx0kuOgS4SrnvU15sPGt1RxPJ3ROsrF/pL3cQC6Hl3G2jt6L+LFVUsY7TdRvSLIA==}
     hasBin: true
 
-  envio-darwin-arm64@3.16.0:
-    resolution: {integrity: sha512-iHIIA87AD4qoLCZJf2J6TH/Ehvfz0b82bpq4x7ssPIythvwz6ghibx97bBLxAJMsrAnclQH/voC7czt1WzWZsg==}
+  envio-darwin-arm64@3.17.1:
+    resolution: {integrity: sha512-vUSfF66HJFbz/Qx9OtiUjajMx2XHXFkcWpxVP/MsqFkSa2Qzobbd6dQ6uy7pTQrN2rkYDG5C1IvrdAtDiGdP/Q==}
     cpu: [arm64]
     os: [darwin]
 
-  envio-darwin-x64@3.16.0:
-    resolution: {integrity: sha512-j846ZxHbBr3UOLEk8cofuOUMezskq4fs17oFAG2VnTQkvWbQWPI0S/k3qFmO+/YRXKkSHUQ+gj6g0ZOLAXYXFQ==}
+  envio-darwin-x64@3.17.1:
+    resolution: {integrity: sha512-08sx4UHSLclFZzzS2wki+QoYtixR0gxgkmjghTQ0ZOY7HH1HT5JbqAHjVM2/hsOkJVYXPX9wt+U0CIWX3Li1eQ==}
     cpu: [x64]
     os: [darwin]
 
-  envio-linux-arm64@3.16.0:
-    resolution: {integrity: sha512-rYCHBB6fryS2xiQHTQHUov58Pgs5iMNqrjV3bVwfPwitHZo5gdUrU7utCWknhm4Yxp0NqM8N3lNro41xjOCCJA==}
+  envio-linux-arm64@3.17.1:
+    resolution: {integrity: sha512-j/vlWqFWNXTvOiAQ2GE5kb7FxfC0JebcHSMJQlp2APxdZTuVSq+K9WDawBXNCDa+reo1//9BhdJzQ+xeNtW//g==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  envio-linux-x64-musl@3.16.0:
-    resolution: {integrity: sha512-6Z2cXHCSIgYFmuD94hcwWAgFUc1XxSYZFKIRLKG6h5l31Fu35cMpjEK1bKPr2myNCeKh5D1Dvvo9DIr6k8L8Aw==}
+  envio-linux-x64-musl@3.17.1:
+    resolution: {integrity: sha512-a2Popl4s7pasxf142ux0go6E1+SMksgH/lAZnz+FUE7AuS5WuLK/Bu9TboAMJFKQrS/RRIUkA26zM7H5hm43iQ==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  envio-linux-x64@3.16.0:
-    resolution: {integrity: sha512-BPeHwOoQb5To9WdRa3zaN2vdQGaz7JMPrcBJUQJ7MbhLQVE4otQkXzmGRFusUNlpY8oeIv053qP1xVx1GN1AJA==}
+  envio-linux-x64@3.17.1:
+    resolution: {integrity: sha512-cxaxXRxl2rL+0g4GfYIp2KVkI6k4aBZL7axPmabYy3a8jUkCFxdRDmkHM7hSzcylceDOjy49Gz28rfhy4r+iWg==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  envio@3.16.0:
-    resolution: {integrity: sha512-seypNAbTZiBgHn4yHbA5C3IonhtWVxVTNjNWMfGZlbSWcN4sKNwG9ZrFvPmpQgC0zO44YmJhjSevAtzHwW5DHg==}
+  envio@3.17.1:
+    resolution: {integrity: sha512-ewPFsB90cHdckeFci/G/GPd1vNIpWm6AEXsj/ebRXq1yXANO/evquP3zOD4Lt1hbR6r3r5g/aSpcIjqwqBftYg==}
     engines: {node: '>=22.15.0'}
     hasBin: true
 
@@ -16231,22 +16231,22 @@ snapshots:
       '@envio-dev/envio-cloud-linux-x64': 1.2.0
       '@envio-dev/envio-cloud-win32-x64': 1.2.0
 
-  envio-darwin-arm64@3.16.0:
+  envio-darwin-arm64@3.17.1:
     optional: true
 
-  envio-darwin-x64@3.16.0:
+  envio-darwin-x64@3.17.1:
     optional: true
 
-  envio-linux-arm64@3.16.0:
+  envio-linux-arm64@3.17.1:
     optional: true
 
-  envio-linux-x64-musl@3.16.0:
+  envio-linux-x64-musl@3.17.1:
     optional: true
 
-  envio-linux-x64@3.16.0:
+  envio-linux-x64@3.17.1:
     optional: true
 
-  envio@3.16.0:
+  envio@3.17.1:
     dependencies:
       '@rescript/runtime': 12.3.1
       bignumber.js: 9.3.1
@@ -16255,11 +16255,11 @@ snapshots:
       express: 4.22.3
       rescript-schema: 9.5.1
     optionalDependencies:
-      envio-darwin-arm64: 3.16.0
-      envio-darwin-x64: 3.16.0
-      envio-linux-arm64: 3.16.0
-      envio-linux-x64: 3.16.0
-      envio-linux-x64-musl: 3.16.0
+      envio-darwin-arm64: 3.17.1
+      envio-darwin-x64: 3.17.1
+      envio-linux-arm64: 3.17.1
+      envio-linux-x64: 3.17.1
+      envio-linux-x64-musl: 3.17.1
     transitivePeerDependencies:
       - rescript
       - supports-color
@@ -16772,7 +16772,7 @@ snapshots:
       cookie-signature: 1.0.6
       debug: 2.6.9
       depd: 2.0.0
-      encodeurl: 2.0.0
+      encodeurl: 2.0.3
       escape-html: 1.0.3
       etag: 1.8.1
       finalhandler: 1.3.2
@@ -16780,11 +16780,11 @@ snapshots:
       http-errors: 2.0.1
       merge-descriptors: 1.0.3
       methods: 1.1.2
-      on-finished: 2.4.1
+      on-finished: 2.4.2
       parseurl: 1.3.3
       path-to-regexp: 0.1.13
       proxy-addr: 2.0.8
-      qs: 6.16.1
+      qs: 6.17.1
       range-parser: 1.2.1
       safe-buffer: 5.2.1
       send: 0.19.2
