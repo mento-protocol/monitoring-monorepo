@@ -668,8 +668,8 @@ importers:
         specifier: ^2.9.0
         version: 2.9.0
       '@web3icons/react':
-        specifier: ^4.1.25
-        version: 4.1.25(react@19.3.1)
+        specifier: ^4.1.26
+        version: 4.1.26(react@19.3.1)
       graphql:
         specifier: ^17.0.2
         version: 17.0.2
@@ -5368,11 +5368,11 @@ packages:
   '@vitest/utils@4.1.12':
     resolution: {integrity: sha512-Q3awXrwOfEV+qc3WmO5ONyE0yO7Q1gQ9/oyHxGLZ/pl7N3NO/ZztqQwKLuwMkV+CA1JYSIeO3gkHnRDIo4AVaA==}
 
-  '@web3icons/common@0.11.54':
-    resolution: {integrity: sha512-zrVHK3E/spo2v2HOqgQWOsQb4X8aRpGOZYdfi3Ev228zw8f5X5D8Il4IegD+qR0a/AKZaoXa/HRvOqysKW3jBQ==}
+  '@web3icons/common@0.11.55':
+    resolution: {integrity: sha512-fwwoWmA1gAxCElRBsPP/y7S1i7yJBzd5X3v9wJmcVZ5AzKoRXQp4iho5uazdSFzz6Jrriu8gZ0RAWC/dUDQZuw==}
 
-  '@web3icons/react@4.1.25':
-    resolution: {integrity: sha512-ZD2EZuhij51HHIQQ5Gyen2JO+kp9jQa9rDO94LG/hhsVwpViherTXe7dO54apnulTZ60j4GLr2EjaubQS4jvBw==}
+  '@web3icons/react@4.1.26':
+    resolution: {integrity: sha512-SRziHhVKbxv4UepwXACiN82ZyfLCVvlcIawp43LxfnD91LcdRnmOWHBZ9C74hkHs8hkyssCYS9FICmPfTnAo/w==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
 
@@ -15117,11 +15117,11 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.0
 
-  '@web3icons/common@0.11.54': {}
+  '@web3icons/common@0.11.55': {}
 
-  '@web3icons/react@4.1.25(react@19.3.1)':
+  '@web3icons/react@4.1.26(react@19.3.1)':
     dependencies:
-      '@web3icons/common': 0.11.54
+      '@web3icons/common': 0.11.55
       react: 19.3.1
 
   '@webassemblyjs/ast@1.14.1':
