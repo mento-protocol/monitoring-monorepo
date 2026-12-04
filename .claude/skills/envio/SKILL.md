@@ -60,9 +60,12 @@ Docs: <https://docs.envio.dev/docs/HyperIndex/hosted-service>
 4. **Promote** — when sync completes, call `deployment promote` to swap `prod_status` to `prod`. Only then does the public GraphQL endpoint point at the new deployment.
 
 Each new deployment performs a full re-index. Use
-`pnpm deploy:indexer:rollback <last-good-sha> --dry-run` and then the guarded
-rollback wrapper; direct promotion is only its fast path when the old
-deployment is still retained.
+`pnpm deploy:indexer:rollback <last-good-sha> --dry-run`, then
+`pnpm deploy:indexer:verify <last-good-sha>` (after `git fetch origin main
+envio`), and then the guarded rollback wrapper; direct promotion is only its
+fast path when the old deployment is still retained. A pruned target verifies
+after its resync, before the promote. See `docs/deployment.md` § Rollback a
+Bad Promotion.
 
 ### Deployment cleanup inventory
 

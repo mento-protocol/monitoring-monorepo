@@ -184,11 +184,10 @@ commit:
    The rollback script also fetches `origin/envio` and refuses slow rollbacks to
    commits outside that deploy-branch history.
 
-2. Run the rollback. Preview the plan first with `--dry-run`:
+2. Preview the plan with `--dry-run`:
 
    ```bash
    pnpm deploy:indexer:rollback <last-good-sha> --dry-run
-   pnpm deploy:indexer:rollback <last-good-sha>
    ```
 
    - **Fast path** - the last-good deployment is still one of Envio's live
@@ -202,12 +201,37 @@ commit:
      deleting an approved non-prod deployment
      ([envio.dev/app](https://envio.dev/app/mento-protocol/mento)).
 
-3. Wait the full five-minute propagation window. Run
+3. Verify the rollback target before it goes back to production. Every
+   re-promote needs a passing candidate verify on the target SHA, the fast path
+   included; a check takes minutes, a bad promote is an outage.
+   - **Fast path** - verify the still-registered target, then roll back only
+     if the verify passes. The rollback script does not run this check itself.
+
+     ```bash
+     git fetch origin main envio
+     pnpm deploy:indexer:verify <last-good-sha>
+     pnpm deploy:indexer:rollback <last-good-sha>
+     ```
+
+     The verifier reads the target's schema and replay config from Git, so the
+     commit must exist in your clone. If `git rev-parse <last-good-sha>` still
+     fails after the fetch, fetch the full SHA: `git fetch origin <full-sha>`.
+     If the verify fails, do not promote that target: pick an earlier
+     last-good SHA from step 1 or escalate.
+
+   - **Slow path** - the pruned deployment has nothing to verify yet. Repeat
+     the `--dry-run` right before the rollback; if it now reports the fast path,
+     follow the fast path. Otherwise run
+     `pnpm deploy:indexer:rollback <last-good-sha>` and follow the printed
+     checklist: the verify runs after the resync, before its promote step.
+
+4. Wait the full five-minute propagation window. Run
    `pnpm deploy:indexer:verify <last-good-sha> --prod`, then verify the affected
    production API, dashboard page, and browser console.
 
-4. Roll forward later by promoting the fixed deployment:
-   `pnpm deploy:indexer:promote <fixed-sha>`.
+5. Roll forward later through `/deploy-indexer` for the fixed SHA. It runs the
+   candidate verify before promoting; do not use the bare promote command as a
+   shortcut.
 
 ---
 

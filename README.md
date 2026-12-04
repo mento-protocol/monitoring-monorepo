@@ -346,7 +346,8 @@ an explicitly authorized `/deploy-indexer --resume-preload <commit>`; do not
 use the bare promote command as a shortcut.
 
 If a promotion turns out bad, roll back with
-`pnpm deploy:indexer:rollback <last-good-sha>` - see
+`pnpm deploy:indexer:rollback <last-good-sha>`; a still-registered target
+must pass `pnpm deploy:indexer:verify <last-good-sha>` first - see
 [docs/deployment.md](./docs/deployment.md#rollback-a-bad-promotion).
 
 The `mento` project on [Envio Cloud](https://envio.dev/app/mento-protocol/mento)
