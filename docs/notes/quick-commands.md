@@ -35,7 +35,7 @@ pnpm deploy:indexer:perf <commit>     # Combined status/metrics/log snapshot for
 pnpm deploy:indexer:verify <commit>   # Require sync, core rows, schema-compatible sUSDS baseline/sampler integrity, and Polygon replay
 pnpm deploy:indexer:promote <commit>  # Promote a synced deployment to prod; human-approved only, agents never auto-promote
 pnpm deploy:indexer:verify <commit> --prod  # After propagation, match fixed-endpoint _meta identity to target; verify semantic data
-pnpm deploy:indexer:rollback <last-good-sha>  # Restore prod: re-promote if registered, else rebuild + resync
+pnpm deploy:indexer:rollback <last-good-sha>  # Restore prod: re-promote if registered (verify <last-good-sha> first), else rebuild + resync
 
 # Code health (CodeScene-equivalent OSS checks)
 pnpm code-health:knip              # Strict all-package knip; blocking

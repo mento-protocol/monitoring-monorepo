@@ -474,7 +474,7 @@ whether to roll back. Don't auto-rollback — promote-to-prior is destructive.
 - **Production verify:** `pnpm deploy:indexer:verify <TARGET_COMMIT> --prod` passed after propagation
 - **Production API verify:** endpoint + fields checked, or explicitly skipped by `--no-verify`
 - **UI verify:** pages checked + console errors found, or explicitly skipped by `--no-verify`
-- **Rollback command (paste-ready):** `pnpm deploy:indexer:rollback <PREVIOUS_PROD_COMMIT>` — or "(none captured)" if `PREVIOUS_PROD_COMMIT` was empty.
+- **Rollback command (paste-ready):** `pnpm deploy:indexer:rollback <PREVIOUS_PROD_COMMIT>`, run only after `pnpm deploy:indexer:verify <PREVIOUS_PROD_COMMIT>` passes (`docs/deployment.md` § Rollback a Bad Promotion) — or "(none captured)" if `PREVIOUS_PROD_COMMIT` was empty.
 
 ## Idempotency
 
