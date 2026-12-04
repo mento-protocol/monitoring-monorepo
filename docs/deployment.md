@@ -206,15 +206,21 @@ commit:
    included; a check takes minutes, a bad promote is an outage:
 
    ```bash
+   git fetch origin main envio
    pnpm deploy:indexer:verify <last-good-sha>
    ```
 
+   The verifier reads the target's schema and replay config from Git, so the
+   commit must exist in your clone. If `git rev-parse <last-good-sha>` still
+   fails after the fetch, fetch the full SHA: `git fetch origin <full-sha>`.
    - **Fast path** - run it now, then run the rollback only if it passes:
      `pnpm deploy:indexer:rollback <last-good-sha>`. The rollback script does
      not run this check itself.
-   - **Slow path** - the pruned deployment has nothing to verify yet. Run
-     `pnpm deploy:indexer:rollback <last-good-sha>`, then follow the printed
-     checklist: the verify runs after the resync, before its promote step.
+   - **Slow path** - the pruned deployment has nothing to verify yet. Repeat
+     the `--dry-run` right before the rollback; if it now reports the fast path,
+     verify first. Then run `pnpm deploy:indexer:rollback <last-good-sha>` and
+     follow the printed checklist: the verify runs after the resync, before its
+     promote step.
 
 4. Wait the full five-minute propagation window. Run
    `pnpm deploy:indexer:verify <last-good-sha> --prod`, then verify the affected
