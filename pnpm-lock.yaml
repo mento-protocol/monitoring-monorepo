@@ -383,8 +383,8 @@ importers:
         specifier: 5.0.5
         version: 5.0.5
       '@google-cloud/secret-manager':
-        specifier: 7.2.0
-        version: 7.2.0
+        specifier: 8.0.0
+        version: 8.0.0
       env-schema:
         specifier: 8.0.2
         version: 8.0.2
@@ -1665,8 +1665,8 @@ packages:
     resolution: {integrity: sha512-0i3JkkwAdGGk6AlMnFm1Vf+XtpIL73ki/MZWvXDPoN37nABf/9LFHtYeo8tW77vHSQS00ykC2ygHnUL1gkYAXg==}
     engines: {node: '>=22'}
 
-  '@google-cloud/secret-manager@7.2.0':
-    resolution: {integrity: sha512-SQ/e9mo7Pl5QpFIn3GOa8K/PhS+3HgQnlWpMZbaE1UiZBa42AFB+EqxWQZOljv0kNwemo/PWiesAh8TywU9uVw==}
+  '@google-cloud/secret-manager@8.0.0':
+    resolution: {integrity: sha512-RUvUiFBuhsNvK8Mj9Mo116rLB3TsS+8r+LufOWiFvyF8r4A8m/l5Tx5+8PcfL4OTrHjGdCBdcERsvuDFGD/pMw==}
     engines: {node: '>=22'}
 
   '@graphql-typed-document-node/core@3.2.0':
@@ -11569,7 +11569,7 @@ snapshots:
 
   '@google-cloud/promisify@6.2.0': {}
 
-  '@google-cloud/secret-manager@7.2.0':
+  '@google-cloud/secret-manager@8.0.0':
     dependencies:
       google-gax: 6.12.1
     transitivePeerDependencies:
