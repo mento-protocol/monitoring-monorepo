@@ -145,6 +145,7 @@ export function useBridgeFlowUrlState(): BridgeFlowUrlState {
     const canonical = canonicalizeBridgeFlowParams(
       new URLSearchParams(paramsRef.current),
     );
+    // react-doctor-disable-next-line effect/no-derived-state, effect/no-initialize-state -- URL canonicalization rewrites browser history and must run post-hydration (the SSR pass renders the raw params), same contract as cdp-owner-search
     if (canonical.toString() !== paramsRef.current) commitParams(canonical);
   }, [commitParams]);
 
@@ -154,9 +155,11 @@ export function useBridgeFlowUrlState(): BridgeFlowUrlState {
     const params = canonicalizeBridgeFlowParams(
       new URLSearchParams(nextParams),
     );
+    // react-doctor-disable-next-line effect/no-derived-state -- syncs hook state from router navigation (an external source), and may rewrite browser history
     if (params.toString() !== nextParams) commitParams(params);
     else {
       paramsRef.current = nextParams;
+      // react-doctor-disable-next-line effect/no-derived-state -- mirrors the external router URL; it cannot be computed during render without dropping history rewrites
       setState(parseBridgeFlowUrlState(params));
     }
   }, [commitParams, searchParams]);

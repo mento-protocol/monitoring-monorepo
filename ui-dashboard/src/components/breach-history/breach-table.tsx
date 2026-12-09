@@ -2,7 +2,6 @@
 
 // Sort state lives in the parent so a sort change can also reset pagination.
 
-import React from "react";
 import type { DeviationThresholdBreach } from "@/lib/types";
 import type { Network } from "@/lib/networks";
 import { SortableTh } from "@/components/sortable-th";
