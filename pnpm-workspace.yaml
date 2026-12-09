@@ -90,6 +90,8 @@ packageConfigs:
     saveExact: true
 
 overrides:
+  # GHSA-w3gc-668g-rf8f: patched cross-spawn 7.x floor 7.1.1.
+  "cross-spawn@>=7.0.0 <7.1.1": 7.1.1
   # Preserve the deployed glob closure during the lint-toolchain update.
   "glob@13.0.6>minimatch": 10.2.5
   # GHSA-mrhx-c7xc-m3w5: patch existing 4.x consumers without forcing 3.x.
@@ -200,22 +202,27 @@ overrides:
   "minimatch@^3.0.0": ^3.1.4
   "minimatch@^9.0.0": ^9.0.7
   "minimatch@^10.0.0": ^10.2.3
+  # GHSA-cf2h-pxjq-68xw: patched 11.x floor 11.0.7.
+  "minimatch@>=11.0.0 <11.0.10": 11.0.10
   # GHSA-q7qp-rjg7-q26m: patched floor for the existing 2.x consumer.
   "multer@>=2.0.0 <2.5.0": 2.5.0
   "@opentelemetry/core@<2.8.0": 2.8.0
   "path-to-regexp@^8.0.0": ^8.4.0
   "picomatch@^2.0.0": ^2.3.2
-  # GHSA-r292-9mhp-454m: 7.5.21 bounds long-path selection recursion.
-  "@trunkio/launcher>tar": 7.5.21
-  "tar@>=7.0.0 <7.5.21": 7.5.21
+  # GHSA-r292-9mhp-454m, then the December 2026 tar advisories (GHSA-xm6h-2993-3ch9
+  # and siblings) have no 7.x fix: 8.0.4 is the floor. tar is dev-only here,
+  # via @trunkio/launcher, and tar 8 needs Node >= 22.
+  "@trunkio/launcher>tar": 8.0.4
+  "tar@>=7.0.0 <8.0.4": 8.0.4
   "@lhci/cli>tmp": 0.2.7
   "external-editor>tmp": 0.2.7
   "uuid@<11.1.1": 11.1.1
   # GHSA-4cwx-7wf7-3272: 7.29.0 fixes private cache directive handling.
   "undici@>=7.23.0 <7.29.0": 7.29.0
   "webpack@>=5.0.0 <5.104.1": 5.106.2
-  "lighthouse>ws": 7.5.11
-  "ws@>=8.0.0 <8.21.0": 8.21.0
+  # GHSA-37g9-w4hg-h9qr: patched floors 7.5.14 and 8.23.0.
+  "lighthouse>ws": 7.5.14
+  "ws@>=8.0.0 <8.23.1": 8.23.1
   # GHSA-8xcm-r25x-g524, GHSA-m8rv-5g2x-5cg5, GHSA-v3r7-h72x-cjcm.
   # GHSA-rfgv-xxqx-mfg5 / GHSA-xjj6-f33q-929c: patched 6.x floor.
   "undici@<6.29.1": 6.29.1

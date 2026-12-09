@@ -22,6 +22,8 @@ minimumReleaseAgeExclude:
   - vite
 
 overrides:
+  # GHSA-w3gc-668g-rf8f: patched cross-spawn 7.x floor 7.1.1.
+  "cross-spawn@>=7.0.0 <7.1.1": 7.1.1
   # Preserve the deployed metadata parser during the lint-toolchain update.
   "normalize-package-data>semver": 7.8.1
   # GHSA-27r3-jxmh-p828: retain the framework's 2.x parser line.

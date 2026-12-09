@@ -20,6 +20,8 @@ minimumReleaseAgeExclude:
   - vite
 
 overrides:
+  # GHSA-w3gc-668g-rf8f: patched cross-spawn 7.x floor 7.1.1.
+  "cross-spawn@>=7.0.0 <7.1.1": 7.1.1
   # Keep the existing production metadata parser on its deployed dependency.
   "normalize-package-data>semver": 7.8.1
   # GHSA-27r3-jxmh-p828: retain the framework's 2.x parser line.
@@ -66,7 +68,8 @@ overrides:
   # GHSA-587h-7wmj-h5pm: patched 8.0/8.1 floor; retain the Vite 8 line.
   "vite@>=8.0.0 <8.1.6": 8.1.6
   # GHSA-96hv-2xvq-fx4p: 8.21.0 fixes fragment-driven memory exhaustion.
-  ws@<8.21.0: 8.21.0
+  # GHSA-37g9-w4hg-h9qr: 8.23.0 is the patched 8.x floor.
+  ws@<8.23.1: 8.23.1
 
 # pnpm 11 records dependency build-script policy explicitly.
 allowBuilds:
