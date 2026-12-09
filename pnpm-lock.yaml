@@ -66,7 +66,7 @@ overrides:
   ajv@^8.0.0: ^8.18.0
   body-parser@>=2.0.0 <2.4.0: 2.4.0
   brace-expansion@^1.0.0: 5.0.12
-  cron: 4.4.0
+  cron: 4.4.2
   diff@^4.0.0: ^4.0.4
   file-type@^21.0.0: ^21.3.2
   handlebars@<4.7.10: 4.7.10
@@ -128,8 +128,8 @@ importers:
         specifier: 18.9.0
         version: 18.9.0
       envio-cloud:
-        specifier: 1.2.0
-        version: 1.2.0
+        specifier: 1.3.1
+        version: 1.3.1
       esbuild:
         specifier: 0.28.1
         version: 0.28.1
@@ -191,8 +191,8 @@ importers:
         specifier: 1.3.0
         version: 1.3.0(typescript@6.0.3)(zod@4.6.7)
       cron:
-        specifier: 4.4.0
-        version: 4.4.0
+        specifier: 4.4.2
+        version: 4.4.2
       js-yaml:
         specifier: 5.5.0
         version: 5.5.0
@@ -438,8 +438,8 @@ importers:
         specifier: 0.9.0
         version: 0.9.0
       envio:
-        specifier: 3.17.1
-        version: 3.17.1
+        specifier: 3.19.0
+        version: 3.19.0
       viem:
         specifier: 2.58.8
         version: 2.58.8(typescript@5.9.3)(zod@4.6.7)
@@ -661,8 +661,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0(patch_hash=4a4b68514a1a640429365d455f4763a941e9f4ab8962c789d72cbb646095951e)(next@16.4.6(@babel/core@7.29.6)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.4.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(webpack@5.106.2(esbuild@0.28.1))
       '@upstash/redis':
-        specifier: ^1.41.0
-        version: 1.41.0
+        specifier: ^1.41.1
+        version: 1.41.1
       '@vercel/analytics':
         specifier: ^2.0.1
         version: 2.0.1(next@16.4.6(@babel/core@7.29.6)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.4.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -670,8 +670,8 @@ importers:
         specifier: ^2.9.0
         version: 2.9.0
       '@web3icons/react':
-        specifier: ^4.1.26
-        version: 4.1.26(react@19.3.1)
+        specifier: ^4.1.28
+        version: 4.1.28(react@19.3.1)
       graphql:
         specifier: ^17.1.0
         version: 17.1.0
@@ -682,11 +682,11 @@ importers:
         specifier: 5.0.0-beta.32
         version: 5.0.0-beta.32(next@16.4.6(@babel/core@7.29.6)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.4.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       plotly.js:
-        specifier: npm:plotly.js-basic-dist-min@4.3.0
-        version: plotly.js-basic-dist-min@4.3.0
+        specifier: npm:plotly.js-basic-dist-min@4.3.1
+        version: plotly.js-basic-dist-min@4.3.1
       plotly.js-basic-dist-min:
-        specifier: 4.3.0
-        version: 4.3.0
+        specifier: 4.3.1
+        version: 4.3.1
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -698,7 +698,7 @@ importers:
         version: 10.1.0(@types/react@19.3.3)(react@19.3.1)
       react-plotly.js:
         specifier: 4.1.0
-        version: 4.1.0(plotly.js-basic-dist-min@4.3.0)(react@19.3.1)
+        version: 4.1.0(plotly.js-basic-dist-min@4.3.1)(react@19.3.1)
       rehype-sanitize:
         specifier: ^6.0.0
         version: 6.0.0
@@ -1307,28 +1307,28 @@ packages:
   '@emnapi/wasi-threads@1.2.2':
     resolution: {integrity: sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA==}
 
-  '@envio-dev/envio-cloud-darwin-arm64@1.2.0':
-    resolution: {integrity: sha512-UI50yUuEu05LUgBpzEwDkfSEXKzyfzmukNoA+ARSNOB8xd1vlnQO5QHIu0bTXJs2ocsNAtmg7FR5GPOQm03mFA==}
+  '@envio-dev/envio-cloud-darwin-arm64@1.3.1':
+    resolution: {integrity: sha512-CGSRQNKaG7Vf8aUSZZFyNWCWLus+UCf1qQ6sh0TXcokSZiRez1TTevXiP3c7FjBJo6G0WJealgYBKu5snB7ZcA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@envio-dev/envio-cloud-darwin-x64@1.2.0':
-    resolution: {integrity: sha512-Q3E/YX+8tL9Ajr4YZKnmEr7YYHFQzTd+Xktupb/YLKz4tfPekulmmXaq9nXhFuXcdaH5h+XT17snQDgcP3ErGA==}
+  '@envio-dev/envio-cloud-darwin-x64@1.3.1':
+    resolution: {integrity: sha512-ZKTL1eNfhuHS4pdYHt57tqdmsIBmCED6c8U/Pd5W9Lw5HQlBWF92aMaijyxKyOpbk7/AHrjcDDro7oi9SleZPw==}
     cpu: [x64]
     os: [darwin]
 
-  '@envio-dev/envio-cloud-linux-arm64@1.2.0':
-    resolution: {integrity: sha512-e97eVHTl1AbBAyu5+nm4r2JgtztjIXn3t3Ya5BPN3ZG+93yrkm+qQpy+FNoB3l+8HWNOROoqpmVYTJrlz37Xag==}
+  '@envio-dev/envio-cloud-linux-arm64@1.3.1':
+    resolution: {integrity: sha512-26BfYAJwFVngui03VrOZGbJy1GXIVFFL7fBTxssVY0h6VTfNoawwQ3QNDlAJ7ekIonz/KtifuET//InEU8sbMw==}
     cpu: [arm64]
     os: [linux]
 
-  '@envio-dev/envio-cloud-linux-x64@1.2.0':
-    resolution: {integrity: sha512-hYLSOuPBS8jcvKiipCpxDZKdhPcVdmElPIjOVuqqph9r1p8cK4FzqxbMB0BuP5BEEezNgjoJRM3yDnh8Lnx9Wg==}
+  '@envio-dev/envio-cloud-linux-x64@1.3.1':
+    resolution: {integrity: sha512-SSskX90T/SnHM2qR2Zh8CwpbvbnVrpcvyI5sk7ZhEjLpiMf5EeP5ZZItcBtveH/jLHsXFWqq+wRMDWQ4dT8vow==}
     cpu: [x64]
     os: [linux]
 
-  '@envio-dev/envio-cloud-win32-x64@1.2.0':
-    resolution: {integrity: sha512-Z/BMGYGYbs9bg8dxtOzVU55CHktUxBy6BUAaxH/Hed+Sb/xqoS2s8MRyu8DOIs6Yiso41W2HEqC+1MW1DHhfrg==}
+  '@envio-dev/envio-cloud-win32-x64@1.3.1':
+    resolution: {integrity: sha512-Cz46fl4R/ckSRRHHoq9yA38q0fDSwG/ICdhgzumS+EfI9wvmALyJ6AiGwP0OjUsdV/gVhEU5v1As6vrvP4YO9Q==}
     cpu: [x64]
     os: [win32]
 
@@ -5195,8 +5195,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@upstash/redis@1.41.0':
-    resolution: {integrity: sha512-TIu9C1B0ToXQLXt2M1LQuGZ6nkMjOZPIdJyU0GGWKZToa/MvJF8x2IRDOPMIAw2BLGXGhi1aZr5AnhlXu4YLXg==}
+  '@upstash/redis@1.41.1':
+    resolution: {integrity: sha512-HT5ixMRbylOM058GETYbh1DKV0Q5qL5bRf7YpOzpp3VR2YZNoYqsWznPvFWNFQEBTPcGANWoCDvA1+M2f6ub4w==}
 
   '@vercel/analytics@2.0.1':
     resolution: {integrity: sha512-MTQG6V9qQrt1tsDeF+2Uoo5aPjqbVPys1xvnIftXSJYG2SrwXRHnqEvVoYID7BTruDz4lCd2Z7rM1BdkUehk2g==}
@@ -5345,11 +5345,11 @@ packages:
   '@vitest/utils@4.1.12':
     resolution: {integrity: sha512-Q3awXrwOfEV+qc3WmO5ONyE0yO7Q1gQ9/oyHxGLZ/pl7N3NO/ZztqQwKLuwMkV+CA1JYSIeO3gkHnRDIo4AVaA==}
 
-  '@web3icons/common@0.11.55':
-    resolution: {integrity: sha512-fwwoWmA1gAxCElRBsPP/y7S1i7yJBzd5X3v9wJmcVZ5AzKoRXQp4iho5uazdSFzz6Jrriu8gZ0RAWC/dUDQZuw==}
+  '@web3icons/common@0.11.57':
+    resolution: {integrity: sha512-NfMBtchsM+W2ER/tvPl4oI5/ONB/zFgogIhPjr4d/ynkCDzGUnaDaLlrn3bqCASYBwghIFlijM49BoQnS3fF0A==}
 
-  '@web3icons/react@4.1.26':
-    resolution: {integrity: sha512-SRziHhVKbxv4UepwXACiN82ZyfLCVvlcIawp43LxfnD91LcdRnmOWHBZ9C74hkHs8hkyssCYS9FICmPfTnAo/w==}
+  '@web3icons/react@4.1.28':
+    resolution: {integrity: sha512-NxQin7myfDp2bsXrzALvRUaFZuocsYXojCKHUDl5LU1R8Ax2rH2oGxseFN7Dr4g/OUDCQmh/xWbiudwOozNNfw==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
 
@@ -6070,8 +6070,8 @@ packages:
   create-require@1.1.1:
     resolution: {integrity: sha512-dcKFX3jn0MpIaXjisoRvexIJVEKzaq7z2rZKxf+MSr9TkdmHmsU4m2lcLojrj/FHl8mk5VxMmYA+ftRkP/3oKQ==}
 
-  cron@4.4.0:
-    resolution: {integrity: sha512-fkdfq+b+AHI4cKdhZlppHveI/mgz2qpiYxcm+t5E5TsxX7QrLS1VE0+7GENEk9z0EeGPcpSciGv6ez24duWhwQ==}
+  cron@4.4.2:
+    resolution: {integrity: sha512-sXlg/D5CdX7M4q3isDCbBD3XCHXExr3yBFwfZ1xaSe/IUVd3DmsnVzeSRjLlJeohbK+j4UtdKmY9k735RMl5XQ==}
     engines: {node: '>=18.x'}
 
   cross-spawn@7.1.1:
@@ -6382,40 +6382,40 @@ packages:
   env-schema@8.0.2:
     resolution: {integrity: sha512-s74K92gIRbxlG3KG4CdqQimK1yaFmtrNsBsa+3dsVbtzkE+83L96i3u+HUdAOwjwq54cacaR9FilAU5q/+QdOw==}
 
-  envio-cloud@1.2.0:
-    resolution: {integrity: sha512-mJcxHQmLI1sT5oxvmMg3P8hx0kuOgS4SrnvU15sPGt1RxPJ3ROsrF/pL3cQC6Hl3G2jt6L+LFVUsY7TdRvSLIA==}
+  envio-cloud@1.3.1:
+    resolution: {integrity: sha512-w93eVUsJPzU3gLOR/ZcKW9uTCFXGtqyDYwLVijc3csBJiMMnMcHlwGBAu8sS1es4x4i29e/v3ky3O6GxE+Iivw==}
     hasBin: true
 
-  envio-darwin-arm64@3.17.1:
-    resolution: {integrity: sha512-vUSfF66HJFbz/Qx9OtiUjajMx2XHXFkcWpxVP/MsqFkSa2Qzobbd6dQ6uy7pTQrN2rkYDG5C1IvrdAtDiGdP/Q==}
+  envio-darwin-arm64@3.19.0:
+    resolution: {integrity: sha512-Lr3niImSi+IwDVMYzmdSJ6cgdn26eXlwdW+U3Nke+4uYRKaBTLoiKS9Y8sC6mKs7CKFOHg9S5fQ5mb66+OtUHQ==}
     cpu: [arm64]
     os: [darwin]
 
-  envio-darwin-x64@3.17.1:
-    resolution: {integrity: sha512-08sx4UHSLclFZzzS2wki+QoYtixR0gxgkmjghTQ0ZOY7HH1HT5JbqAHjVM2/hsOkJVYXPX9wt+U0CIWX3Li1eQ==}
+  envio-darwin-x64@3.19.0:
+    resolution: {integrity: sha512-46+NLd4CtrKk9zpa2LqYgjBAb8OKcxsiuY+rwD7U7037fUpWoE8fUwkn3WcjwHJWQH9hiJxw09wP166tPS0XCg==}
     cpu: [x64]
     os: [darwin]
 
-  envio-linux-arm64@3.17.1:
-    resolution: {integrity: sha512-j/vlWqFWNXTvOiAQ2GE5kb7FxfC0JebcHSMJQlp2APxdZTuVSq+K9WDawBXNCDa+reo1//9BhdJzQ+xeNtW//g==}
+  envio-linux-arm64@3.19.0:
+    resolution: {integrity: sha512-IXv15Fmwk7yrdN2xk4Js+wb8bi9o4QYZIo+rRLH0DP8rqdFtc3I5F/XUU0KzIPPmtpG1cM5ihnzbAeT5RzqWmg==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  envio-linux-x64-musl@3.17.1:
-    resolution: {integrity: sha512-a2Popl4s7pasxf142ux0go6E1+SMksgH/lAZnz+FUE7AuS5WuLK/Bu9TboAMJFKQrS/RRIUkA26zM7H5hm43iQ==}
+  envio-linux-x64-musl@3.19.0:
+    resolution: {integrity: sha512-xPnx2jUpdLict8g3D2L07xgC34O5VUgVNYBSAgCNmXJAnNt4Mpq0aBMlMgogvPdjeReQq/HxlZfG6pdEvMEGQQ==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  envio-linux-x64@3.17.1:
-    resolution: {integrity: sha512-cxaxXRxl2rL+0g4GfYIp2KVkI6k4aBZL7axPmabYy3a8jUkCFxdRDmkHM7hSzcylceDOjy49Gz28rfhy4r+iWg==}
+  envio-linux-x64@3.19.0:
+    resolution: {integrity: sha512-X9JK4fCWvvIly1LYopPoo7PmPBsES2elI4odIUwVqxGr7isaytTR0FMTXV6KaXNI5AdY2VOsX2MD4aDvbhG2fg==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  envio@3.17.1:
-    resolution: {integrity: sha512-ewPFsB90cHdckeFci/G/GPd1vNIpWm6AEXsj/ebRXq1yXANO/evquP3zOD4Lt1hbR6r3r5g/aSpcIjqwqBftYg==}
+  envio@3.19.0:
+    resolution: {integrity: sha512-/iksnXNbliIFcXaJpWTf27FGFbfeCMQML3ZyzfN+ivUb0iq6Bx1qBbt9kDAX54mEVWSYEeAvTZJRyIwlLysvRA==}
     engines: {node: '>=22.15.0'}
     hasBin: true
 
@@ -8732,8 +8732,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  plotly.js-basic-dist-min@4.3.0:
-    resolution: {integrity: sha512-WNbx44cL+Z0dqTxMHeTJNKg/M7ldoTe3QcuknbnDba57IP/CXQiccIM0eyPT2glxvqQKrLzdyo5+mmDz16BXgA==}
+  plotly.js-basic-dist-min@4.3.1:
+    resolution: {integrity: sha512-rx5OERWtxiA9ugbSOzzwU6owPdTVQvFx9weAMFaFhg1JuxIJ5xDR/Hm6w3SCTUbi4J/deiM1mCV7ReZUct5zkw==}
 
   pluralize@8.0.0:
     resolution: {integrity: sha512-Nc3IT5yHzflTfbjgqWcCPpo7DaKy4FnpB0l/zCAW0Tc7jxAiuqSxHasntB3D7887LSrA93kDJ9IXovxJYxyLCA==}
@@ -11236,19 +11236,19 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@envio-dev/envio-cloud-darwin-arm64@1.2.0':
+  '@envio-dev/envio-cloud-darwin-arm64@1.3.1':
     optional: true
 
-  '@envio-dev/envio-cloud-darwin-x64@1.2.0':
+  '@envio-dev/envio-cloud-darwin-x64@1.3.1':
     optional: true
 
-  '@envio-dev/envio-cloud-linux-arm64@1.2.0':
+  '@envio-dev/envio-cloud-linux-arm64@1.3.1':
     optional: true
 
-  '@envio-dev/envio-cloud-linux-x64@1.2.0':
+  '@envio-dev/envio-cloud-linux-x64@1.3.1':
     optional: true
 
-  '@envio-dev/envio-cloud-win32-x64@1.2.0':
+  '@envio-dev/envio-cloud-win32-x64@1.3.1':
     optional: true
 
   '@esbuild/aix-ppc64@0.28.1':
@@ -12481,7 +12481,7 @@ snapshots:
     dependencies:
       '@nestjs/common': 12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      cron: 4.4.0
+      cron: 4.4.2
 
   '@nestjs/schematics@12.0.13(chokidar@5.0.0)(prettier@3.10.1)(typescript@6.0.3)':
     dependencies:
@@ -14928,7 +14928,7 @@ snapshots:
       dotenv: 16.6.1
       zod: 4.6.6
 
-  '@upstash/redis@1.41.0':
+  '@upstash/redis@1.41.1':
     dependencies:
       uncrypto: 0.1.3
 
@@ -15078,11 +15078,11 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.0
 
-  '@web3icons/common@0.11.55': {}
+  '@web3icons/common@0.11.57': {}
 
-  '@web3icons/react@4.1.26(react@19.3.1)':
+  '@web3icons/react@4.1.28(react@19.3.1)':
     dependencies:
-      '@web3icons/common': 0.11.55
+      '@web3icons/common': 0.11.57
       react: 19.3.1
 
   '@webassemblyjs/ast@1.14.1':
@@ -15842,7 +15842,7 @@ snapshots:
   configstore@5.0.1:
     dependencies:
       dot-prop: 5.3.0
-      graceful-fs: 4.2.12
+      graceful-fs: 4.2.11
       make-dir: 3.1.0
       unique-string: 2.0.0
       write-file-atomic: 3.0.3
@@ -15885,7 +15885,7 @@ snapshots:
 
   create-require@1.1.1: {}
 
-  cron@4.4.0:
+  cron@4.4.2:
     dependencies:
       '@types/luxon': 3.7.6
       luxon: 3.7.2
@@ -16169,30 +16169,30 @@ snapshots:
     dependencies:
       ajv: 8.20.0
 
-  envio-cloud@1.2.0:
+  envio-cloud@1.3.1:
     optionalDependencies:
-      '@envio-dev/envio-cloud-darwin-arm64': 1.2.0
-      '@envio-dev/envio-cloud-darwin-x64': 1.2.0
-      '@envio-dev/envio-cloud-linux-arm64': 1.2.0
-      '@envio-dev/envio-cloud-linux-x64': 1.2.0
-      '@envio-dev/envio-cloud-win32-x64': 1.2.0
+      '@envio-dev/envio-cloud-darwin-arm64': 1.3.1
+      '@envio-dev/envio-cloud-darwin-x64': 1.3.1
+      '@envio-dev/envio-cloud-linux-arm64': 1.3.1
+      '@envio-dev/envio-cloud-linux-x64': 1.3.1
+      '@envio-dev/envio-cloud-win32-x64': 1.3.1
 
-  envio-darwin-arm64@3.17.1:
+  envio-darwin-arm64@3.19.0:
     optional: true
 
-  envio-darwin-x64@3.17.1:
+  envio-darwin-x64@3.19.0:
     optional: true
 
-  envio-linux-arm64@3.17.1:
+  envio-linux-arm64@3.19.0:
     optional: true
 
-  envio-linux-x64-musl@3.17.1:
+  envio-linux-x64-musl@3.19.0:
     optional: true
 
-  envio-linux-x64@3.17.1:
+  envio-linux-x64@3.19.0:
     optional: true
 
-  envio@3.17.1:
+  envio@3.19.0:
     dependencies:
       '@rescript/runtime': 12.3.1
       bignumber.js: 9.3.1
@@ -16201,11 +16201,11 @@ snapshots:
       express: 4.22.3
       rescript-schema: 9.5.1
     optionalDependencies:
-      envio-darwin-arm64: 3.17.1
-      envio-darwin-x64: 3.17.1
-      envio-linux-arm64: 3.17.1
-      envio-linux-x64: 3.17.1
-      envio-linux-x64-musl: 3.17.1
+      envio-darwin-arm64: 3.19.0
+      envio-darwin-x64: 3.19.0
+      envio-linux-arm64: 3.19.0
+      envio-linux-x64: 3.19.0
+      envio-linux-x64-musl: 3.19.0
     transitivePeerDependencies:
       - rescript
       - supports-color
@@ -19440,7 +19440,7 @@ snapshots:
     dependencies:
       playwright-core: 1.65.1
 
-  plotly.js-basic-dist-min@4.3.0: {}
+  plotly.js-basic-dist-min@4.3.1: {}
 
   pluralize@8.0.0: {}
 
@@ -19744,9 +19744,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  react-plotly.js@4.1.0(plotly.js-basic-dist-min@4.3.0)(react@19.3.1):
+  react-plotly.js@4.1.0(plotly.js-basic-dist-min@4.3.1)(react@19.3.1):
     dependencies:
-      plotly.js: plotly.js-basic-dist-min@4.3.0
+      plotly.js: plotly.js-basic-dist-min@4.3.1
       react: 19.3.1
 
   react-redux@9.3.0(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1):

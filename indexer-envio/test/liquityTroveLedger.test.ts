@@ -15,6 +15,7 @@
  * non-zero elapsed interest).
  */
 import { strict as assert } from "assert";
+import { fixtureTxHash } from "./helpers/eventFixtures.js";
 import type {
   LiquityCollateral,
   LiquityInstance,
@@ -233,7 +234,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       upfrontFee: 12n * D18,
       blockNumber: 100,
       blockTimestamp: 1_000,
-      txHash: "0xopen",
+      txHash: fixtureTxHash("open"),
     });
     const openRow = ledgerRow(mockDb, 100, 2);
     assert.ok(openRow, "open writes a ledger row");
@@ -251,7 +252,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
     assert.equal(openRow.statusAfter, "active");
     assert.equal(openRow.troveEntityId, troveEntityId);
     assert.equal(openRow.instanceId, collateralId);
-    assert.equal(openRow.txHash, "0xopen");
+    assert.equal(openRow.txHash, fixtureTxHash("open"));
     assert.equal(openRow.logIndex, 2);
     assert.equal(
       openRow.priceAtEvent,
@@ -276,7 +277,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
           blockNumber: 200,
           blockTimestamp: 90_000,
           logIndex: 1,
-          txHash: "0xadjust",
+          txHash: fixtureTxHash("adjust"),
         }),
         troveOperationEvent({
           troveId,
@@ -286,7 +287,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
           blockNumber: 200,
           blockTimestamp: 90_000,
           logIndex: 2,
-          txHash: "0xadjust",
+          txHash: fixtureTxHash("adjust"),
         }),
       ],
     });
@@ -314,7 +315,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
           blockNumber: 300,
           blockTimestamp: 100_000,
           logIndex: 1,
-          txHash: "0xclose",
+          txHash: fixtureTxHash("close"),
         }),
         troveOperationEvent({
           troveId,
@@ -324,7 +325,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
           blockNumber: 300,
           blockTimestamp: 100_000,
           logIndex: 2,
-          txHash: "0xclose",
+          txHash: fixtureTxHash("close"),
         }),
       ],
     });
@@ -351,7 +352,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       coll: 500n * D18,
       blockNumber: 400,
       blockTimestamp: 200_000,
-      txHash: "0xopen4",
+      txHash: fixtureTxHash("open4"),
     });
 
     mockDb = await processMockEvents({
@@ -364,7 +365,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
           blockNumber: 401,
           blockTimestamp: 300_000,
           logIndex: 1,
-          txHash: "0xfold",
+          txHash: fixtureTxHash("fold"),
         }),
         troveOperationEvent({
           troveId,
@@ -372,7 +373,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
           blockNumber: 401,
           blockTimestamp: 300_000,
           logIndex: 2,
-          txHash: "0xfold",
+          txHash: fixtureTxHash("fold"),
         }),
       ],
     });
@@ -408,13 +409,13 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       coll: 500n * D18,
       blockNumber: 500,
       blockTimestamp: 390_000,
-      txHash: "0xopen6",
+      txHash: fixtureTxHash("open6"),
     });
 
     const tx = {
       blockNumber: 501,
       blockTimestamp: 400_000,
-      txHash: "0xredeem",
+      txHash: fixtureTxHash("redeem"),
       to: market.cdpLiquidityStrategy,
     };
     // Per-trove loop first: TroveUpdated, TroveOperation(6), fee.
@@ -445,7 +446,12 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       "op-6 row is staged, not written, before the branch Redemption event",
     );
     const staged = mockDb.entities.PendingTroveLedgerEvent.get(
-      pendingTroveKey(market.chainId, "0xredeem", collateralId, "0x6"),
+      pendingTroveKey(
+        market.chainId,
+        fixtureTxHash("redeem"),
+        collateralId,
+        "0x6",
+      ),
     );
     assert.equal(staged?.kind, "redemption");
     assert.equal(
@@ -500,7 +506,12 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
     assert.equal(trove?.lastLedgerLogIndex, 2);
     assert.equal(
       mockDb.entities.PendingTroveLedgerEvent.get(
-        pendingTroveKey(market.chainId, "0xredeem", collateralId, "0x6"),
+        pendingTroveKey(
+          market.chainId,
+          fixtureTxHash("redeem"),
+          collateralId,
+          "0x6",
+        ),
       ),
       undefined,
       "staged row is consumed exactly once",
@@ -518,7 +529,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       coll: 400n * D18,
       blockNumber: 600,
       blockTimestamp: 490_000,
-      txHash: "0xopenA",
+      txHash: fixtureTxHash("openA"),
     });
     mockDb = await openTrove(mockDb, {
       troveId: troveBId,
@@ -526,13 +537,13 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       coll: 500n * D18,
       blockNumber: 6_001,
       blockTimestamp: 495_000,
-      txHash: "0xopenB",
+      txHash: fixtureTxHash("openB"),
     });
 
     const tx = {
       blockNumber: 6_002,
       blockTimestamp: 500_000,
-      txHash: "0xsplit",
+      txHash: fixtureTxHash("split"),
       to: "0x0000000000000000000000000000000000009999",
     };
     mockDb = await processMockEvents({
@@ -632,10 +643,14 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       coll: 600n * D18,
       blockNumber: 700,
       blockTimestamp: 590_000,
-      txHash: "0xopen5",
+      txHash: fixtureTxHash("open5"),
     });
 
-    const tx = { blockNumber: 701, blockTimestamp: 600_000, txHash: "0xliq" };
+    const tx = {
+      blockNumber: 701,
+      blockTimestamp: 600_000,
+      txHash: fixtureTxHash("liq"),
+    };
     mockDb = await processMockEvents({
       mockDb,
       events: [
@@ -704,10 +719,14 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       annualInterestRate: 5n * 10n ** 16n,
       blockNumber: 800,
       blockTimestamp: 690_000,
-      txHash: "0xopen8",
+      txHash: fixtureTxHash("open8"),
     });
 
-    const tx = { blockNumber: 801, blockTimestamp: 700_000, txHash: "0xjoin" };
+    const tx = {
+      blockNumber: 801,
+      blockTimestamp: 700_000,
+      txHash: fixtureTxHash("join"),
+    };
     // On-chain, batched update events precede TroveOperation; this case
     // inverts the order deliberately to exercise the defensive fallback
     // where the writer must classify without a status capture.
@@ -740,7 +759,12 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
     );
     assert.equal(
       mockDb.entities.PendingTroveLedgerEvent.get(
-        pendingTroveKey(market.chainId, "0xjoin", collateralId, "0x8"),
+        pendingTroveKey(
+          market.chainId,
+          fixtureTxHash("join"),
+          collateralId,
+          "0x8",
+        ),
       )?.kind,
       "batch",
     );
@@ -799,14 +823,14 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       annualInterestRate: 5n * 10n ** 16n,
       blockNumber: 810,
       blockTimestamp: 690_000,
-      txHash: "0xopen12",
+      txHash: fixtureTxHash("open12"),
     });
 
     // Join in real emission order so the trove is batch-managed.
     const joinTx = {
       blockNumber: 811,
       blockTimestamp: 700_000,
-      txHash: "0xjoin12",
+      txHash: fixtureTxHash("join12"),
     };
     mockDb = await processMockEvents({
       mockDb,
@@ -855,7 +879,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
     const exitTx = {
       blockNumber: 812,
       blockTimestamp: 710_000,
-      txHash: "0xexit12",
+      txHash: fixtureTxHash("exit12"),
     };
     mockDb = await processMockEvents({
       mockDb,
@@ -909,7 +933,12 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
     assert.equal(row.statusAfter, "active");
     assert.equal(
       mockDb.entities.PendingTroveLedgerEvent.get(
-        pendingTroveKey(market.chainId, "0xexit12", collateralId, "0xc"),
+        pendingTroveKey(
+          market.chainId,
+          fixtureTxHash("exit12"),
+          collateralId,
+          "0xc",
+        ),
       ),
       undefined,
       "no staged batch row is left behind",
@@ -931,12 +960,12 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       annualInterestRate: 5n * 10n ** 16n,
       blockNumber: 820,
       blockTimestamp: 690_000,
-      txHash: "0xopen13",
+      txHash: fixtureTxHash("open13"),
     });
     const joinTx = {
       blockNumber: 821,
       blockTimestamp: 700_000,
-      txHash: "0xjoin13",
+      txHash: fixtureTxHash("join13"),
     };
     mockDb = await processMockEvents({
       mockDb,
@@ -987,7 +1016,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
     const redeemTx = {
       blockNumber: 822,
       blockTimestamp: 710_000,
-      txHash: "0xredeem13",
+      txHash: fixtureTxHash("redeem13"),
     };
     mockDb = await processMockEvents({
       mockDb,
@@ -1095,14 +1124,14 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       coll: 200n * D18,
       blockNumber: 900,
       blockTimestamp: 790_000,
-      txHash: "0xopen9",
+      txHash: fixtureTxHash("open9"),
     });
 
     // Redemption leaves 0 < debt (50) < minDebt (100) → zombie.
     const redeemTx = {
       blockNumber: 901,
       blockTimestamp: 800_000,
-      txHash: "0xzomb",
+      txHash: fixtureTxHash("zomb"),
       to: market.cdpLiquidityStrategy,
     };
     mockDb = await processMockEvents({
@@ -1154,7 +1183,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
           blockNumber: 902,
           blockTimestamp: 810_000,
           logIndex: 1,
-          txHash: "0xrevive",
+          txHash: fixtureTxHash("revive"),
         }),
         troveOperationEvent({
           troveId,
@@ -1163,7 +1192,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
           blockNumber: 902,
           blockTimestamp: 810_000,
           logIndex: 2,
-          txHash: "0xrevive",
+          txHash: fixtureTxHash("revive"),
         }),
       ],
     });
@@ -1191,7 +1220,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
       coll: 1_000n * D18,
       blockNumber: 1_000,
       blockTimestamp: liveTs,
-      txHash: "0xopen7",
+      txHash: fixtureTxHash("open7"),
     });
     const openRow = ledgerRow(mockDb, 1_000, 2);
     assert.ok(openRow);
@@ -1209,7 +1238,7 @@ describe("TroveLedgerEvent — append-only per-trove ledger", () => {
     const tx = {
       blockNumber: 1_001,
       blockTimestamp: liveTs + 10,
-      txHash: "0xliveRedeem",
+      txHash: fixtureTxHash("liveRedeem"),
       to: market.cdpLiquidityStrategy,
     };
     mockDb = await processMockEvents({
