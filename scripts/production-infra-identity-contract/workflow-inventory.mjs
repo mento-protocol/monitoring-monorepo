@@ -279,7 +279,7 @@ function postAuthApplySteps(config) {
         run: "terraform apply -auto-approve -input=false -lock-timeout=10m",
       },
       {
-        uses: "Kesin11/actions-timeline@460b1f8a750077029ad3589824d371b200e91dcf",
+        uses: "Kesin11/actions-timeline@d547cc51bd6e8016ac50219eeb29a9eb385a2546",
         if: "always()",
       },
     ];
@@ -306,7 +306,7 @@ function postAuthApplySteps(config) {
       run: applySummaryCommand(config.summaryRoot),
     },
     {
-      uses: "Kesin11/actions-timeline@460b1f8a750077029ad3589824d371b200e91dcf",
+      uses: "Kesin11/actions-timeline@d547cc51bd6e8016ac50219eeb29a9eb385a2546",
       if: "always()",
     },
   ];
