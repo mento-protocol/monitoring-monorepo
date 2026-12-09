@@ -1,3 +1,4 @@
+import { keccak256, stringToHex } from "viem";
 import type {
   EventProcessor,
   MockDb,
@@ -9,6 +10,15 @@ const DEFAULT_FACTORY = "0x00000000000000000000000000000000000000cc";
 const DEFAULT_IMPLEMENTATION = "0x00000000000000000000000000000000000000bc";
 const DEFAULT_TOKEN0 = "0x0000000000000000000000000000000000000003";
 const DEFAULT_TOKEN1 = "0x0000000000000000000000000000000000000004";
+
+/**
+ * envio 3.19+ decodes simulated transaction hashes as 32-byte hex, so short
+ * readable labels such as "open" become a deterministic keccak hash. The same
+ * label always maps to the same hash, which keeps same-transaction pairing.
+ */
+export function fixtureTxHash(label: string): `0x${string}` {
+  return keccak256(stringToHex(label));
+}
 
 export function createMockEventData(args: {
   chainId?: number;

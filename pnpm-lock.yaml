@@ -128,8 +128,8 @@ importers:
         specifier: 18.8.0
         version: 18.8.0
       envio-cloud:
-        specifier: 1.2.0
-        version: 1.2.0
+        specifier: 1.3.1
+        version: 1.3.1
       esbuild:
         specifier: 0.28.1
         version: 0.28.1
@@ -438,8 +438,8 @@ importers:
         specifier: 0.9.0
         version: 0.9.0
       envio:
-        specifier: 3.17.1
-        version: 3.17.1
+        specifier: 3.19.0
+        version: 3.19.0
       viem:
         specifier: 2.58.8
         version: 2.58.8(typescript@5.9.3)(zod@4.6.7)
@@ -1307,28 +1307,28 @@ packages:
   '@emnapi/wasi-threads@1.2.2':
     resolution: {integrity: sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA==}
 
-  '@envio-dev/envio-cloud-darwin-arm64@1.2.0':
-    resolution: {integrity: sha512-UI50yUuEu05LUgBpzEwDkfSEXKzyfzmukNoA+ARSNOB8xd1vlnQO5QHIu0bTXJs2ocsNAtmg7FR5GPOQm03mFA==}
+  '@envio-dev/envio-cloud-darwin-arm64@1.3.1':
+    resolution: {integrity: sha512-CGSRQNKaG7Vf8aUSZZFyNWCWLus+UCf1qQ6sh0TXcokSZiRez1TTevXiP3c7FjBJo6G0WJealgYBKu5snB7ZcA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@envio-dev/envio-cloud-darwin-x64@1.2.0':
-    resolution: {integrity: sha512-Q3E/YX+8tL9Ajr4YZKnmEr7YYHFQzTd+Xktupb/YLKz4tfPekulmmXaq9nXhFuXcdaH5h+XT17snQDgcP3ErGA==}
+  '@envio-dev/envio-cloud-darwin-x64@1.3.1':
+    resolution: {integrity: sha512-ZKTL1eNfhuHS4pdYHt57tqdmsIBmCED6c8U/Pd5W9Lw5HQlBWF92aMaijyxKyOpbk7/AHrjcDDro7oi9SleZPw==}
     cpu: [x64]
     os: [darwin]
 
-  '@envio-dev/envio-cloud-linux-arm64@1.2.0':
-    resolution: {integrity: sha512-e97eVHTl1AbBAyu5+nm4r2JgtztjIXn3t3Ya5BPN3ZG+93yrkm+qQpy+FNoB3l+8HWNOROoqpmVYTJrlz37Xag==}
+  '@envio-dev/envio-cloud-linux-arm64@1.3.1':
+    resolution: {integrity: sha512-26BfYAJwFVngui03VrOZGbJy1GXIVFFL7fBTxssVY0h6VTfNoawwQ3QNDlAJ7ekIonz/KtifuET//InEU8sbMw==}
     cpu: [arm64]
     os: [linux]
 
-  '@envio-dev/envio-cloud-linux-x64@1.2.0':
-    resolution: {integrity: sha512-hYLSOuPBS8jcvKiipCpxDZKdhPcVdmElPIjOVuqqph9r1p8cK4FzqxbMB0BuP5BEEezNgjoJRM3yDnh8Lnx9Wg==}
+  '@envio-dev/envio-cloud-linux-x64@1.3.1':
+    resolution: {integrity: sha512-SSskX90T/SnHM2qR2Zh8CwpbvbnVrpcvyI5sk7ZhEjLpiMf5EeP5ZZItcBtveH/jLHsXFWqq+wRMDWQ4dT8vow==}
     cpu: [x64]
     os: [linux]
 
-  '@envio-dev/envio-cloud-win32-x64@1.2.0':
-    resolution: {integrity: sha512-Z/BMGYGYbs9bg8dxtOzVU55CHktUxBy6BUAaxH/Hed+Sb/xqoS2s8MRyu8DOIs6Yiso41W2HEqC+1MW1DHhfrg==}
+  '@envio-dev/envio-cloud-win32-x64@1.3.1':
+    resolution: {integrity: sha512-Cz46fl4R/ckSRRHHoq9yA38q0fDSwG/ICdhgzumS+EfI9wvmALyJ6AiGwP0OjUsdV/gVhEU5v1As6vrvP4YO9Q==}
     cpu: [x64]
     os: [win32]
 
@@ -6378,40 +6378,40 @@ packages:
   env-schema@8.0.2:
     resolution: {integrity: sha512-s74K92gIRbxlG3KG4CdqQimK1yaFmtrNsBsa+3dsVbtzkE+83L96i3u+HUdAOwjwq54cacaR9FilAU5q/+QdOw==}
 
-  envio-cloud@1.2.0:
-    resolution: {integrity: sha512-mJcxHQmLI1sT5oxvmMg3P8hx0kuOgS4SrnvU15sPGt1RxPJ3ROsrF/pL3cQC6Hl3G2jt6L+LFVUsY7TdRvSLIA==}
+  envio-cloud@1.3.1:
+    resolution: {integrity: sha512-w93eVUsJPzU3gLOR/ZcKW9uTCFXGtqyDYwLVijc3csBJiMMnMcHlwGBAu8sS1es4x4i29e/v3ky3O6GxE+Iivw==}
     hasBin: true
 
-  envio-darwin-arm64@3.17.1:
-    resolution: {integrity: sha512-vUSfF66HJFbz/Qx9OtiUjajMx2XHXFkcWpxVP/MsqFkSa2Qzobbd6dQ6uy7pTQrN2rkYDG5C1IvrdAtDiGdP/Q==}
+  envio-darwin-arm64@3.19.0:
+    resolution: {integrity: sha512-Lr3niImSi+IwDVMYzmdSJ6cgdn26eXlwdW+U3Nke+4uYRKaBTLoiKS9Y8sC6mKs7CKFOHg9S5fQ5mb66+OtUHQ==}
     cpu: [arm64]
     os: [darwin]
 
-  envio-darwin-x64@3.17.1:
-    resolution: {integrity: sha512-08sx4UHSLclFZzzS2wki+QoYtixR0gxgkmjghTQ0ZOY7HH1HT5JbqAHjVM2/hsOkJVYXPX9wt+U0CIWX3Li1eQ==}
+  envio-darwin-x64@3.19.0:
+    resolution: {integrity: sha512-46+NLd4CtrKk9zpa2LqYgjBAb8OKcxsiuY+rwD7U7037fUpWoE8fUwkn3WcjwHJWQH9hiJxw09wP166tPS0XCg==}
     cpu: [x64]
     os: [darwin]
 
-  envio-linux-arm64@3.17.1:
-    resolution: {integrity: sha512-j/vlWqFWNXTvOiAQ2GE5kb7FxfC0JebcHSMJQlp2APxdZTuVSq+K9WDawBXNCDa+reo1//9BhdJzQ+xeNtW//g==}
+  envio-linux-arm64@3.19.0:
+    resolution: {integrity: sha512-IXv15Fmwk7yrdN2xk4Js+wb8bi9o4QYZIo+rRLH0DP8rqdFtc3I5F/XUU0KzIPPmtpG1cM5ihnzbAeT5RzqWmg==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  envio-linux-x64-musl@3.17.1:
-    resolution: {integrity: sha512-a2Popl4s7pasxf142ux0go6E1+SMksgH/lAZnz+FUE7AuS5WuLK/Bu9TboAMJFKQrS/RRIUkA26zM7H5hm43iQ==}
+  envio-linux-x64-musl@3.19.0:
+    resolution: {integrity: sha512-xPnx2jUpdLict8g3D2L07xgC34O5VUgVNYBSAgCNmXJAnNt4Mpq0aBMlMgogvPdjeReQq/HxlZfG6pdEvMEGQQ==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  envio-linux-x64@3.17.1:
-    resolution: {integrity: sha512-cxaxXRxl2rL+0g4GfYIp2KVkI6k4aBZL7axPmabYy3a8jUkCFxdRDmkHM7hSzcylceDOjy49Gz28rfhy4r+iWg==}
+  envio-linux-x64@3.19.0:
+    resolution: {integrity: sha512-X9JK4fCWvvIly1LYopPoo7PmPBsES2elI4odIUwVqxGr7isaytTR0FMTXV6KaXNI5AdY2VOsX2MD4aDvbhG2fg==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  envio@3.17.1:
-    resolution: {integrity: sha512-ewPFsB90cHdckeFci/G/GPd1vNIpWm6AEXsj/ebRXq1yXANO/evquP3zOD4Lt1hbR6r3r5g/aSpcIjqwqBftYg==}
+  envio@3.19.0:
+    resolution: {integrity: sha512-/iksnXNbliIFcXaJpWTf27FGFbfeCMQML3ZyzfN+ivUb0iq6Bx1qBbt9kDAX54mEVWSYEeAvTZJRyIwlLysvRA==}
     engines: {node: '>=22.15.0'}
     hasBin: true
 
@@ -11219,19 +11219,19 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@envio-dev/envio-cloud-darwin-arm64@1.2.0':
+  '@envio-dev/envio-cloud-darwin-arm64@1.3.1':
     optional: true
 
-  '@envio-dev/envio-cloud-darwin-x64@1.2.0':
+  '@envio-dev/envio-cloud-darwin-x64@1.3.1':
     optional: true
 
-  '@envio-dev/envio-cloud-linux-arm64@1.2.0':
+  '@envio-dev/envio-cloud-linux-arm64@1.3.1':
     optional: true
 
-  '@envio-dev/envio-cloud-linux-x64@1.2.0':
+  '@envio-dev/envio-cloud-linux-x64@1.3.1':
     optional: true
 
-  '@envio-dev/envio-cloud-win32-x64@1.2.0':
+  '@envio-dev/envio-cloud-win32-x64@1.3.1':
     optional: true
 
   '@esbuild/aix-ppc64@0.28.1':
@@ -16150,30 +16150,30 @@ snapshots:
     dependencies:
       ajv: 8.20.0
 
-  envio-cloud@1.2.0:
+  envio-cloud@1.3.1:
     optionalDependencies:
-      '@envio-dev/envio-cloud-darwin-arm64': 1.2.0
-      '@envio-dev/envio-cloud-darwin-x64': 1.2.0
-      '@envio-dev/envio-cloud-linux-arm64': 1.2.0
-      '@envio-dev/envio-cloud-linux-x64': 1.2.0
-      '@envio-dev/envio-cloud-win32-x64': 1.2.0
+      '@envio-dev/envio-cloud-darwin-arm64': 1.3.1
+      '@envio-dev/envio-cloud-darwin-x64': 1.3.1
+      '@envio-dev/envio-cloud-linux-arm64': 1.3.1
+      '@envio-dev/envio-cloud-linux-x64': 1.3.1
+      '@envio-dev/envio-cloud-win32-x64': 1.3.1
 
-  envio-darwin-arm64@3.17.1:
+  envio-darwin-arm64@3.19.0:
     optional: true
 
-  envio-darwin-x64@3.17.1:
+  envio-darwin-x64@3.19.0:
     optional: true
 
-  envio-linux-arm64@3.17.1:
+  envio-linux-arm64@3.19.0:
     optional: true
 
-  envio-linux-x64-musl@3.17.1:
+  envio-linux-x64-musl@3.19.0:
     optional: true
 
-  envio-linux-x64@3.17.1:
+  envio-linux-x64@3.19.0:
     optional: true
 
-  envio@3.17.1:
+  envio@3.19.0:
     dependencies:
       '@rescript/runtime': 12.3.1
       bignumber.js: 9.3.1
@@ -16182,11 +16182,11 @@ snapshots:
       express: 4.22.3
       rescript-schema: 9.5.1
     optionalDependencies:
-      envio-darwin-arm64: 3.17.1
-      envio-darwin-x64: 3.17.1
-      envio-linux-arm64: 3.17.1
-      envio-linux-x64: 3.17.1
-      envio-linux-x64-musl: 3.17.1
+      envio-darwin-arm64: 3.19.0
+      envio-darwin-x64: 3.19.0
+      envio-linux-arm64: 3.19.0
+      envio-linux-x64: 3.19.0
+      envio-linux-x64-musl: 3.19.0
     transitivePeerDependencies:
       - rescript
       - supports-color

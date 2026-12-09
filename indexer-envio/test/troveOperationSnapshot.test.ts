@@ -17,6 +17,7 @@
  * assert entity state after processEvent").
  */
 import { strict as assert } from "assert";
+import { fixtureTxHash } from "./helpers/eventFixtures.js";
 import type {
   LiquityCollateral,
   LiquityInstance,
@@ -150,7 +151,7 @@ describe("TroveOperationEvent before/after snapshot (issue #2080)", () => {
           blockNumber: 100,
           blockTimestamp: 1_000,
           logIndex: 1,
-          txHash: "0xopen",
+          txHash: fixtureTxHash("open"),
         }),
         troveOperationEvent({
           troveId,
@@ -160,7 +161,7 @@ describe("TroveOperationEvent before/after snapshot (issue #2080)", () => {
           blockNumber: 100,
           blockTimestamp: 1_000,
           logIndex: 2,
-          txHash: "0xopen",
+          txHash: fixtureTxHash("open"),
         }),
       ],
     });
@@ -209,7 +210,7 @@ describe("TroveOperationEvent before/after snapshot (issue #2080)", () => {
           blockNumber: 100,
           blockTimestamp: 1_000,
           logIndex: 1,
-          txHash: "0xopen",
+          txHash: fixtureTxHash("open"),
         }),
         troveOperationEvent({
           troveId,
@@ -219,7 +220,7 @@ describe("TroveOperationEvent before/after snapshot (issue #2080)", () => {
           blockNumber: 100,
           blockTimestamp: 1_000,
           logIndex: 2,
-          txHash: "0xopen",
+          txHash: fixtureTxHash("open"),
         }),
       ],
     });
@@ -236,7 +237,7 @@ describe("TroveOperationEvent before/after snapshot (issue #2080)", () => {
           blockNumber: 101,
           blockTimestamp: 1_100,
           logIndex: 1,
-          txHash: "0xadjust",
+          txHash: fixtureTxHash("adjust"),
         }),
         troveOperationEvent({
           troveId,
@@ -246,7 +247,7 @@ describe("TroveOperationEvent before/after snapshot (issue #2080)", () => {
           blockNumber: 101,
           blockTimestamp: 1_100,
           logIndex: 2,
-          txHash: "0xadjust",
+          txHash: fixtureTxHash("adjust"),
         }),
       ],
     });
@@ -290,7 +291,7 @@ describe("TroveOperationEvent before/after snapshot (issue #2080)", () => {
           blockNumber: 100,
           blockTimestamp: 1_000,
           logIndex: 1,
-          txHash: "0xopen",
+          txHash: fixtureTxHash("open"),
         }),
         troveOperationEvent({
           troveId,
@@ -300,7 +301,7 @@ describe("TroveOperationEvent before/after snapshot (issue #2080)", () => {
           blockNumber: 100,
           blockTimestamp: 1_000,
           logIndex: 2,
-          txHash: "0xopen",
+          txHash: fixtureTxHash("open"),
         }),
       ],
     });
@@ -317,7 +318,7 @@ describe("TroveOperationEvent before/after snapshot (issue #2080)", () => {
           blockNumber: 102,
           blockTimestamp: 1_200,
           logIndex: 1,
-          txHash: "0xclose",
+          txHash: fixtureTxHash("close"),
         }),
         troveOperationEvent({
           troveId,
@@ -327,7 +328,7 @@ describe("TroveOperationEvent before/after snapshot (issue #2080)", () => {
           blockNumber: 102,
           blockTimestamp: 1_200,
           logIndex: 2,
-          txHash: "0xclose",
+          txHash: fixtureTxHash("close"),
         }),
       ],
     });
@@ -358,7 +359,7 @@ describe("TroveOperationEvent before/after snapshot (issue #2080)", () => {
     let mockDb = MockDb.createMockDb();
     seedLoadedCollateral(mockDb);
     const troveId = 9n;
-    const txHash = "0xopenjoinbatch";
+    const txHash = fixtureTxHash("openjoinbatch");
 
     mockDb = await processMockEvents({
       mockDb,
@@ -439,7 +440,7 @@ describe("troveOperationSnapshot unit edges", () => {
     chainId: market.chainId,
     block: { number: 42 },
     logIndex: 7,
-    transaction: { hash: "0xunit" },
+    transaction: { hash: fixtureTxHash("unit") },
     params: {
       _collChangeFromOperation: 0n,
       _debtChangeFromOperation: 0n,
