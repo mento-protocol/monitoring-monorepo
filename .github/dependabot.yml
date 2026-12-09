@@ -103,6 +103,20 @@ updates:
       - dependency-name: "@types/node"
         versions:
           - ">=25"
+      # Hold graphql majors until graphql-request supports graphql 17.
+      # metrics-bridge uses graphql-request 7.x, whose peer range is graphql
+      # 14-16 (closed #2712). `ignore` covers the whole entry, so the root and
+      # ui-dashboard, already on 17, keep minor and patch updates but also
+      # wait for the next major. Remove once graphql-request supports 17.
+      - dependency-name: graphql
+        update-types:
+          - version-update:semver-major
+      # Hold react-doctor below 0.2 (lint-toolchain group, ui-dashboard)
+      # until the 0.9 migration lands; 0.1.6 pins the dashboard score and its
+      # Knip override in pnpm-workspace.yaml.
+      - dependency-name: react-doctor
+        versions:
+          - ">=0.2"
 
     groups:
       # Next.js and React are coupled to the Vercel deployment contract and the
