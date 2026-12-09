@@ -23,6 +23,7 @@
  * only be caught by testing that site directly.
  */
 import { strict as assert } from "assert";
+import { fixtureTxHash } from "./helpers/eventFixtures.js";
 import type {
   LiquityBorrowingRevenueDailySnapshot,
   LiquityCollateral,
@@ -70,8 +71,8 @@ const collateralId = makeCollateralId(market);
 const MIN_DEBT = 100n * 10n ** 18n;
 const BATCH_MANAGER = "0x000000000000000000000000000000000000b0b0";
 const TROVE_ID = 1n;
-const TX_HASH = "0xbatchreplay";
-const TROVE_OP_TX_HASH = "0xtroveopreplay";
+const TX_HASH = fixtureTxHash("batchreplay");
+const TROVE_OP_TX_HASH = fixtureTxHash("troveopreplay");
 
 function seedLoadedCollateral(mockDb: ReplayMockDb): void {
   mockDb.entities.LiquityCollateral.set({

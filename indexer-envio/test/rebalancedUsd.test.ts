@@ -59,6 +59,7 @@ function rebalancedEventData(
   blockNumber: number,
   logIndex = 5,
   txHash = `0x${"ab".repeat(32)}`,
+  transactionIndex = 0,
 ): MockEventData {
   return createMockEventData({
     chainId: CHAIN_CELO,
@@ -66,7 +67,8 @@ function rebalancedEventData(
     srcAddress: POOL,
     blockNumber,
     blockTimestamp: 1_700_010_000,
-    transaction: { hash: txHash, from: TX_FROM },
+    // envio 3.19+ rejects two transaction hashes at one block/index pair.
+    transaction: { hash: txHash, from: TX_FROM, transactionIndex },
   });
 }
 
@@ -297,21 +299,21 @@ describe("FPMM.Rebalanced handler — USD profit fields", () => {
       reserve0: 100_900n * 10n ** 18n,
       reserve1: 49_550n * 10n ** 18n,
       blockTimestamp: 1_700_010_000n,
-      mockEventData: rebalancedEventData(605, 9, rebalanceTx),
+      mockEventData: rebalancedEventData(605, 9, rebalanceTx, 1),
     });
 
     const rebalanceSecondUpdate = FPMM.UpdateReserves.createMockEvent({
       reserve0: 101_000n * 10n ** 18n,
       reserve1: 49_500n * 10n ** 18n,
       blockTimestamp: 1_700_010_000n,
-      mockEventData: rebalancedEventData(605, 10, rebalanceTx),
+      mockEventData: rebalancedEventData(605, 10, rebalanceTx, 1),
     });
 
     const event = FPMM.Rebalanced.createMockEvent({
       sender: STRATEGY,
       priceDifferenceBefore: 50n,
       priceDifferenceAfter: 5n,
-      mockEventData: rebalancedEventData(605, 11, rebalanceTx),
+      mockEventData: rebalancedEventData(605, 11, rebalanceTx, 1),
     });
     mockDb = await processEventsInOneBatch(mockDb, [
       unrelatedUpdate,

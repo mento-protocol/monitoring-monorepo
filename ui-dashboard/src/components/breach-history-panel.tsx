@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useReducer } from "react";
+import { useCallback, useMemo, useReducer } from "react";
 import {
   isVirtualPool,
   type Pool,
