@@ -4,7 +4,6 @@
 // (captured at the rising edge), never against live `pool.rebalanceThreshold`
 // — pinned by the characterization tests; do not change.
 
-import React from "react";
 import type { DeviationThresholdBreach } from "@/lib/types";
 import type { Network } from "@/lib/networks";
 import {
