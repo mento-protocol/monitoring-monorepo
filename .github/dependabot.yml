@@ -90,6 +90,19 @@ updates:
       - dependency-name: "@willsoto/nestjs-prometheus"
         update-types:
           - version-update:semver-major
+      # Hold TypeScript below 7 (maintainer decision, 2026-12-09). Version 7
+      # is the native compiler rewrite; adopting it is a planned migration,
+      # not a routine tooling bump. Remove this when that migration lands.
+      - dependency-name: typescript
+        versions:
+          - ">=7"
+      # Hold the Node.js type definitions below 25 so new updates match the
+      # Node 24 runtime pinned in .node-version. Packages already on
+      # @types/node 26 stay where they are but receive no further updates
+      # until this rule changes. Raise the bound with the runtime major.
+      - dependency-name: "@types/node"
+        versions:
+          - ">=25"
 
     groups:
       # Next.js and React are coupled to the Vercel deployment contract and the
