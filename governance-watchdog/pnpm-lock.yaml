@@ -46,8 +46,8 @@ importers:
         specifier: 8.0.2
         version: 8.0.2
       viem:
-        specifier: 2.58.0
-        version: 2.58.0(@typescript/typescript6@6.0.2)(zod@4.6.6)
+        specifier: 2.58.8
+        version: 2.58.8(@typescript/typescript6@6.0.2)(zod@4.6.6)
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -2239,8 +2239,8 @@ packages:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
     engines: {node: '>= 0.8'}
 
-  viem@2.58.0:
-    resolution: {integrity: sha512-oBGZGy6VptLmAATtEua71a7FzCXT5y74dQoeDP8EDHmBsWhQ34rXeHKz6tHeciKWnJ3zBT1u8sby8tAtg0gouA==}
+  viem@2.58.8:
+    resolution: {integrity: sha512-kQBP9j2gkL1j+eCIV3qs+cfS2NvltlNX2BcJ2C1qKlCIjP6ibqvIlZSJN8OJ+CR8j/pJpUUoG97179upObcw3g==}
     peerDependencies:
       mppx: '>=0.17.0'
       typescript: '>=5.0.4'
@@ -4444,7 +4444,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  viem@2.58.0(@typescript/typescript6@6.0.2)(zod@4.6.6):
+  viem@2.58.8(@typescript/typescript6@6.0.2)(zod@4.6.6):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
