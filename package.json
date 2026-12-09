@@ -140,12 +140,12 @@
     "@lhci/cli": "^0.15.1",
     "@mento-protocol/issues": "0.3.0",
     "@prometheus-io/lezer-promql": "0.316.0",
-    "@upstash/mcp-server": "0.3.0",
+    "@upstash/mcp-server": "0.4.1",
     "dependency-cruiser": "18.8.0",
     "envio-cloud": "1.2.0",
     "eslint": "^10.15.0",
-    "esbuild": "0.28.1",
-    "globals": "^17.14.0",
+    "esbuild": "0.28.2",
+    "globals": "^17.15.0",
     "graphql": "17.1.0",
     "js-yaml": "5.5.0",
     "jscpd": "5.4.3",
@@ -154,6 +154,6 @@
     "picomatch": "4.0.7",
     "smol-toml": "1.9.1",
     "turbo": "^2.11.13",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }
