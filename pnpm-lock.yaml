@@ -66,7 +66,7 @@ overrides:
   ajv@^8.0.0: ^8.18.0
   body-parser@>=2.0.0 <2.4.0: 2.4.0
   brace-expansion@^1.0.0: 5.0.12
-  cron: 4.4.0
+  cron: 4.4.2
   diff@^4.0.0: ^4.0.4
   file-type@^21.0.0: ^21.3.2
   handlebars@<4.7.10: 4.7.10
@@ -191,8 +191,8 @@ importers:
         specifier: 1.3.0
         version: 1.3.0(typescript@6.0.3)(zod@4.6.7)
       cron:
-        specifier: 4.4.0
-        version: 4.4.0
+        specifier: 4.4.2
+        version: 4.4.2
       js-yaml:
         specifier: 5.5.0
         version: 5.5.0
@@ -661,8 +661,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0(patch_hash=4a4b68514a1a640429365d455f4763a941e9f4ab8962c789d72cbb646095951e)(next@16.4.6(@babel/core@7.29.6)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.4.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(webpack@5.106.2(esbuild@0.28.1))
       '@upstash/redis':
-        specifier: ^1.41.0
-        version: 1.41.0
+        specifier: ^1.41.1
+        version: 1.41.1
       '@vercel/analytics':
         specifier: ^2.0.1
         version: 2.0.1(next@16.4.6(@babel/core@7.29.6)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.4.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -670,8 +670,8 @@ importers:
         specifier: ^2.9.0
         version: 2.9.0
       '@web3icons/react':
-        specifier: ^4.1.26
-        version: 4.1.26(react@19.3.1)
+        specifier: ^4.1.28
+        version: 4.1.28(react@19.3.1)
       graphql:
         specifier: ^17.1.0
         version: 17.1.0
@@ -682,11 +682,11 @@ importers:
         specifier: 5.0.0-beta.32
         version: 5.0.0-beta.32(next@16.4.6(@babel/core@7.29.6)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.4.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       plotly.js:
-        specifier: npm:plotly.js-basic-dist-min@4.3.0
-        version: plotly.js-basic-dist-min@4.3.0
+        specifier: npm:plotly.js-basic-dist-min@4.3.1
+        version: plotly.js-basic-dist-min@4.3.1
       plotly.js-basic-dist-min:
-        specifier: 4.3.0
-        version: 4.3.0
+        specifier: 4.3.1
+        version: 4.3.1
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -698,7 +698,7 @@ importers:
         version: 10.1.0(@types/react@19.3.3)(react@19.3.1)
       react-plotly.js:
         specifier: 4.1.0
-        version: 4.1.0(plotly.js-basic-dist-min@4.3.0)(react@19.3.1)
+        version: 4.1.0(plotly.js-basic-dist-min@4.3.1)(react@19.3.1)
       rehype-sanitize:
         specifier: ^6.0.0
         version: 6.0.0
@@ -5191,8 +5191,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@upstash/redis@1.41.0':
-    resolution: {integrity: sha512-TIu9C1B0ToXQLXt2M1LQuGZ6nkMjOZPIdJyU0GGWKZToa/MvJF8x2IRDOPMIAw2BLGXGhi1aZr5AnhlXu4YLXg==}
+  '@upstash/redis@1.41.1':
+    resolution: {integrity: sha512-HT5ixMRbylOM058GETYbh1DKV0Q5qL5bRf7YpOzpp3VR2YZNoYqsWznPvFWNFQEBTPcGANWoCDvA1+M2f6ub4w==}
 
   '@vercel/analytics@2.0.1':
     resolution: {integrity: sha512-MTQG6V9qQrt1tsDeF+2Uoo5aPjqbVPys1xvnIftXSJYG2SrwXRHnqEvVoYID7BTruDz4lCd2Z7rM1BdkUehk2g==}
@@ -5341,11 +5341,11 @@ packages:
   '@vitest/utils@4.1.12':
     resolution: {integrity: sha512-Q3awXrwOfEV+qc3WmO5ONyE0yO7Q1gQ9/oyHxGLZ/pl7N3NO/ZztqQwKLuwMkV+CA1JYSIeO3gkHnRDIo4AVaA==}
 
-  '@web3icons/common@0.11.55':
-    resolution: {integrity: sha512-fwwoWmA1gAxCElRBsPP/y7S1i7yJBzd5X3v9wJmcVZ5AzKoRXQp4iho5uazdSFzz6Jrriu8gZ0RAWC/dUDQZuw==}
+  '@web3icons/common@0.11.57':
+    resolution: {integrity: sha512-NfMBtchsM+W2ER/tvPl4oI5/ONB/zFgogIhPjr4d/ynkCDzGUnaDaLlrn3bqCASYBwghIFlijM49BoQnS3fF0A==}
 
-  '@web3icons/react@4.1.26':
-    resolution: {integrity: sha512-SRziHhVKbxv4UepwXACiN82ZyfLCVvlcIawp43LxfnD91LcdRnmOWHBZ9C74hkHs8hkyssCYS9FICmPfTnAo/w==}
+  '@web3icons/react@4.1.28':
+    resolution: {integrity: sha512-NxQin7myfDp2bsXrzALvRUaFZuocsYXojCKHUDl5LU1R8Ax2rH2oGxseFN7Dr4g/OUDCQmh/xWbiudwOozNNfw==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
 
@@ -6066,8 +6066,8 @@ packages:
   create-require@1.1.1:
     resolution: {integrity: sha512-dcKFX3jn0MpIaXjisoRvexIJVEKzaq7z2rZKxf+MSr9TkdmHmsU4m2lcLojrj/FHl8mk5VxMmYA+ftRkP/3oKQ==}
 
-  cron@4.4.0:
-    resolution: {integrity: sha512-fkdfq+b+AHI4cKdhZlppHveI/mgz2qpiYxcm+t5E5TsxX7QrLS1VE0+7GENEk9z0EeGPcpSciGv6ez24duWhwQ==}
+  cron@4.4.2:
+    resolution: {integrity: sha512-sXlg/D5CdX7M4q3isDCbBD3XCHXExr3yBFwfZ1xaSe/IUVd3DmsnVzeSRjLlJeohbK+j4UtdKmY9k735RMl5XQ==}
     engines: {node: '>=18.x'}
 
   cross-spawn@7.1.1:
@@ -8715,8 +8715,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  plotly.js-basic-dist-min@4.3.0:
-    resolution: {integrity: sha512-WNbx44cL+Z0dqTxMHeTJNKg/M7ldoTe3QcuknbnDba57IP/CXQiccIM0eyPT2glxvqQKrLzdyo5+mmDz16BXgA==}
+  plotly.js-basic-dist-min@4.3.1:
+    resolution: {integrity: sha512-rx5OERWtxiA9ugbSOzzwU6owPdTVQvFx9weAMFaFhg1JuxIJ5xDR/Hm6w3SCTUbi4J/deiM1mCV7ReZUct5zkw==}
 
   pluralize@8.0.0:
     resolution: {integrity: sha512-Nc3IT5yHzflTfbjgqWcCPpo7DaKy4FnpB0l/zCAW0Tc7jxAiuqSxHasntB3D7887LSrA93kDJ9IXovxJYxyLCA==}
@@ -12462,7 +12462,7 @@ snapshots:
     dependencies:
       '@nestjs/common': 12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      cron: 4.4.0
+      cron: 4.4.2
 
   '@nestjs/schematics@12.0.13(chokidar@5.0.0)(prettier@3.10.1)(typescript@6.0.3)':
     dependencies:
@@ -14909,7 +14909,7 @@ snapshots:
       dotenv: 16.6.1
       zod: 4.6.6
 
-  '@upstash/redis@1.41.0':
+  '@upstash/redis@1.41.1':
     dependencies:
       uncrypto: 0.1.3
 
@@ -15059,11 +15059,11 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.0
 
-  '@web3icons/common@0.11.55': {}
+  '@web3icons/common@0.11.57': {}
 
-  '@web3icons/react@4.1.26(react@19.3.1)':
+  '@web3icons/react@4.1.28(react@19.3.1)':
     dependencies:
-      '@web3icons/common': 0.11.55
+      '@web3icons/common': 0.11.57
       react: 19.3.1
 
   '@webassemblyjs/ast@1.14.1':
@@ -15866,7 +15866,7 @@ snapshots:
 
   create-require@1.1.1: {}
 
-  cron@4.4.0:
+  cron@4.4.2:
     dependencies:
       '@types/luxon': 3.7.6
       luxon: 3.7.2
@@ -19405,7 +19405,7 @@ snapshots:
     dependencies:
       playwright-core: 1.65.1
 
-  plotly.js-basic-dist-min@4.3.0: {}
+  plotly.js-basic-dist-min@4.3.1: {}
 
   pluralize@8.0.0: {}
 
@@ -19709,9 +19709,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  react-plotly.js@4.1.0(plotly.js-basic-dist-min@4.3.0)(react@19.3.1):
+  react-plotly.js@4.1.0(plotly.js-basic-dist-min@4.3.1)(react@19.3.1):
     dependencies:
-      plotly.js: plotly.js-basic-dist-min@4.3.0
+      plotly.js: plotly.js-basic-dist-min@4.3.1
       react: 19.3.1
 
   react-redux@9.3.0(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1):
