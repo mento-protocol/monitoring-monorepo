@@ -1,0 +1,17 @@
+{$INDEXER_DOMAIN} {
+	encode gzip
+
+	# Only the public GraphQL API leaves the VM. The Hasura console,
+	# /v1/metadata, /v2/query and the indexer's metrics stay internal.
+	handle /v1/graphql {
+		reverse_proxy hasura:8080
+	}
+
+	handle /healthz {
+		reverse_proxy hasura:8080
+	}
+
+	handle {
+		respond 404
+	}
+}
