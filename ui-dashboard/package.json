@@ -35,7 +35,7 @@
   "dependencies": {
     "@mento-protocol/config": "workspace:*",
     "@mento-protocol/ui": "0.1.0",
-    "@radix-ui/react-tooltip": "^1.4.1",
+    "@radix-ui/react-tooltip": "^1.4.4",
     "@sentry/nextjs": "^11.0.0",
     "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^2.0.1",
