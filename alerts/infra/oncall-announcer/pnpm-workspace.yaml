@@ -31,7 +31,7 @@ overrides:
   # GHSA-mrhx-c7xc-m3w5: patch existing 4.x consumers without forcing 3.x.
   "zod@>=4.0.0 <4.6.6": 4.6.6
   # Keep all framework and Express declarations on the deployed Node 24 runtime.
-  "@types/node": 24.13.2
+  "@types/node": 24.19.4
   # Nodemon watches literal directories; chokidar 4 removes unpatched braces.
   "nodemon>chokidar": 4.0.3
   # GHSA-68fv-2mgg-jv7q: patched floor 1.2.2.

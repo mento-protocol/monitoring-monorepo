@@ -20,7 +20,7 @@ or the authenticated dashboard editor.
 
 ## Reviewed transport
 
-The workspace pins `@upstash/mcp-server@0.3.0` and `esbuild@0.28.1` in
+The workspace pins `@upstash/mcp-server@0.4.1` and `esbuild@0.28.2` in
 `package.json` and `pnpm-lock.yaml`. Normal repository setup installs those
 reviewed artifacts. Config generation verifies the server entrypoint, bundles
 its complete non-builtin dependency closure with an exact reviewed native
@@ -43,20 +43,20 @@ directory, install a missing package, or resolve a newer version from the
 registry.
 
 - npm integrity:
-  `sha512-lkdnEOFYUf3qxhBnejW1jaGC4vUHhGqjjzuTSeJDM3ztQhxzbmejyNcqyM7aNrqcPC4J8wtas8xeQcfb7x56YA==`
-- npm shasum: `fc3d0b920c92e4b7328435f7ab032908b89180d7`
+  `sha512-XivETU5Wu68p1xFNaePY3/sePtkBwVbCNJ9+tS3lvuRXguEdTIShkLO4T/Jut0Y20YM7koDBBimVDr2IKJtnrg==`
+- npm shasum: `5d5dd5c7f0a4241b328d888fea2e2cd2b0ef2914`
 - launcher SHA-256:
-  `b2ee55191c3c2474c0f0e5aadabe465b88979a5ec1310f64b375dffc7144da1c`
+  `92a90c9c718a0d4da874cbf7e4b0cfd4d5ebe6220c1f8594ccfacbe6afddac3f`
 - dependency-closed runtime SHA-256:
-  `7e7f852038ee7ffde747af4d64a29776c7dfa74659e75690c80a4e82539da5c7`
+  `94d338088860b8e3b545564d2bb166198012aa31e192e36191468b1fb3b9ac20`
 - entrypoint SHA-256:
-  `a2054c469aefbdf6ade732057dc16b5e12345ed284e79989327d1c1a6baddc73`
-- upstream git commit: `9a0f49f9e241d604b0820251eb5b47e268dea5bd`
+  `562db550d8301834bc6c9aa22508ad11ae42805f1e3d583bc8df54c8091b70e1`
+- upstream git commit: `81d7010f4d4a712492209204c80ffe0c72e0f244`
 
 The reviewed dependency closure uses native Zod 4.6.6 schemas and
 `@modelcontextprotocol/server@2.3.1`, `@modelcontextprotocol/node@2.1.1`,
-`@hono/node-server@1.19.17`, and `hono@4.13.7`. This repair leaves the Hono
-security floor (`GHSA-hxh3-vqpv-xpqv`) at `4.13.7` and esbuild at `0.28.1`.
+`@hono/node-server@1.19.17`, and `hono@4.13.14`. This repair leaves the Hono
+security floor (`GHSA-hxh3-vqpv-xpqv`) at `4.13.14` and esbuild at `0.28.2`.
 Future dependency or bundler changes require the same artifact review, runtime
 rebuild, hash update, and focused contract checks as a server-version update.
 Do not reuse a runtime hash across different dependency closures.
@@ -69,6 +69,12 @@ disables upstream telemetry, and exposes only
 the new published artifact, recording its integrity and commit here, rebuilding
 the dependency-closed runtime with the config renderer, updating both runtime
 and launcher hashes, and updating the focused contract test.
+
+Version 0.4.1 removes `redis_database_start_free` and marks local stdio as no
+longer maintained. Its Box tools stay hidden without Box credentials. Keep the
+existing Redis-only allowlist; do not inject `UPSTASH_BOX_API_KEY`, enable HTTP,
+or migrate transport as part of this artifact update. Activation still needs a
+human-reviewed commit, immutable archive generation, and attended discovery.
 
 ## Provision or rotate the key
 
@@ -170,7 +176,7 @@ secret-adjacent because another personal server may use unsafe arguments. For a
 shared log, record only these facts after redaction:
 
 - server name is `upstash`;
-- workspace package and lockfile resolve exactly `@upstash/mcp-server@0.3.0`;
+- workspace package and lockfile resolve exactly `@upstash/mcp-server@0.4.1`;
 - Node and the repository-owned launcher use absolute paths;
 - the personal config verifies the reviewed launcher SHA-256 before importing
   checkout code;

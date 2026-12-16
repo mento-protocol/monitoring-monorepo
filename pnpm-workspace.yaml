@@ -156,7 +156,7 @@ overrides:
   "vite@>=8.0.0 <8.1.6": 8.1.6
   # GHSA-m9gg-hp2v-232j: patched 1.14.x floor 1.14.5.
   "@grpc/grpc-js": 1.14.5
-  "esbuild": 0.28.1
+  "esbuild": 0.28.2
   "@babel/core@>=7.0.0 <7.29.6": 7.29.6
   # GHSA-27r3-jxmh-p828: retain the supported 1.x parser line.
   "body-parser@<1.20.9": 1.20.9

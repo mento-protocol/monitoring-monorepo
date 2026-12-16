@@ -83,7 +83,7 @@
     "@nestjs/schematics": "12.0.17",
     "@trunkio/launcher": "1.3.4",
     "@types/jest": "30.0.0",
-    "@types/node": "26.4.0",
+    "@types/node": "24.19.4",
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
     "eslint": "10.16.0",

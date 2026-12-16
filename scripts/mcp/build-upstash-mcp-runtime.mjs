@@ -23,9 +23,9 @@ import {
 } from "./upstash-mcp-launcher.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const ESBUILD_VERSION = "0.28.1";
+const ESBUILD_VERSION = "0.28.2";
 const ESBUILD_PACKAGE_JSON_SHA256 =
-  "d55d1d19fcc5b6079e4a71dd4111340c79c682bc36835ac7058a0c364c7db58a";
+  "9d0bc453f4e791553c4cc2298ba023b409241fd9801e494741666eb0f6051490";
 const BUNDLE_FILENAME = `upstash-mcp-server-${UPSTASH_MCP_VERSION}-${UPSTASH_MCP_RUNTIME_SHA256}.mjs`;
 const BUNDLE_BANNER =
   'import { createRequire } from "node:module"; const require = createRequire(process.execPath);';
@@ -57,7 +57,7 @@ const ESBUILD_NATIVE_PACKAGES = {
 };
 const REQUIRED_RUNTIME_INPUTS = [
   "@modelcontextprotocol+server@",
-  "@upstash+mcp-server@0.3.0",
+  "@upstash+mcp-server@0.4.1",
   "commander@14.0.3",
   "dotenv@16.6.1",
   "zod@4.6.6",
