@@ -43,6 +43,12 @@ mount_data_disk() {
   if ! grep -q "${DATA_DEVICE}" /etc/fstab; then
     echo "${DATA_DEVICE} ${DATA_MOUNT} ext4 discard,defaults,nofail 0 2" >> /etc/fstab
   fi
+  # Docker restarts the stack on boot before this script runs. Without the
+  # mounted data disk, Postgres would start an empty database on the boot disk.
+  install -d /etc/systemd/system/docker.service.d
+  printf '[Unit]\nRequiresMountsFor=%s\n' "${DATA_MOUNT}" \
+    > /etc/systemd/system/docker.service.d/10-data-disk.conf
+  systemctl daemon-reload
   mkdir -p "${DATA_MOUNT}/envio-cache" "${DATA_MOUNT}/caddy"
   # The indexer image runs as node (uid 1000).
   chown 1000:1000 "${DATA_MOUNT}/envio-cache"

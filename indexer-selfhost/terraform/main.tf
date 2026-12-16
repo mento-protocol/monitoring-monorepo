@@ -234,9 +234,10 @@ resource "google_compute_instance" "indexer" {
     indexer-secret           = google_secret_manager_secret.runtime_env.secret_id
     indexer-registry         = local.registry_host
     indexer-format-data-disk = tostring(var.format_data_disk)
+    # The startup-script key updates in place. The metadata_startup_script
+    # argument would force a VM replacement on every script change.
+    startup-script = file("${path.module}/startup.sh")
   }
-
-  metadata_startup_script = file("${path.module}/startup.sh")
 
   # Image and compose changes apply on the next boot or a manual redeploy
   # (runbook). They must not force a VM replacement.
@@ -268,7 +269,7 @@ resource "google_monitoring_uptime_check_config" "graphql" {
     use_ssl             = true
     validate_ssl        = true
     request_method      = "POST"
-    content_type        = "TYPE_UNSPECIFIED"
+    content_type        = "USER_PROVIDED"
     custom_content_type = "application/json"
     body                = base64encode(jsonencode({ query = "{ _meta { chainId } }" }))
   }
