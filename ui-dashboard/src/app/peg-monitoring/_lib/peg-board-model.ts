@@ -411,7 +411,7 @@ export function alertRulesText(
   return [
     cadence,
     `Warning: price ≥ ${formatWholeBps(policy.warnDeviationBps)} below target (or ≥ ${formatWholeBps(policy.premiumWarnBps)} above) for ${coverage} of checks over ${formatDuration(policy.warnSustainSeconds)} — alerts the team in Slack.`,
-    `Critical page: ≥ ${formatWholeBps(policy.criticalDeviationBps)} below for ${formatDuration(policy.criticalSustainSeconds)} — pages the on-call engineer.`,
+    `Critical: ≥ ${formatWholeBps(policy.criticalDeviationBps)} below for ${formatDuration(policy.criticalSustainSeconds)} — posts to #alerts-peg in Slack (no page).`,
   ].join(" ");
 }
 

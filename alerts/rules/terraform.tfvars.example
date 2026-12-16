@@ -8,8 +8,8 @@
 # The bot must be invited to every channel it posts to: /invite @Grafana Alerts.
 slack_bot_token = "xoxb-REPLACE_ME"
 
-# Slack usergroup ID for @support-engineer. Firing critical Peg alerts mention
-# this group in #alerts-critical.
+# Slack usergroup ID for @support-engineer. Currently unused by this stack:
+# critical-tier Peg alerts post to #alerts-peg without a mention.
 oncall_support_usergroup_id = "S012345678"
 
 # ── Grafana ───────────────────────────────────────────────────────────────────
@@ -28,6 +28,7 @@ grafana_service_account_token = "glsa_REPLACE_ME"
 # slack_channel_bridges  = "#alerts-bridges"
 # slack_channel_critical = "#alerts-critical"
 # slack_channel_oracles  = "#alerts-oracles"
+# slack_channel_peg      = "#alerts-peg"
 # slack_channel_pools    = "#alerts-pools"
 # slack_channel_infra    = "#alerts-infra"
 # slack_channel_cdps     = "#alerts-cdps"

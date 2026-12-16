@@ -26,7 +26,8 @@ The source-owned surfaces are:
 - `alerts/rules/peg-rule-definitions.tf` and `rules-peg.tf`: generated rule
   definitions and the Grafana rule group; and
 - `alerts/rules/peg-contact-points.tf` and
-  `peg-message-templates.tf`: direct warning, operations, and paging delivery.
+  `peg-message-templates.tf`: direct warning, operations, and critical-tier
+  delivery.
 
 ## Current boundary
 
@@ -121,8 +122,7 @@ The Slack body links the human summary to Peg Monitoring. Slack bodies do not
 repeat `FIRING`, `RESOLVED`, the policy slot, or the internal rule name.
 Resolved notifications usually use the matching past-tense summary. Stale-data
 and unavailable-price recoveries state that the data or price is available
-again. Splunk On-Call uses the same summaries and keeps its required `P1` or
-`RESOLVED` state text because it has no color icon.
+again.
 Canonical display-name maps preserve asset and provider casing such as `KESm`
 and `VALR` across the dashboard, Grafana, and notifications.
 
@@ -183,24 +183,27 @@ policy activation from the first observed policy metric sample.
 
 ## Rule inventory
 
-For each active policy, the generated source defines:
+For each active policy, the generated source defines the rules below. Under
+[ADR 0113](../adr/0113-peg-critical-tier-posts-without-paging.md) no Peg rule
+pages: the critical tier posts to `#alerts-peg` without Splunk On-Call or an
+`@support-engineer` mention.
 
-| Rule                          | Signal                                                                                                      | Delivery                                                     |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Downside warning              | Fresh uncapped executable sell-price deviation with poll and usable-decision coverage                       | `#alerts-pools`                                              |
-| Premium warning               | Fresh uncapped executable premium with the same coverage gates                                              | `#alerts-pools`                                              |
-| Deep-venue downside critical  | Sustained critical downside on the policy-designated deep venue                                             | Splunk On-Call and `@support-engineer` in `#alerts-critical` |
-| Deep-venue spread warning     | Fresh deep-venue spread above its approved envelope                                                         | `#alerts-pools`                                              |
-| Structural saturation warning | Fresh reachable indexed-pool saturation above policy                                                        | `#alerts-pools`                                              |
-| Blind warning                 | Producer count reaches `blindConsecutivePolls` without a usable uncapped deep-venue decision                | `#alerts-infra`                                              |
-| Blind while stressed critical | Confirmed consecutive blindness plus reachable structural stress, spread stress, or partial-price shortfall | Splunk On-Call and `@support-engineer` in `#alerts-critical` |
-| Source unhealthy              | Deep source unhealthy for two polls, or secondary source unhealthy for 30 minutes; display sources excluded | `#alerts-infra`                                              |
-| Source permanently dead       | Secondary source unhealthy for `permanentlyDeadSeconds`; display sources excluded                           | `#alerts-infra`                                              |
-| Registry rot                  | A non-deep source, including display-only, is `absent` at its producer-side consecutive-check threshold     | `#alerts-infra`                                              |
-| Critical path unreachable     | The policy-designated deep source is `absent` at its producer-side consecutive-check threshold              | `#alerts-infra`                                              |
-| Indexed pool unreachable      | The registry-bound indexed pool is zero or absent while the exact-version asset poll remains fresh          | `#alerts-infra`                                              |
-| Heartbeat missing             | The isolated asset poll no longer advances                                                                  | `#alerts-infra`                                              |
-| Policy rollover stuck         | A retained previous policy exists and the active version is not acknowledged in time                        | `#alerts-infra`                                              |
+| Rule                          | Signal                                                                                                      | Delivery                |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Downside warning              | Fresh uncapped executable sell-price deviation with poll and usable-decision coverage                       | `#alerts-pools`         |
+| Premium warning               | Fresh uncapped executable premium with the same coverage gates                                              | `#alerts-pools`         |
+| Deep-venue downside critical  | Sustained critical downside on the policy-designated deep venue                                             | `#alerts-peg` (no page) |
+| Deep-venue spread warning     | Fresh deep-venue spread above its approved envelope                                                         | `#alerts-pools`         |
+| Structural saturation warning | Fresh reachable indexed-pool saturation above policy                                                        | `#alerts-pools`         |
+| Blind warning                 | Producer count reaches `blindConsecutivePolls` without a usable uncapped deep-venue decision                | `#alerts-infra`         |
+| Blind while stressed critical | Confirmed consecutive blindness plus reachable structural stress, spread stress, or partial-price shortfall | `#alerts-peg` (no page) |
+| Source unhealthy              | Deep source unhealthy for two polls, or secondary source unhealthy for 30 minutes; display sources excluded | `#alerts-infra`         |
+| Source permanently dead       | Secondary source unhealthy for `permanentlyDeadSeconds`; display sources excluded                           | `#alerts-infra`         |
+| Registry rot                  | A non-deep source, including display-only, is `absent` at its producer-side consecutive-check threshold     | `#alerts-infra`         |
+| Critical path unreachable     | The policy-designated deep source is `absent` at its producer-side consecutive-check threshold              | `#alerts-infra`         |
+| Indexed pool unreachable      | The registry-bound indexed pool is zero or absent while the exact-version asset poll remains fresh          | `#alerts-infra`         |
+| Heartbeat missing             | The isolated asset poll no longer advances                                                                  | `#alerts-infra`         |
+| Policy rollover stuck         | A retained previous policy exists and the active version is not acknowledged in time                        | `#alerts-infra`         |
 
 When `previous` is retained, the same decision ladder remains generated for
 that exact previous version. Previous-version rules do not stop at the first
@@ -211,9 +214,9 @@ listing-absence threshold.
 Display sources create registry-rot listing alerts, but never deviation,
 premium, source-unhealthy, or permanently-dead rules. Deep-source health uses
 a two-poll hold; secondary-source health uses a 30-minute hold. Structural
-saturation never pages alone. Blindness does not depend on indexed-pool
+saturation never reaches the critical tier alone. Blindness does not depend on indexed-pool
 reachability: reachability gates only the structural branch of the
-independent-stress page, so market stress remains observable during an indexer
+independent-stress critical alert, so market stress remains observable during an indexer
 or pool-data outage. The producer updates
 `mento_peg_blind_consecutive_polls` at deep-venue poll cadence and resets it on
 each usable uncapped decision. Grafana compares that exact count with policy;

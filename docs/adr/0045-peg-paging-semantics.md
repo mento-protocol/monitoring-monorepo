@@ -18,7 +18,9 @@ measurement and version-bound decision producer. PR #1581 implements the source
 Grafana paging rules and routing. Protected policy publication and
 authentication, producer activation, human-approved Grafana application, and
 current rollout state are recorded in
-[`docs/notes/peg-monitoring.md`](../notes/peg-monitoring.md).
+[`docs/notes/peg-monitoring.md`](../notes/peg-monitoring.md). Amended by
+[ADR 0113](0113-peg-critical-tier-posts-without-paging.md): the critical tier
+posts to `#alerts-peg` and no longer pages Splunk On-Call.
 **Scope:** metrics-bridge / alerts
 
 ## Context

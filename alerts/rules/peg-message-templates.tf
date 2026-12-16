@@ -16,13 +16,10 @@ resource "grafana_message_template" "peg_slack_message" {
   name     = "Peg - Slack Message"
   template = <<-EOT
 {{ define "peg.slack.title" -}}
-{{ $stopped := false }}{{ range .Alerts.Resolved }}{{ if ne (index .Annotations "grafana_state_reason") "" }}{{ $stopped = true }}{{ end }}{{ end }}{{ if (len .Alerts.Firing) }}{{ if eq .CommonLabels.severity "critical" }}🚨{{ else }}🟡{{ end }}{{ else if $stopped }}⚪{{ else }}✅{{ end }}
+{{ $stopped := false }}{{ range .Alerts.Resolved }}{{ if ne (index .Annotations "grafana_state_reason") "" }}{{ $stopped = true }}{{ end }}{{ end }}{{ if (len .Alerts.Firing) }}{{ if eq .CommonLabels.severity "critical" }}🔴{{ else }}🟡{{ end }}{{ else if $stopped }}⚪{{ else }}✅{{ end }}
 {{- end }}
 
 {{ define "peg.slack.message" }}
-{{ if and (len .Alerts.Firing) (eq .CommonLabels.severity "critical") -}}
-<!subteam^${var.oncall_support_usergroup_id}> Please investigate.
-{{ end -}}
 {{ range .Alerts.Firing -}}
 {{ with .Annotations.summary }}*<https://monitoring.mento.org/peg-monitoring|{{ . }}>*{{ else }}*<https://monitoring.mento.org/peg-monitoring|Peg monitoring needs attention>*{{ end }}
 {{ with .Annotations.asset_name }}*Asset:* {{ . }}{{ end }}
@@ -54,6 +51,7 @@ resource "grafana_message_template" "peg_slack_message" {
 EOT
 }
 
+# Retired with grafana_contact_point.peg_page; delete in the same follow-up.
 resource "grafana_message_template" "peg_victorops_message" {
   for_each = local.peg_alert_instances
 

@@ -216,15 +216,17 @@ rollovers. Per-policy consumer activation remains out of scope: when Grafana
 consumers are already enabled, do not combine a policy rollover with consumer
 changes or bypass the protected publication and runtime-pinning sequence.
 
-## 5. Respond to a critical peg page
+## 5. Respond to a critical peg alert
 
-Critical Peg alerts page Splunk On-Call and mention `@support-engineer` in
-`#alerts-critical`. The current support engineer coordinates the response until
-another responder explicitly takes over. The alert starts a human decision
-process; it does not authorize a protocol change by itself.
+Critical-tier Peg alerts post to `#alerts-peg`. They do not page Splunk On-Call
+or mention `@support-engineer`
+([ADR 0113](../adr/0113-peg-critical-tier-posts-without-paging.md)). Whoever
+decides to act on one coordinates the response until another responder
+explicitly takes over. The alert starts a human decision process; it does not
+authorize a protocol change by itself.
 
-1. Acknowledge the page in `#alerts-critical`, start or link the incident
-   thread, and state who is coordinating.
+1. Reply in the `#alerts-peg` alert thread, start or link the incident thread,
+   and state who is coordinating.
 2. Capture the alert, current decision package, and Grafana history. Check the
    exact policy and source, executable price, fill, spread, structural flow,
    freshness, and source health. Query the deep venue directly and compare the
@@ -236,7 +238,7 @@ process; it does not authorize a protocol change by itself.
    owner address.
 4. Give the evidence and proposed response to the current on-chain control
    owner. The humans controlling the Safe decide whether to change the breaker
-   or trading state; `@support-engineer` coordinates and records the decision.
+   or trading state; the coordinator records the decision.
    Execute an approved action only through the normal Safe proposal and signing
    flow. If the control path is unclear or unavailable, keep escalating in the
    incident thread and make no control change.
