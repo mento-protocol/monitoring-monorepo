@@ -12,7 +12,7 @@ garden_lane: adrs-architecture
 supersedes: ADR-0002
 ---
 
-# ADR 0113 — Self-host the production Envio indexer on one VM
+# ADR 0114 — Self-host the production Envio indexer on one VM
 
 **Status:** Accepted (Dec 2026), in force. Supersedes
 [ADR 0002](0002-envio-hosted-indexer.md).

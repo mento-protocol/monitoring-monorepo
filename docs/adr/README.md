@@ -55,10 +55,11 @@ workflow without an ADR (see [ADR 0033](0033-adr-process-and-gate.md)).
 | ADR                                          | Decision                                                                            |
 | -------------------------------------------- | ----------------------------------------------------------------------------------- |
 | [0001](0001-monorepo-independent-deploys.md) | One pnpm+Turbo monorepo; each service deploys independently                         |
-| [0002](0002-envio-hosted-indexer.md)         | Envio HyperIndex **Hosted** is the indexer; deploy via a dedicated `envio` branch   |
+| [0002](0002-envio-hosted-indexer.md)         | Archived: Envio HyperIndex **Hosted** was the indexer; superseded by 0114           |
 | [0003](0003-hasura-graphql-read-api.md)      | Hasura auto-GraphQL over Postgres is the read API                                   |
 | [0004](0004-two-alert-planes.md)             | Two alert planes: Grafana metric thresholds + event-driven QuickNode→Cloud Function |
 | [0005](0005-context-as-product.md)           | Context is product: canonical/non-canonical authority model + metadata contract     |
+| [0114](0114-self-hosted-envio-indexer.md)    | The production Envio indexer runs self-hosted on one VM                             |
 
 ### ci / process
 
@@ -116,7 +117,6 @@ workflow without an ADR (see [ADR 0033](0033-adr-process-and-gate.md)).
 | [0108](0108-sealed-orchestrator-source-set.md)              | Every run-eval shell module joins the sealed orchestrator source set                                                                         |
 | [0110](0110-paired-review-evaluation-v2.md)                 | Paired review evaluation separates reviewer execution from grading                                                                           |
 | [0112](0112-retire-review-eval-freshness-workflow.md)       | The v1 review-skill evaluation has no scheduled freshness alarm                                                                              |
-| [0113](0113-self-hosted-envio-indexer.md)                   | The production Envio indexer runs self-hosted on one VM                                                                                      |
 
 ### shared-config
 

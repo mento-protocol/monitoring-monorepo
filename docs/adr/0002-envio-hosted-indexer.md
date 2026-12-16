@@ -1,9 +1,10 @@
 ---
 title: Envio HyperIndex Hosted is the indexer; deploy via a dedicated envio branch
-status: active
+status: archived
 owner: eng
-canonical: true
-last_verified: 2026-10-22
+canonical: false
+last_verified: 2026-12-16
+superseded_by: ADR-0114
 scope: repo-wide
 date: 2026-03
 doc_type: adr
@@ -13,7 +14,8 @@ garden_lane: adrs-architecture
 
 # ADR 0002 — Envio HyperIndex Hosted is the indexer; deploy via a dedicated `envio` branch
 
-**Status:** Accepted (Mar 2026), in force.
+**Status:** Accepted (Mar 2026); superseded by [ADR 0114](0114-self-hosted-envio-indexer.md)
+(Dec 2026). Historical decision retained.
 **Scope:** repo-wide (indexer topology)
 
 ## Context
