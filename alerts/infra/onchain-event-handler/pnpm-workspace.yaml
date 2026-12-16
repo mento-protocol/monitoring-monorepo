@@ -31,7 +31,7 @@ overrides:
   # GHSA-q3jh-wrc6-jgq8 / GHSA-8r9p-f939-6h3c / GHSA-mrwp-f3q8-3g9p: patched redirect handling.
   "follow-redirects@<1.16.2": 1.16.2
   # Keep all framework and Express declarations on the deployed Node 24 runtime.
-  "@types/node": 24.13.2
+  "@types/node": 24.19.4
   # Nodemon watches literal directories; chokidar 4 removes unpatched braces.
   "nodemon>chokidar": 4.0.3
   # GHSA-68fv-2mgg-jv7q: patched floor 1.2.2.

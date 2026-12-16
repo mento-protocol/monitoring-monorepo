@@ -77,7 +77,7 @@ overrides:
   "ws@<8.23.1": 8.23.1
   # Keep standalone Cloud Build installs on the Node 24 type surface even for
   # Express transitive type packages with broad @types/node ranges.
-  "@types/node": 24.13.2
+  "@types/node": 24.19.4
 
 # pnpm 11 records dependency build-script policy explicitly.
 allowBuilds:
