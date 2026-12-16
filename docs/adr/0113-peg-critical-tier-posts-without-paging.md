@@ -59,5 +59,12 @@ dedicated channel, because they are not critical to on-call.
   Grafana rejects deleting a contact point that live rules reference, and a
   removed resource gives Terraform no ordering edge. A follow-up PR deletes
   both after that apply.
+- Rollout order matters because one merge starts both stack workflows. Approve
+  the `alerts-delivery` apply first and confirm `#alerts-peg` exists and the
+  Grafana Alerts bot can post there. Only then approve `alerts-rules`;
+  otherwise critical peg notifications fail with `channel_not_found`.
+- A critical peg alert still firing when `alerts-rules` applies sends its
+  recovery only to `#alerts-peg`, so its Splunk On-Call incident does not
+  auto-resolve. Resolve any open Peg incident in Splunk by hand after the apply.
 - To restore paging, re-add a contact point with a VictorOps integration under a
   new resource address and repoint `local.peg_notify_critical` to it.
