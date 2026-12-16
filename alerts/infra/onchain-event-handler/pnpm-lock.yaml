@@ -1,9 +1,7 @@
 lockfileVersion: '9.0'
-
 settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
-
 overrides:
   cross-spawn@>=7.0.0 <7.1.1: 7.1.1
   normalize-package-data>semver: 7.8.1
@@ -30,17 +28,15 @@ overrides:
   uuid@>=13.0.0 <13.0.1: 13.0.1
   vite@>=8.0.0 <8.1.6: 8.1.6
   ws@<8.23.1: 8.23.1
-
 importers:
-
   .:
     dependencies:
       '@google-cloud/functions-framework':
         specifier: 5.0.5
         version: 5.0.5(supports-color@5.5.0)
       '@google-cloud/logging':
-        specifier: ^12.3.1
-        version: 12.3.1(supports-color@5.5.0)
+        specifier: ^12.4.0
+        version: 12.4.0
       axios:
         specifier: ^1.21.1
         version: 1.21.1(supports-color@5.5.0)
@@ -182,6 +178,10 @@ packages:
     resolution: {integrity: sha512-sl6sfukASNpdCHGP8zAHgC+7qx3PBYR0tTEhFbiEPjyZs2QX5Ygl4Yuulql5MoD/VzXe9w55UzNgQQNVEVuVmw==}
     engines: {node: '>=22'}
 
+  '@google-cloud/common@8.3.0':
+    resolution: {integrity: sha512-fbFjxHgMrQpf/7uAoQkefEsUz4FSfF+QDJJFslz3lW41a0bcPJLTVTnVKUMqdZdmBUv3pkSx0L8Ps/js5HHK2Q==}
+    engines: {node: '>=22'}
+
   '@google-cloud/functions-framework@5.0.5':
     resolution: {integrity: sha512-/w+OB1MxJux1uO9KRud4CRPLouaB7bZcy0v6STfFVh7yqafZ1L5coWIpseoKPLUgyNfawyoEfE2mEBDRZNGL2w==}
     engines: {node: '>=10.0.0'}
@@ -195,16 +195,32 @@ packages:
     resolution: {integrity: sha512-sOLs1bXUKkXg3S7/SPG8GHcof7kHg180xV+A0ej19rxdUoWcdbLf/yBZvaSZAtrkgPrBMvT88LZJkM44KuG9WQ==}
     engines: {node: '>=22'}
 
+  '@google-cloud/logging@12.4.0':
+    resolution: {integrity: sha512-NjXNNn0jrLTWrVtujH2kr46szki8d6yb+HIp+Wjj9RrAc5sR2+NM2HdbUVirJ8kQcF/2oTU9z+oRWxWfuLzFZg==}
+    engines: {node: '>=22'}
+
   '@google-cloud/paginator@7.2.0':
     resolution: {integrity: sha512-l+x6YObHGTuqBCMvC0SXo3Cnyqg4FkWWKYRptf46PACHJ5GAUuhsd2b3wphgGrg1ybs/LAb+q5MnUTuG/3+v7w==}
+    engines: {node: '>=22'}
+
+  '@google-cloud/paginator@7.3.0':
+    resolution: {integrity: sha512-S4b7aboiB8lVZezHQp/ub32A3vzJo6h4TzR0pjliMM/qYHMqzAoZtlS8q5nrJ0R6b9kXvlf4TjQXM7O+HY4IkA==}
     engines: {node: '>=22'}
 
   '@google-cloud/projectify@6.2.0':
     resolution: {integrity: sha512-QXBPu/D+1zgJ9Ydw+GXYws9OipW62nxfwsGl7x3JUTDim9NCGb7R+h7Sj3HKo1WMYb/StvOYyUBZrqU2pkhuiw==}
     engines: {node: '>=22'}
 
+  '@google-cloud/projectify@6.3.0':
+    resolution: {integrity: sha512-yGBb1kp2w2vA21rpX55BXWc3lL7f2sv3YyZ2EAZqIrFxtRNKtVo6MJET52NVmcQ5wAb07kQ9LGPC7qVx4nnzjA==}
+    engines: {node: '>=22'}
+
   '@google-cloud/promisify@6.2.0':
     resolution: {integrity: sha512-0i3JkkwAdGGk6AlMnFm1Vf+XtpIL73ki/MZWvXDPoN37nABf/9LFHtYeo8tW77vHSQS00ykC2ygHnUL1gkYAXg==}
+    engines: {node: '>=22'}
+
+  '@google-cloud/promisify@6.3.0':
+    resolution: {integrity: sha512-+csTjAjHkn2Tk9ljobAob4yJZ3NH6uJOFW4jfKWRu2KoA2w9Kxziay9AkrHf3tA7Wik1qOwjA75oVRmvsUKifQ==}
     engines: {node: '>=22'}
 
   '@grpc/grpc-js@1.14.5':
@@ -285,6 +301,10 @@ packages:
   '@noble/hashes@1.8.0':
     resolution: {integrity: sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==}
     engines: {node: ^14.21.3 || >=16}
+
+  '@opentelemetry/api@1.10.0':
+    resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
+    engines: {node: '>=8.0.0'}
 
   '@opentelemetry/api@1.9.1':
     resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
@@ -1351,8 +1371,16 @@ packages:
     resolution: {integrity: sha512-h4/R7ay7JFXU5kmAkp/Y4Y4Vmm7m83tD579GUgfQQsRRGQ4TzSedyHla6XgTWohQuVffT3ldN4FF6uCqlRGaEA==}
     engines: {node: '>=22'}
 
+  gaxios@8.4.0:
+    resolution: {integrity: sha512-O9Ayh2q7xUkvanXvKfR8E1b1wb9wWTLygHCbzcowF8qtZhrB41GJ2CVr8gM95TJ2QAhjvZc3q6SfBisA8GKQdQ==}
+    engines: {node: '>=22'}
+
   gcp-metadata@9.2.1:
     resolution: {integrity: sha512-5/LvxarRKbGCA5LJ+ha2aV1iVm7/aALIW4PzeXnQR5dyXiNMWbeA4UOBnqERInLfH/xSFp0ZREcxodUzxhEw2Q==}
+    engines: {node: '>=22'}
+
+  gcp-metadata@9.3.0:
+    resolution: {integrity: sha512-yhdCX17vSQOSwHPsKgTeY/4D/FnD1xgA2tUJ+tvyIlmQUd09xd/2Mt9uot2/QTWc8qlahH0Gjm79nrj1at25AQ==}
     engines: {node: '>=22'}
 
   generator-function@2.0.1:
@@ -1390,12 +1418,24 @@ packages:
     resolution: {integrity: sha512-mQS0R2Ev/DKkzuWSYtDeq15uhDeaWuT2qzLYqJ41LmooxVKHmn5ut3pc6dlHY6wfHW/D7FBmOYjAtkjaD1A7qA==}
     engines: {node: '>=22'}
 
+  google-auth-library@11.4.0:
+    resolution: {integrity: sha512-srwp45k3yG3hyZhE/RphOhRyFO5bEW7uSKtDfJ8qBL76bgP7gRO16rFbXAF1yzltPPaPLzSG+irOCrtnMONiQg==}
+    engines: {node: '>=22'}
+
   google-gax@6.12.1:
     resolution: {integrity: sha512-U/OUrt4+aUiELB8sgaPJAdVfPzFOPjo1ngXVOwbR1NcCHV7ZcPOW0Ecwdbp8J86NmxBwLMJUOj8AgRSOZm5iJQ==}
     engines: {node: '>=22'}
 
+  google-gax@6.18.0:
+    resolution: {integrity: sha512-gv5OTOQ0RDINe2RaXLzYjssxi8C7HmrP+lDOZUFYEr9bXtz5NKF/HprcvjgYQRxxj9C9BA6Gk41eryZQHlcVig==}
+    engines: {node: '>=22'}
+
   google-logging-utils@2.1.0:
     resolution: {integrity: sha512-1R6uiq6XhXW2ZrcGtZpGgVDsYGzSmveVOn8Pp37qe1fbThHZ34e3t3eXj5mVu6PFSVx9fvB1KNVnYgVtq/BRcA==}
+    engines: {node: '>=22'}
+
+  google-logging-utils@2.4.0:
+    resolution: {integrity: sha512-4HXp/fPuY9ikEz1oCZeYe8fPGvOo0jF9uB2SSSWsDCzHRUeZhTjmpHOHxxeH4V2LnKUFDeHmjYnmvQo+94XpMg==}
     engines: {node: '>=22'}
 
   gopd@1.2.0:
@@ -1760,6 +1800,10 @@ packages:
     resolution: {integrity: sha512-oVlzkg3ENAhCk2zdv7IJwd/QUD4z2RxRwpkcGY8psCVcCYZNq4wYnVWALHM+brtuJjePWiYF/ClmuDr8Ch5+kg==}
     engines: {node: '>= 0.8'}
 
+  on-finished@2.4.2:
+    resolution: {integrity: sha512-ATWUv387i+nLD49EiDoOft5scf32Vsdz3ktrQJG9bi7jRFmaXTssvyvj1EmeKVVgvesbqUtvQQvaS2TpTukAZQ==}
+    engines: {node: '>= 0.8'}
+
   once@1.4.0:
     resolution: {integrity: sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==}
 
@@ -1860,6 +1904,10 @@ packages:
     resolution: {integrity: sha512-VUQlb/J2WjOG8BKhdLwJUz+MKxSMtBGYh+TaNmRtiYVhlIzXjzeAGIx7gtc3lXlA2iURzfF2+cXaQvC2ofwzpg==}
     engines: {node: '>=22'}
 
+  proto3-json-serializer@4.2.0:
+    resolution: {integrity: sha512-G4strHXxdX9HD/EQ+heyJD/mrm3IUObeWZJ2sltAPcM/ojnoBt6GCsLSiA/TMoJ2BnTSdP4tXcXb1b3ZKOBKrw==}
+    engines: {node: '>=22'}
+
   protobufjs@7.6.5:
     resolution: {integrity: sha512-/FPD0nUc9jH6rfFjji9IBqOz4pcSE3CsT1m7Ep6Mdb0LxSUMj8hgl6GomOvZzpNpAqqGaXA0P3VSrZLFzIhQrw==}
     engines: {node: '>=12.0.0'}
@@ -1930,6 +1978,10 @@ packages:
 
   retry-request@9.1.0:
     resolution: {integrity: sha512-FILyVbis+DTo3KRbtKceqpj1595wIF+XQFW/+AVOBdCQmxwNDgcNXXr2FNM0Ej2qD7zVXbJGfH7lo4jB0wwhKA==}
+    engines: {node: '>=22'}
+
+  retry-request@9.2.0:
+    resolution: {integrity: sha512-gphbNorT8tyQEXrnXCBSr2dvTc32J4gzor0xF1Wvm1apV4sMdi4UlXLBqUpIJrdqY6oQdddO29rXevPcS5OQJA==}
     engines: {node: '>=22'}
 
   rimraf@6.1.4:
@@ -2066,6 +2118,10 @@ packages:
 
   teeny-request@11.1.1:
     resolution: {integrity: sha512-I5OLOkPN3QDN2l1H/eGueuKaq32CdAcXt91WOF/bOfadtZD1WQ8/Fk28WsqDcGjIyhAW/GQDagYhVEjhuZUFyQ==}
+    engines: {node: '>=22'}
+
+  teeny-request@11.2.0:
+    resolution: {integrity: sha512-glDsg4aE/uyeayHc13Jlh0LJJpzSYwUczwSkV4ePU1gjAts87ERCckoDzeTRa4icrmqZf2pCHufjsQt42y1gfg==}
     engines: {node: '>=22'}
 
   tinybench@6.2.3:
@@ -2339,6 +2395,7 @@ packages:
   zod@4.6.6:
     resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
 
+
 snapshots:
 
   '@adraffy/ens-normalize@1.11.1': {}
@@ -2451,6 +2508,20 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@google-cloud/common@8.3.0':
+    dependencies:
+      '@google-cloud/projectify': 6.3.0
+      '@google-cloud/promisify': 6.3.0
+      arrify: 2.0.1
+      duplexify: 4.1.3
+      extend: 3.0.2
+      google-auth-library: 11.4.0
+      html-entities: 2.6.0
+      retry-request: 9.2.0
+      teeny-request: 11.2.0
+    transitivePeerDependencies:
+      - supports-color
+
   '@google-cloud/functions-framework@5.0.5(supports-color@5.5.0)':
     dependencies:
       '@types/express': 5.0.6
@@ -2491,13 +2562,43 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@google-cloud/logging@12.4.0':
+    dependencies:
+      '@google-cloud/common': 8.3.0
+      '@google-cloud/logging-api': 0.5.1
+      '@google-cloud/paginator': 7.3.0
+      '@google-cloud/projectify': 6.3.0
+      '@google-cloud/promisify': 6.3.0
+      '@grpc/grpc-js': 1.14.5
+      '@opentelemetry/api': 1.10.0
+      arrify: 2.0.1
+      dot-prop: 6.0.1
+      extend: 3.0.2
+      gcp-metadata: 9.3.0
+      google-auth-library: 11.4.0
+      google-gax: 6.18.0
+      long: 5.3.2
+      on-finished: 2.4.2
+      pumpify: 2.0.1
+      stream-events: 1.0.5
+    transitivePeerDependencies:
+      - supports-color
+
   '@google-cloud/paginator@7.2.0':
+    dependencies:
+      extend: 3.0.2
+
+  '@google-cloud/paginator@7.3.0':
     dependencies:
       extend: 3.0.2
 
   '@google-cloud/projectify@6.2.0': {}
 
+  '@google-cloud/projectify@6.3.0': {}
+
   '@google-cloud/promisify@6.2.0': {}
+
+  '@google-cloud/promisify@6.3.0': {}
 
   '@grpc/grpc-js@1.14.5':
     dependencies:
@@ -2569,6 +2670,8 @@ snapshots:
       '@noble/hashes': 1.8.0
 
   '@noble/hashes@1.8.0': {}
+
+  '@opentelemetry/api@1.10.0': {}
 
   '@opentelemetry/api@1.9.1': {}
 
@@ -3498,10 +3601,26 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  gaxios@8.4.0:
+    dependencies:
+      extend: 3.0.2
+      https-proxy-agent: 7.0.6
+      node-fetch: 3.3.2
+    transitivePeerDependencies:
+      - supports-color
+
   gcp-metadata@9.2.1:
     dependencies:
       gaxios: 8.3.1
       google-logging-utils: 2.1.0
+      json-bigint: 1.0.0
+    transitivePeerDependencies:
+      - supports-color
+
+  gcp-metadata@9.3.0:
+    dependencies:
+      gaxios: 8.4.0
+      google-logging-utils: 2.4.0
       json-bigint: 1.0.0
     transitivePeerDependencies:
       - supports-color
@@ -3557,6 +3676,17 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  google-auth-library@11.4.0:
+    dependencies:
+      base64-js: 1.5.1
+      ecdsa-sig-formatter: 1.0.11
+      gaxios: 8.4.0
+      gcp-metadata: 9.3.0
+      google-logging-utils: 2.4.0
+      jws: 4.0.1
+    transitivePeerDependencies:
+      - supports-color
+
   google-gax@6.12.1:
     dependencies:
       '@grpc/grpc-js': 1.14.5
@@ -3573,7 +3703,25 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  google-gax@6.18.0:
+    dependencies:
+      '@grpc/grpc-js': 1.14.5
+      '@grpc/proto-loader': 0.8.1
+      '@opentelemetry/api': 1.10.0
+      duplexify: 4.1.3
+      google-auth-library: 11.4.0
+      google-logging-utils: 2.4.0
+      node-fetch: 3.3.2
+      object-hash: 3.0.0
+      proto3-json-serializer: 4.2.0
+      protobufjs: 7.6.5
+      retry-request: 9.2.0
+    transitivePeerDependencies:
+      - supports-color
+
   google-logging-utils@2.1.0: {}
+
+  google-logging-utils@2.4.0: {}
 
   gopd@1.2.0: {}
 
@@ -3614,6 +3762,13 @@ snapshots:
       setprototypeof: 1.2.0
       statuses: 2.0.2
       toidentifier: 1.0.1
+
+  http-proxy-agent@7.0.2:
+    dependencies:
+      agent-base: 7.1.4
+      debug: 4.4.3(supports-color@5.5.0)
+    transitivePeerDependencies:
+      - supports-color
 
   http-proxy-agent@7.0.2(supports-color@5.5.0):
     dependencies:
@@ -3897,6 +4052,10 @@ snapshots:
     dependencies:
       ee-first: 1.1.1
 
+  on-finished@2.4.2:
+    dependencies:
+      ee-first: 1.1.1
+
   once@1.4.0:
     dependencies:
       wrappy: 1.0.2
@@ -4028,6 +4187,10 @@ snapshots:
     dependencies:
       protobufjs: 7.6.5
 
+  proto3-json-serializer@4.2.0:
+    dependencies:
+      protobufjs: 7.6.5
+
   protobufjs@7.6.5:
     dependencies:
       '@protobufjs/aspromise': 1.1.2
@@ -4111,6 +4274,10 @@ snapshots:
   resolve-pkg-maps@1.0.0: {}
 
   retry-request@9.1.0:
+    dependencies:
+      extend: 3.0.2
+
+  retry-request@9.2.0:
     dependencies:
       extend: 3.0.2
 
@@ -4291,6 +4458,15 @@ snapshots:
   teeny-request@11.1.1(supports-color@5.5.0):
     dependencies:
       http-proxy-agent: 7.0.2(supports-color@5.5.0)
+      https-proxy-agent: 7.0.6
+      node-fetch: 3.3.2
+      stream-events: 1.0.5
+    transitivePeerDependencies:
+      - supports-color
+
+  teeny-request@11.2.0:
+    dependencies:
+      http-proxy-agent: 7.0.2
       https-proxy-agent: 7.0.6
       node-fetch: 3.3.2
       stream-events: 1.0.5
