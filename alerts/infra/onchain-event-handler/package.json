@@ -33,8 +33,8 @@
   },
   "dependencies": {
     "@google-cloud/functions-framework": "5.0.5",
-    "@google-cloud/logging": "^12.3.1",
-    "axios": "^1.21.1",
+    "@google-cloud/logging": "^12.4.0",
+    "axios": "^1.22.0",
     "env-schema": "^8.0.2",
     "viem": "2.58.8"
   },
