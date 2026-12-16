@@ -184,6 +184,7 @@ workflow without an ADR (see [ADR 0033](0033-adr-process-and-gate.md)).
 | [0057](0057-peg-observation-advancement.md)                   | Repeated provider observations retain bounded health, never sample authority    |
 | [0058](0058-metrics-bridge-dedicated-cloud-build-executor.md) | Metrics Bridge uses a dedicated Cloud Build executor                            |
 | [0095](0095-isolated-bridge-transfer-observations.md)         | Bridge transfers publish only complete bounded observations in an isolated loop |
+| [0113](0113-peg-critical-tier-posts-without-paging.md)        | Critical-tier peg alerts post to `#alerts-peg` without paging                   |
 
 ### terraform / infra
 
@@ -209,6 +210,7 @@ workflow without an ADR (see [ADR 0033](0033-adr-process-and-gate.md)).
 | [0097](0097-recovery.md)                                      | Bounded pool-page recovery                                                                                         |
 | [0109](0109-pool-liquidity-event-delivery.md)                 | Pool LP withdrawals use receipt proof and event-keyed at-least-once delivery                                       |
 | [0111](0111-openslo-definitions-without-generated-rules.md)   | SLOs are OpenSLO definitions with no generated alert rules                                                         |
+| [0113](0113-peg-critical-tier-posts-without-paging.md)        | Critical-tier peg alerts post to `#alerts-peg` without paging                                                      |
 
 ### governance-watchdog
 
