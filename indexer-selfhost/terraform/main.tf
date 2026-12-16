@@ -40,13 +40,13 @@ resource "google_artifact_registry_repository_iam_member" "builder_writer" {
   location   = google_artifact_registry_repository.indexer.location
   repository = google_artifact_registry_repository.indexer.name
   role       = "roles/artifactregistry.writer"
-  member     = google_service_account.builder.member
+  member     = "serviceAccount:${google_service_account.builder.email}"
 }
 
 resource "google_project_iam_member" "builder_logs" {
   project = var.project_id
   role    = "roles/logging.logWriter"
-  member  = google_service_account.builder.member
+  member  = "serviceAccount:${google_service_account.builder.email}"
 }
 
 # ── Runtime identity and secrets ─────────────────────────────────────────────
@@ -83,26 +83,26 @@ resource "google_secret_manager_secret_version" "runtime_env" {
 resource "google_secret_manager_secret_iam_member" "vm_reads_runtime_env" {
   secret_id = google_secret_manager_secret.runtime_env.id
   role      = "roles/secretmanager.secretAccessor"
-  member    = google_service_account.vm.member
+  member    = "serviceAccount:${google_service_account.vm.email}"
 }
 
 resource "google_artifact_registry_repository_iam_member" "vm_pulls_images" {
   location   = google_artifact_registry_repository.indexer.location
   repository = google_artifact_registry_repository.indexer.name
   role       = "roles/artifactregistry.reader"
-  member     = google_service_account.vm.member
+  member     = "serviceAccount:${google_service_account.vm.email}"
 }
 
 resource "google_project_iam_member" "vm_logs" {
   project = var.project_id
   role    = "roles/logging.logWriter"
-  member  = google_service_account.vm.member
+  member  = "serviceAccount:${google_service_account.vm.email}"
 }
 
 resource "google_project_iam_member" "vm_metrics" {
   project = var.project_id
   role    = "roles/monitoring.metricWriter"
-  member  = google_service_account.vm.member
+  member  = "serviceAccount:${google_service_account.vm.email}"
 }
 
 # ── Network ──────────────────────────────────────────────────────────────────
