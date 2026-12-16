@@ -1,0 +1,24 @@
+# Upload only the files indexer-envio/Dockerfile uses. Pass this file with
+# --ignore-file: the root .gcloudignore allows only Metrics Bridge inputs.
+*
+
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!patches/
+!patches/**
+!shared-config/
+!shared-config/**
+!indexer-envio/
+!indexer-envio/**
+
+# Reapply the repository's local-output exclusions inside the allowed
+# directories.
+#!include:.gitignore
+**/node_modules/
+**/generated/
+**/.envio/
+*.env
+*.env.*
+.env
+.env.*
