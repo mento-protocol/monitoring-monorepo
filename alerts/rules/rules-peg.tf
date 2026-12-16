@@ -8,7 +8,7 @@ resource "grafana_rule_group" "peg_monitoring" {
   depends_on = [
     grafana_contact_point.peg_market_warning,
     grafana_contact_point.peg_ops_warning,
-    grafana_contact_point.peg_page,
+    grafana_contact_point.peg_critical,
   ]
 
   dynamic "rule" {

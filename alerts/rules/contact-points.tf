@@ -50,7 +50,7 @@ resource "grafana_contact_point" "slack_warnings" {
 #      (or any new policy branch matching `service=fpmms`) would silently
 #      double-deliver the same page through both planes.
 #   2. Bundle both destinations in one contact point, as the peg plane already
-#      does with `grafana_contact_point.peg_page`. One send per firing group,
+#      does with `grafana_contact_point.bridge_page`. One send per firing group,
 #      one delivery per destination, no policy-tree interaction at all.
 #
 # We take (2). The Slack half reuses the v3 body template so a page looks like

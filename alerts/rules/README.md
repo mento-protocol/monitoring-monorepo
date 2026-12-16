@@ -28,7 +28,7 @@ Separate from `terraform/` (platform) and `aegis/terraform`: `gs://mento-terrafo
 
 ## Prerequisites
 
-1. **Slack app with bot token.** The "Grafana Alerts" app needs `chat:write` + `chat:write.public` scopes and must be invited (`/invite @Grafana Alerts`) to every channel it posts to. Current set: `#alerts-bridges`, `#alerts-critical`, `#alerts-oracles`, `#alerts-pools`, `#alerts-cdps`, `#alerts-reserve`, `#alerts-infra`, `#alerts-testnet`, and the deprecated compatibility channel `#alerts-warning`. CDP warnings route to `#alerts-cdps`; CDP criticals route to `#alerts-critical`.
+1. **Slack app with bot token.** The "Grafana Alerts" app needs `chat:write` + `chat:write.public` scopes and must be invited (`/invite @Grafana Alerts`) to every channel it posts to. Current set: `#alerts-bridges`, `#alerts-critical`, `#alerts-oracles`, `#alerts-peg`, `#alerts-pools`, `#alerts-cdps`, `#alerts-reserve`, `#alerts-infra`, `#alerts-testnet`, and the deprecated compatibility channel `#alerts-warning`. CDP warnings route to `#alerts-cdps`; CDP criticals route to `#alerts-critical`.
 2. **Grafana Cloud service account token** with `Admin` role in the `clabsmento` stack (Grafana Cloud → Administration → Service accounts).
 3. **Splunk On-Call webhook URL** for page-severity protocol/Aegis routes.
 
@@ -105,9 +105,11 @@ exact-version active and retained-previous rule sets. A reviewed source change
 sets the singleton `local.peg_alerts_enabled` switch to the literal `true`,
 which creates its folder, templates, contact points, and rule group. Market
 warnings route to `#alerts-pools`, producer and source warnings route to
-`#alerts-infra`, and critical rules route to both Splunk On-Call and
-`#alerts-critical`. While a critical alert is firing, its Slack message
-mentions `@support-engineer`; warning and resolve-only messages do not. Peg
+`#alerts-infra`, and critical-tier rules post to `#alerts-peg` only. No Peg
+rule pages Splunk On-Call or mentions `@support-engineer`
+([ADR 0113](../../docs/adr/0113-peg-critical-tier-posts-without-paging.md)).
+The `#alerts-peg` channel belongs to `alerts-delivery`; apply and verify it
+before the `alerts-rules` apply that repoints the critical tier. Peg
 rules use direct rule-level contact points and never inherit the FX-weekend
 mute. Blind rules compare the producer's exact consecutive deep-poll count with
 policy; they do not infer 30-second poll history from Grafana's 60-second
@@ -137,9 +139,9 @@ warning-only `#alerts-infra` contact point. Missing or stale listing evidence
 is unknown rather than delisting, and none of these rules pages. The
 [onboarding and re-census runbook](../../docs/notes/peg-monitoring-onboarding.md)
 owns source onboarding, exact-pair re-census, and cleanup. Its
-[critical-page response](../../docs/notes/peg-monitoring-onboarding.md#5-respond-to-a-critical-peg-page)
-owns the human handoff from `@support-engineer` triage through Safe execution
-and recovery verification.
+[critical alert response](../../docs/notes/peg-monitoring-onboarding.md#5-respond-to-a-critical-peg-alert)
+owns the human handoff from triage through Safe execution and recovery
+verification.
 
 ## Producer-first rollout and rollback
 

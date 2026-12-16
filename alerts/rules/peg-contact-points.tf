@@ -32,27 +32,23 @@ resource "grafana_contact_point" "peg_ops_warning" {
   ]
 }
 
-resource "grafana_contact_point" "peg_page" {
+# Critical-tier peg alerts are informational: Mento cannot act on an
+# exchange's order book, so they post to #alerts-peg and never page Splunk
+# On-Call or mention @support-engineer.
+resource "grafana_contact_point" "peg_critical" {
   for_each = local.peg_alert_instances
 
-  name = local.peg_contact_point_names.page
+  name = local.peg_contact_point_names.critical
 
   slack {
     token     = var.slack_bot_token
-    recipient = var.slack_channel_critical
+    recipient = var.slack_channel_peg
     title     = local.peg_slack_title
     text      = local.peg_slack_message
   }
 
-  victorops {
-    url         = var.splunk_on_call_alerts_webhook_url
-    title       = local.peg_victorops_title
-    description = local.peg_victorops_message
-  }
-
   depends_on = [
     grafana_message_template.peg_slack_message["peg-monitoring"],
-    grafana_message_template.peg_victorops_message["peg-monitoring"],
   ]
 }
 
@@ -60,10 +56,12 @@ locals {
   peg_contact_point_names = {
     market_warning = "Peg market warnings (#alerts-pools)"
     ops_warning    = "Peg producer warnings (#alerts-infra)"
-    # Grafana uses the contact-point name as identity. Renaming it forces a
-    # delete while alert rules still refer to the old name, which Grafana
-    # rejects. Keep the stable name; the Slack message names @support-engineer.
-    page = "Peg pages (Splunk On-Call + #alerts-critical)"
+    # Grafana uses the contact-point name as identity, and renaming one in
+    # place forces a delete while alert rules still refer to the old name.
+    # The former "Peg pages (Splunk On-Call + #alerts-critical)" point was
+    # retired by adding this one under a new resource address: Terraform
+    # creates it, repoints the rule group, then deletes the old point.
+    critical = "Peg critical alerts (#alerts-peg)"
   }
 
   peg_notify_market_warning = {
@@ -82,8 +80,8 @@ locals {
     repeat_interval = "4h"
   }
 
-  peg_notify_page = {
-    contact_point   = local.peg_contact_point_names.page
+  peg_notify_critical = {
+    contact_point   = local.peg_contact_point_names.critical
     group_by        = ["alertname", "grafana_folder", "asset", "source", "policy_version"]
     group_wait      = "30s"
     group_interval  = "5m"

@@ -65,7 +65,7 @@ locals {
         summary            = "${local.peg_source_display_names[key]} sell price is {{ if $values.A }}{{ printf \"%.4g\" $values.A.Value }} bps {{ end }}below peg"
         resolved_summary   = "${local.peg_source_display_names[key]} sell price was {{ if $values.A }}{{ printf \"%.4g\" $values.A.Value }} bps {{ end }}below peg"
         action             = "Verify the deep book and structural flow, then follow the breaker-multisig decision runbook."
-        notification       = local.peg_notify_page
+        notification       = local.peg_notify_critical
       }
     },
     {
@@ -153,8 +153,8 @@ locals {
         corroboration_expr = local.peg_active_corroboration_promql[asset_id]
         summary            = "${local.peg_active_source_failure_summaries["${asset_id}/${asset.deepVenueSource}"]} while separate market data also shows stress"
         resolved_summary   = "${local.peg_active_source_failure_resolved_summaries["${asset_id}/${asset.deepVenueSource}"]} while separate market data also showed stress"
-        action             = "Treat this as a page: verify partial-price shortfall, spread, and structural flow before breaker action."
-        notification       = local.peg_notify_page
+        action             = "Verify partial-price shortfall, spread, and structural flow before breaker action."
+        notification       = local.peg_notify_critical
       }
     },
     {
@@ -360,7 +360,7 @@ locals {
         summary            = "${local.peg_source_display_names[key]} sell price is {{ if $values.A }}{{ printf \"%.4g\" $values.A.Value }} bps {{ end }}below peg"
         resolved_summary   = "${local.peg_source_display_names[key]} sell price was {{ if $values.A }}{{ printf \"%.4g\" $values.A.Value }} bps {{ end }}below peg"
         action             = "Treat this version independently until source-controlled cleanup removes it."
-        notification       = local.peg_notify_page
+        notification       = local.peg_notify_critical
       }
     },
     {
@@ -449,7 +449,7 @@ locals {
         summary            = "${local.peg_previous_source_failure_summaries["${asset_id}/${asset.deepVenueSource}"]} while separate market data also shows stress"
         resolved_summary   = "${local.peg_previous_source_failure_resolved_summaries["${asset_id}/${asset.deepVenueSource}"]} while separate market data also showed stress"
         action             = "Verify partial-price shortfall, spread, and structural flow before breaker action."
-        notification       = local.peg_notify_page
+        notification       = local.peg_notify_critical
       }
     },
     {

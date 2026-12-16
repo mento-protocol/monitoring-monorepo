@@ -73,7 +73,7 @@ run "peg_rule_definitions_preserve_consumer_guard_invariant" {
   assert {
     condition = (
       strcontains(split("{{ define \"peg.slack.message\" }}", grafana_message_template.peg_slack_message["peg-monitoring"].template)[0], "{{ define \"peg.slack.title\" -}}") &&
-      strcontains(split("{{ define \"peg.slack.message\" }}", grafana_message_template.peg_slack_message["peg-monitoring"].template)[0], "🚨") &&
+      strcontains(split("{{ define \"peg.slack.message\" }}", grafana_message_template.peg_slack_message["peg-monitoring"].template)[0], "🔴") &&
       strcontains(split("{{ define \"peg.slack.message\" }}", grafana_message_template.peg_slack_message["peg-monitoring"].template)[0], "🟡") &&
       strcontains(split("{{ define \"peg.slack.message\" }}", grafana_message_template.peg_slack_message["peg-monitoring"].template)[0], "✅") &&
       !strcontains(split("{{ define \"peg.slack.message\" }}", grafana_message_template.peg_slack_message["peg-monitoring"].template)[0], "Annotations.summary") &&
@@ -86,6 +86,34 @@ run "peg_rule_definitions_preserve_consumer_guard_invariant" {
       !strcontains(grafana_message_template.peg_slack_message["peg-monitoring"].template, "*Policy:*")
     )
     error_message = "Peg Slack titles must contain only status icons, and message bodies must link the human title to Peg Monitoring."
+  }
+
+  assert {
+    condition = (
+      !strcontains(grafana_message_template.peg_slack_message["peg-monitoring"].template, "🚨") &&
+      !strcontains(grafana_message_template.peg_slack_message["peg-monitoring"].template, "<!subteam^") &&
+      !strcontains(grafana_message_template.peg_slack_message["peg-monitoring"].template, "Please investigate")
+    )
+    error_message = "Peg Slack messages must not use page framing or mention @support-engineer."
+  }
+
+  assert {
+    condition = local.peg_alerts_enabled ? (
+      one(grafana_contact_point.peg_critical["peg-monitoring"].slack).recipient == "#alerts-peg" &&
+      length(grafana_contact_point.peg_critical["peg-monitoring"].victorops) == 0 &&
+      grafana_contact_point.peg_critical["peg-monitoring"].name == local.peg_notify_critical.contact_point &&
+      one(grafana_contact_point.peg_market_warning["peg-monitoring"].slack).recipient == "#alerts-pools" &&
+      one(grafana_contact_point.peg_ops_warning["peg-monitoring"].slack).recipient == "#alerts-infra"
+    ) : true
+    error_message = "Critical-tier Peg alerts must post only to #alerts-peg without Splunk On-Call; warnings keep their channels."
+  }
+
+  assert {
+    condition = alltrue([
+      for rule in values(local.peg_rule_definitions) :
+      rule.severity != "critical" || rule.notification.contact_point == local.peg_contact_point_names.critical
+    ])
+    error_message = "Every critical-tier Peg rule must route to the non-paging #alerts-peg contact point."
   }
 
   assert {

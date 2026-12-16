@@ -17,7 +17,7 @@ variable "slack_bot_token" {
 }
 
 variable "oncall_support_usergroup_id" {
-  description = "Slack usergroup ID for @support-engineer, mentioned by firing critical Peg alerts."
+  description = "Slack usergroup ID for @support-engineer. No alerts-rules resource reads it since critical-tier Peg alerts stopped paging; the CI wiring is retained until it is retired separately."
   type        = string
 
   validation {
@@ -72,6 +72,12 @@ variable "slack_channel_bridges" {
   type        = string
   description = "Bridge-transfer warning destination. Channel lifecycle belongs to alerts-delivery."
   default     = "#alerts-bridges"
+}
+
+variable "slack_channel_peg" {
+  type        = string
+  description = "Destination for critical-tier peg alerts, which post without paging. Channel lifecycle belongs to alerts-delivery."
+  default     = "#alerts-peg"
 }
 
 variable "slack_channel_cdps" {
