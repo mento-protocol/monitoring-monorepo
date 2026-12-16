@@ -97,6 +97,7 @@ func TestStateReasonResolutionNotifications(t *testing.T) {
 		{"aegis_slack", "slack.aegis_service", "Aegis does not report new data", true, "✅ Aegis data reporting recovered", "recovered"},
 		{"aegis_victorops", "victorops.aegis_service", "Aegis does not report new data", false, "Aegis data reporting recovered", "recovered"},
 		{"peg_slack", "peg.slack", "Peg", true, "✅", "USDm peg recovered"},
+		{"peg_victorops", "peg.victorops", "Peg", false, "USDm peg recovered", "USDm peg recovered"},
 	} {
 		t.Run(c.prefix, func(t *testing.T) {
 			title, message := c.prefix+"_alert_title", c.prefix+"_alert_message"

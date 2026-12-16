@@ -350,9 +350,10 @@ locals {
     # new one fully propagates).
     "TF_VAR_GITHUB_TOKEN",
   ])
-  # This ID is shared by the on-call announcer and critical Peg alert pages.
-  # Keep its GitHub Actions mirror independent of the optional announcer so an
-  # alerts-infra apply cannot remove an input that alerts-rules always needs.
+  # This ID is shared by the on-call announcer and the alerts-rules stack, which
+  # still declares it although no Peg alert mentions it since ADR 0113. Keep
+  # its GitHub Actions mirror independent of the optional announcer so an
+  # alerts-infra apply cannot remove an input that alerts-rules requires.
   alerts_infra_ci_shared_secret_names = toset([
     "TF_VAR_ONCALL_SUPPORT_USERGROUP_ID",
   ])

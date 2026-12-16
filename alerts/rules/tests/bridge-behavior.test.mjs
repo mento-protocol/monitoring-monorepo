@@ -482,6 +482,7 @@ test(
           "victorops_trading_mode_alert_message",
         ],
         ["peg_slack", pegTemplates, "peg_slack_message"],
+        ["peg_victorops", pegTemplates, "peg_victorops_message"],
       ])
         contract[key] = messageTemplate(source, resource);
       const oracleColor = evaluateOracleRelayerColorContract();
