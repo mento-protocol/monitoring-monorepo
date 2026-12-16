@@ -920,6 +920,10 @@ test("committed peg rules preserve coverage, rollover, and routing invariants", 
     path.resolve(repoRoot, "alerts/rules/peg-contact-points.tf"),
     "utf8",
   );
+  const pegCriticalContact = contacts.slice(
+    contacts.indexOf('resource "grafana_contact_point" "peg_critical"'),
+    contacts.indexOf('resource "grafana_contact_point" "peg_page"'),
+  );
   const templates = readFileSync(
     path.resolve(repoRoot, "alerts/rules/peg-message-templates.tf"),
     "utf8",
@@ -1075,22 +1079,22 @@ test("committed peg rules preserve coverage, rollover, and routing invariants", 
       source.includes("grafana_contact_point.peg_market_warning") &&
       source.includes("grafana_contact_point.peg_ops_warning") &&
       source.includes("grafana_contact_point.peg_critical") &&
-      !source.includes("grafana_contact_point.peg_page") &&
+      !/notification\s*=\s*local\.peg_notify_page/.test(source) &&
       contacts.includes("peg_contact_point_names = {") &&
       contacts.includes("name = local.peg_contact_point_names.critical") &&
       contacts.includes('critical = "Peg critical alerts (#alerts-peg)"') &&
       contacts.includes(
         "contact_point   = local.peg_contact_point_names.critical",
       ) &&
-      !contacts.includes("victorops {") &&
-      !contacts.includes("var.slack_channel_critical") &&
-      contacts.includes("var.slack_channel_peg") &&
+      !pegCriticalContact.includes("victorops {") &&
+      !pegCriticalContact.includes("var.slack_channel_critical") &&
+      pegCriticalContact.includes("var.slack_channel_peg") &&
       contacts.includes(
         '["alertname", "grafana_folder", "asset", "source", "policy_version"]',
       ) &&
       templates.includes('{{ define "peg.slack.title"') &&
       templates.includes('{{ define "peg.slack.message"') &&
-      !templates.includes("peg.victorops") &&
+      !pegCriticalContact.includes("peg_victorops") &&
       templates.includes("range .Alerts.Firing") &&
       templates.includes("range .Alerts.Resolved") &&
       templates.includes("*Executable price:*") &&
@@ -1102,7 +1106,7 @@ test("committed peg rules preserve coverage, rollover, and routing invariants", 
       source.includes(
         "try(coalesce(rule.value.spread_expr, local.peg_empty_context_promql), local.peg_empty_context_promql)",
       ) &&
-      !contacts.includes("grafana_message_template.peg_victorops_message"),
+      pegCriticalContact.includes("grafana_message_template.peg_slack_message"),
     "peg rules must route a complete decision package with a safe spread fallback for absent or null expressions",
   );
   assert(
@@ -1214,6 +1218,16 @@ test("Peg alerts never page or mention @support-engineer", () => {
     "utf8",
   );
 
+  const definitions = readFileSync(
+    path.join(rulesDir, "peg-rule-definitions.tf"),
+    "utf8",
+  );
+  const routedContacts = contacts.slice(
+    0,
+    contacts.indexOf('resource "grafana_contact_point" "peg_page"'),
+  );
+  const routingLocals = contacts.slice(contacts.indexOf("locals {"));
+
   assert(
     !templates.includes("<!subteam^") &&
       !templates.includes("oncall_support_usergroup_id") &&
@@ -1225,10 +1239,18 @@ test("Peg alerts never page or mention @support-engineer", () => {
     "Peg Slack titles must not use page framing",
   );
   assert(
-    !contacts.includes("victorops") &&
-      !contacts.includes("splunk_on_call") &&
-      !contacts.includes("slack_channel_critical"),
-    "Peg contact points must not deliver to Splunk On-Call or #alerts-critical",
+    routedContacts.length > 0 &&
+      !routedContacts.includes("victorops") &&
+      !routedContacts.includes("slack_channel_critical"),
+    "Routed Peg contact points must not deliver to Splunk On-Call or #alerts-critical",
+  );
+  assert(
+    !/contact_point\s*=\s*local\.peg_retired_page_contact_point_name/.test(
+      routingLocals,
+    ) &&
+      !definitions.includes("peg_notify_page") &&
+      !definitions.includes("peg_retired_page_contact_point_name"),
+    "No Peg rule may route to the retired paging contact point",
   );
 });
 
@@ -1386,6 +1408,11 @@ test("Peg Grafana consumers use a literal source activation guard", () => {
       "peg-contact-points.tf",
       'resource "grafana_contact_point" "peg_critical"',
     ],
+    ["peg-contact-points.tf", 'resource "grafana_contact_point" "peg_page"'],
+    [
+      "peg-message-templates.tf",
+      'resource "grafana_message_template" "peg_victorops_message"',
+    ],
     ["rules-peg.tf", 'resource "grafana_rule_group" "peg_monitoring"'],
   ];
   const sourceForFile = (file) =>
@@ -1428,8 +1455,8 @@ test("Peg Grafana consumers use a literal source activation guard", () => {
     "peg alert instances must be one stable singleton map derived from the literal source switch",
   );
   assert(
-    guardedResources.length === 6,
-    `expected exactly six Peg Grafana consumers, found ${guardedResources.length}`,
+    guardedResources.length === 8,
+    `expected exactly eight Peg Grafana consumers, found ${guardedResources.length}`,
   );
   for (const [file, marker] of guardedResources) {
     assertGuardedResource(file, marker, sourceForFile(file));

@@ -49,9 +49,9 @@ resource "grafana_contact_point" "slack_warnings" {
 #      label-routed plane, so any later edit that restored rule-level settings
 #      (or any new policy branch matching `service=fpmms`) would silently
 #      double-deliver the same page through both planes.
-#   2. Bundle both destinations in one contact point, as the peg plane already
-#      does with `grafana_contact_point.bridge_page`. One send per firing group,
-#      one delivery per destination, no policy-tree interaction at all.
+#   2. Bundle both destinations in one contact point, as the bridge plane
+#      already does with `grafana_contact_point.bridge_page`. One send per
+#      firing group, one delivery per destination, no policy-tree interaction.
 #
 # We take (2). The Slack half reuses the v3 body template so a page looks like
 # every other pool alert; the Splunk half gets its own plain-text rendering

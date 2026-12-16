@@ -51,7 +51,52 @@ resource "grafana_message_template" "peg_slack_message" {
 EOT
 }
 
+# Retired with grafana_contact_point.peg_page; delete in the same follow-up.
+resource "grafana_message_template" "peg_victorops_message" {
+  for_each = local.peg_alert_instances
+
+  name     = "Peg - VictorOps Message"
+  template = <<-EOT
+{{ define "peg.victorops.title" -}}
+{{ if (len .Alerts.Firing) -}}
+P1 {{ range $i, $alert := .Alerts.Firing }}{{ if $i }}, {{ end }}{{ with $alert.Annotations.summary }}{{ . }}{{ else }}Peg monitoring needs attention{{ end }}{{ end }}
+{{- end }}
+{{ if and (len .Alerts.Firing) (len .Alerts.Resolved) }} | {{ end -}}
+{{ if (len .Alerts.Resolved) -}}
+RESOLVED {{ range $i, $alert := .Alerts.Resolved }}{{ if $i }}, {{ end }}{{ if ne (index $alert.Annotations "grafana_state_reason") "" }}Peg alert stopped without recovery confirmation{{ else }}{{ with $alert.Annotations.resolved_summary }}{{ . }}{{ else }}Peg monitoring recovered{{ end }}{{ end }}{{ end }}
+{{- end }}
+{{ if and (eq (len .Alerts.Firing) 0) (eq (len .Alerts.Resolved) 0) }}Peg status unknown{{ end }}
+{{- end }}
+
+{{ define "peg.victorops.message" }}
+{{ range .Alerts.Firing -}}
+PROBLEM: {{ with .Annotations.summary }}{{ . }}{{ else }}A peg page is firing.{{ end }}
+{{ with .Annotations.asset_name }}ASSET: {{ . }}{{ end }}{{ with .Annotations.source_name }} SOURCE: {{ . }}{{ end }}
+{{ with .Annotations.executable_price }}EXECUTABLE PRICE: {{ . }}{{ end }}
+{{ with .Annotations.deviation_bps }}DOWNSIDE DEVIATION: {{ . }} bps{{ end }}
+{{ with .Annotations.premium_bps }}PREMIUM: {{ . }} bps{{ end }}
+{{ with .Annotations.spread_bps }}SPREAD: {{ . }} bps{{ end }}
+{{ with .Annotations.fill }}EXECUTABLE FILL: {{ . }}{{ end }}
+{{ with .Annotations.listing_state }}LISTING STATE: {{ . }}{{ end }}
+{{ with .Annotations.listing_check_age }}LISTING CHECKED: {{ . }}{{ end }}
+{{ with .Annotations.structural_saturation }}STRUCTURAL SATURATION: {{ . }}{{ end }}
+{{ with .Annotations.corroboration }}CORROBORATION: {{ . }}{{ end }}
+{{ with .Annotations.action }}ACTION: {{ . }}{{ end }}
+Started: {{ .StartsAt.Format "Mon Jan 02 15:04 UTC" }}
+Alert: {{ .GeneratorURL }}
+{{ end -}}
+{{ range .Alerts.Resolved -}}
+RESOLVED: {{ if ne (index .Annotations "grafana_state_reason") "" }}Peg alert stopped without recovery confirmation. Grafana stopped the alert for a non-threshold state transition. This does not confirm recovery.{{ else }}{{ with .Annotations.resolved_summary }}{{ . }}{{ else }}Peg monitoring recovered{{ end }}{{ end }}
+Ended: {{ .EndsAt.Format "Mon Jan 02 15:04 UTC" }}
+{{ end -}}
+{{ if and (eq (len .Alerts.Firing) 0) (eq (len .Alerts.Resolved) 0) }}Peg status unknown.{{ end }}
+{{ end }}
+EOT
+}
+
 locals {
-  peg_slack_title   = "{{ template \"peg.slack.title\" . }}"
-  peg_slack_message = "{{ template \"peg.slack.message\" . }}"
+  peg_slack_title       = "{{ template \"peg.slack.title\" . }}"
+  peg_slack_message     = "{{ template \"peg.slack.message\" . }}"
+  peg_victorops_title   = "{{ template \"peg.victorops.title\" . }}"
+  peg_victorops_message = "{{ template \"peg.victorops.message\" . }}"
 }

@@ -54,5 +54,10 @@ dedicated channel, because they are not critical to on-call.
   runbook still applies when someone acts on one.
 - `oncall_support_usergroup_id` is no longer read by any `alerts-rules`
   resource. Its CI secret wiring stays until a separate change retires it.
+- The old `Peg pages (Splunk On-Call + #alerts-critical)` contact point and
+  its VictorOps template stay, unrouted, for the apply that repoints the rules.
+  Grafana rejects deleting a contact point that live rules reference, and a
+  removed resource gives Terraform no ordering edge. A follow-up PR deletes
+  both after that apply.
 - To restore paging, re-add a contact point with a VictorOps integration under a
   new resource address and repoint `local.peg_notify_critical` to it.
