@@ -1,7 +1,11 @@
 # Builds the self-hosted indexer image. Run from the repository root:
 #   gcloud builds submit --project mento-monitoring --region europe-west1 \
 #     --config indexer-envio/cloudbuild.yaml \
+#     --ignore-file indexer-envio/cloudbuild.gcloudignore \
+#     --gcs-source-staging-dir gs://mento-monitoring-cloud-build-source/indexer-envio \
 #     --substitutions _TAG=$(git rev-parse HEAD) .
+# The staging bucket follows ADR 0053. The indexer-builder executor needs
+# Object Viewer on it to read the uploaded source.
 steps:
   - name: gcr.io/cloud-builders/docker
     args:
