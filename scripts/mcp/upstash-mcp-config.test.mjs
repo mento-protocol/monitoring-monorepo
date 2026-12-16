@@ -44,11 +44,11 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const PACKAGE_NAME = "@upstash/mcp-server";
-const PACKAGE_VERSION = "0.3.0";
-const ESBUILD_VERSION = "0.28.1";
+const PACKAGE_VERSION = "0.4.1";
+const ESBUILD_VERSION = "0.28.2";
 const PINNED_PACKAGE = `${PACKAGE_NAME}@${PACKAGE_VERSION}`;
 const PACKAGE_INTEGRITY =
-  "sha512-lkdnEOFYUf3qxhBnejW1jaGC4vUHhGqjjzuTSeJDM3ztQhxzbmejyNcqyM7aNrqcPC4J8wtas8xeQcfb7x56YA==";
+  "sha512-XivETU5Wu68p1xFNaePY3/sePtkBwVbCNJ9+tS3lvuRXguEdTIShkLO4T/Jut0Y20YM7koDBBimVDr2IKJtnrg==";
 const LAUNCHER_NAME = "scripts/mcp/upstash-mcp-launcher.mjs";
 const EXPECTED_ENV_VARS = ["UPSTASH_EMAIL", "UPSTASH_API_KEY"];
 const EXPECTED_TOOLS = [
@@ -336,14 +336,14 @@ test("runtime build closes over every non-builtin server dependency", async () =
   const runtime = await buildUpstashMcpRuntime();
   assert.equal(
     UPSTASH_MCP_RUNTIME_SHA256,
-    "7e7f852038ee7ffde747af4d64a29776c7dfa74659e75690c80a4e82539da5c7",
+    "94d338088860b8e3b545564d2bb166198012aa31e192e36191468b1fb3b9ac20",
   );
   assert.equal(runtime.sha256, UPSTASH_MCP_RUNTIME_SHA256);
   for (const dependency of [
     "@modelcontextprotocol+server@2.3.1",
     "@modelcontextprotocol+node@2.1.1_",
-    "@hono+node-server@1.19.17_hono@4.13.7",
-    "hono@4.13.7",
+    "@hono+node-server@1.19.17_hono@4.13.14",
+    "hono@4.13.14",
     "commander@14.0.3",
     "dotenv@16.6.1",
     "zod@4.6.6",
@@ -573,7 +573,7 @@ test("workspace dependency and lockfile pin the reviewed artifact", async () => 
   assert.equal(packageJson.devDependencies.esbuild, ESBUILD_VERSION);
   assert.equal(importer.specifier, PACKAGE_VERSION);
   // pnpm suffixes the resolved version with a peer-resolution key (e.g.
-  // "0.3.0(supports-color@5.5.0)") when other workspace dependencies make a
+  // "0.4.1(supports-color@5.5.0)") when other workspace dependencies make a
   // transitive peer resolvable. The suffix changes graph keying, not which
   // artifact installs — the integrity assertion below pins the bytes, and the
   // rebuilt runtime hash pins the dependency closure.
@@ -619,7 +619,7 @@ test("operator and upload guidance carry the pin, ownership, and Cloud boundary"
     ]);
 
   assert.ok(operator.includes(PINNED_PACKAGE));
-  assert.match(operator, /sha512-lkdnEOFYUf3qxhBn/);
+  assert.match(operator, /sha512-XivETU5Wu68p1xFN/);
   assert.match(operator, /explicit human approval/i);
   assert.match(operator, /Codex Cloud/);
   assert.match(operator, /reviewed native esbuild binary/i);

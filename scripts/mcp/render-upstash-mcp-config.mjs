@@ -13,7 +13,7 @@ const ROOT = resolve(SCRIPT_DIR, "../..");
 // changes, and re-run the renderer on every operator machine — the generated
 // Codex TOML embeds this value next to the launcher path.
 export const UPSTASH_MCP_LAUNCHER_SHA256 =
-  "b2ee55191c3c2474c0f0e5aadabe465b88979a5ec1310f64b375dffc7144da1c";
+  "92a90c9c718a0d4da874cbf7e4b0cfd4d5ebe6220c1f8594ccfacbe6afddac3f";
 
 function assertLauncherInputs({ launcherPath, launcherSha256 }) {
   if (!isAbsolute(launcherPath)) {
