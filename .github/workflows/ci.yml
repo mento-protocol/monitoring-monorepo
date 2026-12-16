@@ -205,6 +205,7 @@ jobs:
               - terraform/**
               - alerts/**
               - aegis/**
+              - indexer-selfhost/**
               - governance-watchdog/**
               - metrics-bridge/**
               - scripts/alerts/**
@@ -310,6 +311,7 @@ jobs:
               - alerts/infra/**
               - alerts/peg-policy-publication/**
               - governance-watchdog/infra/**
+              - indexer-selfhost/terraform/**
               # Alert-rules lint inputs: the scripts job parses alerts/rules
               # PromQL and cross-checks metric names against the metrics-bridge
               # gauge registry. This is also the fifth Terraform root covered

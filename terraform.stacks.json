@@ -5,6 +5,7 @@
     "terraform/**",
     "alerts/**",
     "aegis/**",
+    "indexer-selfhost/**",
     "governance-watchdog/**",
     "metrics-bridge/**",
     "scripts/alerts/**",
@@ -227,6 +228,32 @@
         ".github/workflows/governance-watchdog.yml"
       ],
       "aliases": ["pnpm gov-watchdog:tf:init", "pnpm gov-watchdog:tf:plan"]
+    },
+    {
+      "id": "indexer-selfhost",
+      "name": "Self-hosted Envio Indexer",
+      "path": "indexer-selfhost/terraform",
+      "description": "Self-hosted production Envio indexer in mento-monitoring: one Compute Engine VM running Postgres, Hasura, the indexer and Caddy with Docker Compose, its persistent data disk and hourly snapshot schedule, static IP, firewall, runtime secret, Artifact Registry repository, Cloud Build executor identity, and a stopgap uptime check. Consumers switch through the platform stack's hasura_url.",
+      "state": {
+        "backend": "gcs",
+        "bucket": "mento-terraform-tfstate-6ed6",
+        "prefix": "indexer-selfhost"
+      },
+      "providers": ["google"],
+      "ci": {
+        "validate": "changed-paths",
+        "plan": "manual",
+        "apply": "manual"
+      },
+      "applyPolicy": "human-review-required",
+      "changedPathPatterns": [
+        "indexer-selfhost/**",
+        "terraform.stacks.json",
+        "scripts/terraform/terraform-fmt-check.mjs",
+        "scripts/tf-stacks.mjs",
+        ".github/workflows/ci.yml"
+      ],
+      "aliases": []
     }
   ]
 }

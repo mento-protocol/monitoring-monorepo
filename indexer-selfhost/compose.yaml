@@ -1,0 +1,91 @@
+# Self-hosted production indexer. Runs on the indexer VM from
+# /opt/indexer. The boot script writes /opt/indexer/.env from Secret
+# Manager and mounts the data disk at /var/lib/postgresql before `up`.
+# Only Caddy publishes ports. Postgres, Hasura and the indexer's metrics port
+# stay on the compose network.
+name: indexer
+
+services:
+  postgres:
+    image: postgres:18.3
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: envio
+      POSTGRES_PASSWORD: ${ENVIO_PG_PASSWORD:?ENVIO_PG_PASSWORD is required}
+    volumes:
+      # Postgres 18 keeps PGDATA under /var/lib/postgresql/18/docker. The host
+      # path is the persistent data disk, never the boot disk.
+      - /var/lib/postgresql:/var/lib/postgresql
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d envio"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  hasura:
+    image: hasura/graphql-engine:v2.43.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # statement_timeout applies to Hasura's connection only, so public
+      # queries are capped and the indexer's own writes are not.
+      HASURA_GRAPHQL_DATABASE_URL: postgres://postgres:${ENVIO_PG_PASSWORD}@postgres:5432/envio?options=-c%20statement_timeout%3D${HASURA_STATEMENT_TIMEOUT_MS:-10000}
+      HASURA_GRAPHQL_ADMIN_SECRET: ${HASURA_GRAPHQL_ADMIN_SECRET:?HASURA_GRAPHQL_ADMIN_SECRET is required}
+      HASURA_GRAPHQL_UNAUTHORIZED_ROLE: public
+      HASURA_GRAPHQL_ENABLE_CONSOLE: "false"
+      HASURA_GRAPHQL_DEV_MODE: "false"
+      HASURA_GRAPHQL_ENABLE_TELEMETRY: "false"
+      HASURA_GRAPHQL_ENABLED_LOG_TYPES: startup, http-log, webhook-log, websocket-log
+      # The indexer manages tracking and permissions through /v1/metadata on
+      # the compose network. Caddy exposes only /v1/graphql.
+      HASURA_GRAPHQL_ENABLED_APIS: graphql,metadata
+      HASURA_GRAPHQL_STRINGIFY_NUMERIC_TYPES: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/healthz || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  indexer:
+    image: ${INDEXER_IMAGE:?INDEXER_IMAGE is required}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      hasura:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      ENVIO_PG_HOST: postgres
+      ENVIO_PG_PORT: "5432"
+      ENVIO_PG_USER: postgres
+      ENVIO_PG_DATABASE: envio
+      ENVIO_PG_SSL_MODE: "false"
+      HASURA_GRAPHQL_ENDPOINT: http://hasura:8080/v1/metadata
+      HASURA_GRAPHQL_ROLE: admin
+      # Match the hosted tier's 1000-row cap that dashboard pagination assumes.
+      ENVIO_HASURA_RESPONSE_LIMIT: "1000"
+      ENVIO_TUI: "false"
+      ENVIO_THROTTLE_CHAIN_METADATA_INTERVAL_MILLIS: "500"
+      ENVIO_THROTTLE_PRUNE_STALE_DATA_INTERVAL_MILLIS: "30000"
+    volumes:
+      - /var/lib/postgresql/envio-cache:/app/indexer-envio/.envio/cache
+
+  caddy:
+    image: caddy:2.10.2
+    restart: unless-stopped
+    depends_on:
+      - hasura
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      INDEXER_DOMAIN: ${INDEXER_DOMAIN:?INDEXER_DOMAIN is required}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /var/lib/postgresql/caddy:/data
