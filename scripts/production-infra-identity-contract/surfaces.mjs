@@ -83,6 +83,7 @@ const IDENTITY_BEARING_RESOURCE_BLOCK_SHAPE_SPECIFICATIONS = [
 
 const OUTPUT_BLOCK_SHAPE_SPECIFICATIONS = [
   "alerts/infra/bridge-warning-channel.tf:output.bridge_warning_channel_id|ab413a37acad916a39d785dd21da41a6a1d9fec094c00855e875404875f48b9a",
+  "alerts/infra/peg-alerts-channel.tf:output.peg_alerts_channel_id|48a876cde4910970f17add7ab2fc51d8caba79cb20ce1b4192cad0a3fccadd70",
   "alerts/peg-policy-publication/outputs.tf:output.peg_policy_bucket|d823461777e322e9f59bcc751cc5fddc71cea813249369a5e64a444f4142e72f",
   "alerts/peg-policy-publication/outputs.tf:output.peg_policy_object_name|1493e69b923e302f9d59a0e6c60f48e78e8caa5a6bf62d2946d54748fc1524f1",
   "alerts/peg-policy-publication/outputs.tf:output.peg_policy_generation|715aa1193f115084ebb737a032ef860d70b11dbccc9d42514dddbf183701265f",
@@ -228,6 +229,7 @@ const SECRET_PAYLOAD_SINK_BLOCK_SHAPE_SPECIFICATIONS = [
 
 const RESOURCE_DATA_BLOCK_KEY_GROUPS = [
   "alerts/infra/bridge-warning-channel.tf|restapi_object.bridge_warning_invite_eng",
+  "alerts/infra/peg-alerts-channel.tf|restapi_object.peg_alerts_invite_eng",
   "alerts/rules/bridge-contact-points.tf|grafana_contact_point.bridge_infra,grafana_contact_point.bridge_page,grafana_contact_point.bridge_warning",
   "alerts/rules/rules-bridges.tf|grafana_folder.bridges,grafana_rule_group.bridge_observation,grafana_rule_group.bridge_transfers",
   "alerts/peg-policy-publication/policy.tf|google_storage_bucket_object.peg_policy",
@@ -251,8 +253,8 @@ const RESOURCE_DATA_BLOCK_KEY_GROUPS = [
   "alerts/rules/message-templates-victorops.tf|grafana_message_template.victorops_aegis_service_alert_message,grafana_message_template.victorops_oracle_relayer_low_balance_alert_message,grafana_message_template.victorops_oracle_stale_price_alert_message,grafana_message_template.victorops_reserve_balance_alert_message,grafana_message_template.victorops_trading_limits_alert_message,grafana_message_template.victorops_trading_mode_alert_message",
   "alerts/rules/mute-timings.tf|grafana_mute_timing.weekend_mute",
   "alerts/rules/notification-policies.tf|grafana_notification_policy.all",
-  "alerts/rules/peg-contact-points.tf|grafana_contact_point.peg_market_warning,grafana_contact_point.peg_ops_warning,grafana_contact_point.peg_page",
-  "alerts/rules/peg-message-templates.tf|grafana_message_template.peg_slack_message,grafana_message_template.peg_victorops_message",
+  "alerts/rules/peg-contact-points.tf|grafana_contact_point.peg_critical,grafana_contact_point.peg_market_warning,grafana_contact_point.peg_ops_warning",
+  "alerts/rules/peg-message-templates.tf|grafana_message_template.peg_slack_message",
   "alerts/rules/pr-plan-guard.tf|terraform_data.pr_plan_secretless_guard",
   "alerts/rules/protocol-contact-points.tf|grafana_contact_point.slack_alerts_critical,grafana_contact_point.slack_alerts_infra,grafana_contact_point.slack_alerts_oracles,grafana_contact_point.slack_alerts_pools,grafana_contact_point.slack_alerts_reserve,grafana_contact_point.slack_alerts_testnet,grafana_contact_point.splunk_on_call",
   "alerts/rules/rules-aegis-service.tf|grafana_rule_group.aegis_service_alerts",

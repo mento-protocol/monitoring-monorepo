@@ -12,6 +12,7 @@ Terraform-managed alert infrastructure for monitoring Mento's infrastructure acr
 ├── variables.tf            # Shared variable definitions
 ├── outputs.tf              # Aggregated outputs
 ├── bridge-warning-channel.tf # #alerts-bridges lifecycle and initial @eng roster
+├── peg-alerts-channel.tf     # #alerts-peg lifecycle and initial @eng roster
 ├── monitoring.tf           # GCP operational alerts → Slack #alerts-infra
 │
 ├── channels/
@@ -78,8 +79,9 @@ cp alerts/infra/terraform.tfvars.example alerts/infra/terraform.tfvars
 Use [`terraform.tfvars.example`](terraform.tfvars.example) as the maintained
 local variable guide. It documents the required GCP, Slack, Sentry, QuickNode,
 and `@support-engineer` usergroup values, plus optional on-call-announcer
-values and their scope requirements. Critical Peg pages require the usergroup
-even when the optional announcer is disabled.
+values and their scope requirements. The `alerts-rules` stack still receives the
+usergroup through CI even when the optional announcer is disabled, although no
+Peg alert mentions it any more.
 
 Do not override `multisigs` in `terraform.tfvars` with a partial map: Terraform
 would replace the entire committed default and silently stop monitoring omitted
@@ -344,3 +346,13 @@ Grafana contact points remain in `alerts/rules`. Verify the Grafana Alerts bot
 can post before enabling bridge rules; it can differ from this stack's channel
 management bot. Follow the [bridge alert runbook](../../docs/notes/bridge-transfer-alerting.md)
 for the separate channel, exporter, rule and delivery approval steps.
+
+## Peg alerts channel
+
+`peg-alerts-channel.tf` provisions the public `#alerts-peg` channel through the
+same Slack module and seeds the existing `@eng` roster. Critical-tier Peg alerts
+post there without paging
+([ADR 0113](../../docs/adr/0113-peg-critical-tier-posts-without-paging.md)).
+Apply this stack before the `alerts-rules` apply that repoints them, then
+confirm the Grafana Alerts bot can post (`/invite @Grafana Alerts` if not). The
+`peg_alerts_channel_id` output records the created ID.
