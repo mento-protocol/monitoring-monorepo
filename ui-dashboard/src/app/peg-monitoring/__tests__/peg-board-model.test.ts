@@ -281,7 +281,7 @@ describe("headerAlertRules", () => {
 describe("policy-derived copy", () => {
   it("interpolates thresholds, windows and coverage instead of hardcoding", () => {
     expect(alertRulesText(pkg.policy, 30)).toBe(
-      "Checks run every 30 seconds. Warning: price ≥ 25 bps below target (or ≥ 25 bps above) for 80% of checks over 10 minutes — alerts the team in Slack. Critical page: ≥ 50 bps below for 20 minutes — pages the on-call engineer.",
+      "Checks run every 30 seconds. Warning: price ≥ 25 bps below target (or ≥ 25 bps above) for 80% of checks over 10 minutes — alerts the team in Slack. Critical: ≥ 50 bps below for 20 minutes — posts to #alerts-peg in Slack (no page).",
     );
   });
 
