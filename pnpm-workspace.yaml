@@ -152,8 +152,8 @@ overrides:
   # GHSA-fxqj-rqcc-2cmp: all releases through 8.5.22 are vulnerable.
   "postcss@<8.5.23": 8.5.23
   "picomatch@>=4.0.0 <4.0.4": 4.0.4
-  # GHSA-587h-7wmj-h5pm: patched 8.0/8.1 floor; retain the Vite 8 line.
-  "vite@>=8.0.0 <8.1.6": 8.1.6
+  # GHSA-587h-7wmj-h5pm, GHSA-p4f5-76q4-ffq7: patched 8.0/8.1 floor; retain the Vite 8 line.
+  "vite@>=8.0.0 <8.1.7": 8.1.7
   # GHSA-m9gg-hp2v-232j: patched 1.14.x floor 1.14.5.
   "@grpc/grpc-js": 1.14.5
   "esbuild": 0.28.2
