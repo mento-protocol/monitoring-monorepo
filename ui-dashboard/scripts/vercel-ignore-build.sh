@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Last manual redeploy nudge: 2026-06-09 — force prod rebuild for #810 (merge SHA was deduped onto an envio preview, so main's production deploy never fired).
+# Last manual redeploy nudge: 2026-12-18 — force prod rebuild so the dashboard runs on the patched Node 24.x from the December 2026 Node.js security release.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
