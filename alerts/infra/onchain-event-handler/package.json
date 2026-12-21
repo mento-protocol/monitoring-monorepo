@@ -36,7 +36,7 @@
     "@google-cloud/logging": "^12.4.0",
     "axios": "^1.22.0",
     "env-schema": "^8.0.2",
-    "viem": "2.58.8"
+    "viem": "2.58.13"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
