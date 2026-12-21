@@ -57,14 +57,14 @@
     "@types/node": "24.19.4",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitest/coverage-v8": "^5.1.1",
-    "eslint": "^10.16.0",
-    "knip": "^6.50.0",
+    "eslint": "^10.17.0",
+    "knip": "^6.56.0",
     "nodemon": "^3.1.9",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.3",
     "rimraf": "^6.1.4",
     "tsx": "^4.23.15",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.74.0",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.1"
   }
 }
