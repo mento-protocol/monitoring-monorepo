@@ -51,6 +51,14 @@ disk at `/var/lib/postgresql`. Confirm it is mounted before anything else:
    build) and `alert_emails`. Set `format_data_disk = true` for this first
    boot only. `ENVIO_PG_PASSWORD` must be URL-safe, for example
    `openssl rand -hex 32`, because Hasura's database URL embeds it.
+
+   Copy each `ENVIO_RPC_URL_<chainId>` and `ENVIO_RPC_FALLBACK_URL_<chainId>`
+   that the hosted deployment sets in Envio Cloud. Without them the indexer
+   falls back to public RPCs. Ethereum's has no historical state, so the first
+   sync stalls at the first reserve-yield read, and every other chain stops
+   with it. A replacement RPC needs archive state and room for the sync's
+   bursts of batched reads: a free Infura key was rate-limited within seconds.
+
 2. Plan and, after approval, apply:
 
    ```bash
