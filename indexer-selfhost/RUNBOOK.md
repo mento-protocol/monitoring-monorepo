@@ -22,7 +22,9 @@ Every `terraform apply` needs explicit human approval. Plan first
 
 ## Reach the VM
 
-SSH works only through IAP:
+SSH works only through IAP. Project Owners have the access it needs; anyone
+else needs IAP-secured Tunnel User and OS Admin Login on the VM, and Service
+Account User on `indexer-vm`.
 
 ```bash
 gcloud compute ssh envio-indexer --project mento-monitoring \
@@ -45,8 +47,10 @@ disk at `/var/lib/postgresql`. Confirm it is mounted before anything else:
 
 1. Put the runtime values in the gitignored
    `indexer-selfhost/terraform/terraform.tfvars`: `runtime_env` (dotenv form,
-   see the variable description), `indexer_image_tag` and `alert_emails`. Set
-   `format_data_disk = true` for this first boot only.
+   see the variable description), `indexer_image_tag` (the commit SHA you will
+   build) and `alert_emails`. Set `format_data_disk = true` for this first
+   boot only. `ENVIO_PG_PASSWORD` must be URL-safe, for example
+   `openssl rand -hex 32`, because Hasura's database URL embeds it.
 2. Plan and, after approval, apply:
 
    ```bash
@@ -54,12 +58,26 @@ disk at `/var/lib/postgresql`. Confirm it is mounted before anything else:
    pnpm tf apply indexer-selfhost
    ```
 
-3. Build and push the image (next section), using the tag from step 1.
-4. Send the `static_ip` output to the GoDaddy owner for the
+   This creates the registry, the build identity and the VM. The first boot
+   formats the data disk, then stops at the image pull because no image
+   exists yet.
+
+3. Build the image (Build an image, below) at the commit from step 1.
+4. On the VM, rerun the boot sequence (Restart, below). It pulls the image and
+   starts the stack, and the indexer begins its first full sync.
+5. Send the `static_ip` output to the GoDaddy owner for the
    `indexer.mento.org` A record. Caddy gets its certificate once the record
    resolves.
-5. Set `format_data_disk = false` and apply again. With `false`, a blank data
+6. Set `format_data_disk = false` and apply again. With `false`, a blank data
    disk keeps the stack down instead of serving an empty database.
+
+## Build an image
+
+Build from the repository root at the commit to deploy, tagged with its SHA.
+The full command is in the header of
+[`indexer-envio/cloudbuild.yaml`](../indexer-envio/cloudbuild.yaml). The build
+runs as `indexer-builder`, which must be able to read the Cloud Build source
+staging bucket ([ADR 0053](../docs/adr/0053-explicit-deployment-source-staging.md)).
 
 ## Restart
 
@@ -81,10 +99,7 @@ sudo google_metadata_script_runner startup
 Use this only for a change that keeps `schema.graphql` and the envio version.
 Those changes need a full reindex, which waits for the blue/green deploy flow.
 
-1. Build the image from the repository root at the commit to deploy. The full
-   command is in the header of
-   [`indexer-envio/cloudbuild.yaml`](../indexer-envio/cloudbuild.yaml); pass
-   `_TAG=$(git rev-parse HEAD)`.
+1. Build the image at the commit to deploy (Build an image, above).
 2. Set `indexer_image_tag` to that commit SHA, then plan and apply the
    `indexer-selfhost` stack. The new image reaches instance metadata without
    replacing the VM.
