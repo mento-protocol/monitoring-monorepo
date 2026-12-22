@@ -243,10 +243,11 @@ The platform stack owns two explicit source buckets for routine deploys:
   `gs://mento-monitoring-cloud-build-source/<service>`;
 - App Engine uploads use `gs://mento-monitoring-app-engine-source`.
 
-The Metrics Bridge workflow and `pnpm bridge:deploy` pass
-`--gcs-source-staging-dir`. `pnpm aegis:deploy` and the nested Alloy build pass
-`--bucket`; the guarded `pnpm aegis:agent:deploy` wrapper stages its immutable
-snapshot in the Cloud Build bucket. `pnpm tf:test` allows exactly five literal
+The Metrics Bridge workflow, `pnpm bridge:deploy` and the self-hosted indexer's
+`scripts/deploy/deploy-selfhost-image.sh` pass `--gcs-source-staging-dir`.
+`pnpm aegis:deploy` and the nested Alloy build pass `--bucket`; the guarded
+`pnpm aegis:agent:deploy` wrapper stages its immutable snapshot in the Cloud
+Build bucket. `pnpm tf:test` allows exactly six literal
 checked-in `gcloud builds submit` / `gcloud app deploy` callsites and their
 required source-staging flag/value. [ADR 0053](adr/0053-explicit-deployment-source-staging.md)
 defines the supported static discovery syntax and its deliberate indirect and

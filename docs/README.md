@@ -99,6 +99,7 @@ Authority: canonical
 - [`governance-watchdog/ADDING_EVENTS.md`](../governance-watchdog/ADDING_EVENTS.md)
 - [`governance-watchdog/DEPLOY_FROM_SCRATCH.md`](../governance-watchdog/DEPLOY_FROM_SCRATCH.md)
 - [`governance-watchdog/README.md`](../governance-watchdog/README.md)
+- [`indexer-selfhost/RUNBOOK.md`](../indexer-selfhost/RUNBOOK.md)
 
 Authority: non-canonical
 
@@ -130,7 +131,6 @@ Authority: unmanaged
 Authority: canonical
 
 - [`adr/0001-monorepo-independent-deploys.md`](adr/0001-monorepo-independent-deploys.md) — One pnpm+Turbo monorepo with independently deployed services
-- [`adr/0002-envio-hosted-indexer.md`](adr/0002-envio-hosted-indexer.md) — Envio HyperIndex Hosted is the indexer; deploy via a dedicated envio branch
 - [`adr/0003-hasura-graphql-read-api.md`](adr/0003-hasura-graphql-read-api.md) — Hasura auto-generated GraphQL over Postgres is the read API
 - [`adr/0004-two-alert-planes.md`](adr/0004-two-alert-planes.md) — Two alert planes — Grafana metric thresholds and event-driven delivery
 - [`adr/0005-context-as-product.md`](adr/0005-context-as-product.md) — Context is product — canonical authority model with a metadata contract
@@ -225,9 +225,11 @@ Authority: canonical
 - [`adr/0111-openslo-definitions-without-generated-rules.md`](adr/0111-openslo-definitions-without-generated-rules.md) — SLOs are OpenSLO definitions with no generated alert rules
 - [`adr/0112-retire-review-eval-freshness-workflow.md`](adr/0112-retire-review-eval-freshness-workflow.md) — The v1 review-skill evaluation has no scheduled freshness alarm
 - [`adr/0113-peg-critical-tier-posts-without-paging.md`](adr/0113-peg-critical-tier-posts-without-paging.md) — Critical-tier peg alerts post to #alerts-peg without paging
+- [`adr/0114-self-hosted-envio-indexer.md`](adr/0114-self-hosted-envio-indexer.md) — Self-host the production Envio indexer on one VM
 
 Authority: non-canonical
 
+- [`adr/0002-envio-hosted-indexer.md`](adr/0002-envio-hosted-indexer.md) — Envio HyperIndex Hosted is the indexer; deploy via a dedicated envio branch (archived)
 - [`adr/0007-agent-quality-gate-and-merge-oracle.md`](adr/0007-agent-quality-gate-and-merge-oracle.md) — Local agent quality gate plus two-projection PR all-clear and Codex gate (archived)
 - [`adr/0020-swr-polling-read-model.md`](adr/0020-swr-polling-read-model.md) — Read model is SWR polling plus bounded snapshot composition at current scale (archived)
 - [`adr/0036-sentry-triage-pipeline.md`](adr/0036-sentry-triage-pipeline.md) — Sentry triage/autofix runs as a staged GitHub Actions agent pipeline with a GitHub-Issue queue (archived)

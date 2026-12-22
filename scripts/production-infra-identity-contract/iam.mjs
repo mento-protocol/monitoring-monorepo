@@ -70,6 +70,26 @@ const IAM_MEMBER_EXPRESSION_GROUPS = [
     ],
   },
   {
+    // The self-hosted indexer's Cloud Build executor: writes images to the
+    // indexer repository only, plus build logs.
+    expression: '"serviceAccount:${google_service_account.builder.email}"',
+    blocks: [
+      "indexer-selfhost/terraform/main.tf:google_artifact_registry_repository_iam_member.builder_writer",
+      "indexer-selfhost/terraform/main.tf:google_project_iam_member.builder_logs",
+    ],
+  },
+  {
+    // The self-hosted indexer VM: reads its one runtime secret, pulls from the
+    // indexer repository, and writes logs and metrics.
+    expression: '"serviceAccount:${google_service_account.vm.email}"',
+    blocks: [
+      "indexer-selfhost/terraform/main.tf:google_artifact_registry_repository_iam_member.vm_pulls_images",
+      "indexer-selfhost/terraform/main.tf:google_project_iam_member.vm_logs",
+      "indexer-selfhost/terraform/main.tf:google_project_iam_member.vm_metrics",
+      "indexer-selfhost/terraform/main.tf:google_secret_manager_secret_iam_member.vm_reads_runtime_env",
+    ],
+  },
+  {
     // Hardin, the read-only SRE agent on Philip's macOS gateway: a dedicated
     // Token Creator grant on `agent_readonly`, kept out of the operator
     // override list `var.agent_readonly_impersonators` on purpose
@@ -273,6 +293,7 @@ const IAM_MEMBER_EXPRESSION_GROUPS = [
       "terraform/project-iam.tf:google_project_iam_member.dev_logging_viewer",
       "terraform/project-iam.tf:google_project_iam_member.dev_run_admin",
       "terraform/project-iam.tf:google_service_account_iam_member.dev_appengine_default_service_account_user",
+      "terraform/deploy-staging.tf:google_service_account_iam_member.dev_indexer_builder_service_account_user",
       "terraform/deploy-staging.tf:google_service_account_iam_member.dev_metrics_bridge_builder_service_account_user",
       "terraform/deploy-staging.tf:google_service_account_iam_member.dev_metrics_bridge_runtime_service_account_user",
       "terraform/deploy-staging.tf:google_storage_bucket_iam_member.app_engine_default_staging_uploader_admin",
@@ -321,6 +342,12 @@ const IAM_BLOCK_SHAPE_SPECIFICATIONS = [
   "governance-watchdog/infra/storage.tf:google_storage_bucket_iam_member.runtime_replay_nonce_creator|8bb2118a160aec2cd5f0ec0220365a6c47994338c0efe0395ce418333dba65d4",
   "governance-watchdog/infra/storage.tf:google_storage_bucket_iam_member.terraform_refresh_readonly_function_source|c2ff2a185d750f14790ea1c5fa2618beef801ec7b031b64b1664b7b63bb20e06",
   "governance-watchdog/infra/terraform-refresh.tf:google_secret_manager_secret_iam_member.terraform_refresh_readonly|f83e2401c8bcb4f025ce75e08373a4cbfd4d92b8204d9f3c79b5d0a92477f320,0fdfcbd003626f0badbd071ed9eafc80f9ceab9d2de1486404e075d1cb34053d",
+  "indexer-selfhost/terraform/main.tf:google_artifact_registry_repository_iam_member.builder_writer|0411e8b5cad28aa46f10222d3ee56f7d1038b7df9e420d09cedfae133ea73bf2",
+  "indexer-selfhost/terraform/main.tf:google_artifact_registry_repository_iam_member.vm_pulls_images|605331e59d7ae697b918d5478fef39d80e7a0c7c56cf0ecb5ce1ba168ed71ff3",
+  "indexer-selfhost/terraform/main.tf:google_project_iam_member.builder_logs|4fd21679acf3a1132d235ee8bee5596f65715ad6086f674b660a591f0b546927",
+  "indexer-selfhost/terraform/main.tf:google_project_iam_member.vm_logs|553cea50d5777892eb43b4a4c5ff297fba72b8d8f76782fcbe4cf772a5e1db12",
+  "indexer-selfhost/terraform/main.tf:google_project_iam_member.vm_metrics|da743537f26ed19ba10c5f3b4b2aed183decfebf6d1e49533292c16395a9fdaf",
+  "indexer-selfhost/terraform/main.tf:google_secret_manager_secret_iam_member.vm_reads_runtime_env|05983cdfeb3b7386770f324e579649a2c4ec6daad86aa7a24d580564d176875b",
   "terraform/aegis-bootstrap.tf:google_artifact_registry_repository_iam_member.grafana_agent_runtime_image_reader|845770c087c167fce643c48a3bf2a8ec16413cac545316194b9f512dc1ef7b3e",
   "terraform/aegis-bootstrap.tf:google_project_iam_member.grafana_agent_cloudbuild_deployer|f8387f5a74c1aa324293a9dff5eb0c7ede26cbf8ea37dd661c1d7356980f248d",
   "terraform/aegis-bootstrap.tf:google_project_iam_member.grafana_agent_operator_preflight_reader|ecad955a357992cd72df4c46548a07dce968e69bb371f89df4523ab248befb39",
@@ -354,6 +381,7 @@ const IAM_BLOCK_SHAPE_SPECIFICATIONS = [
   "terraform/deploy-staging.tf:google_service_account_iam_member.ci_metrics_bridge_builder_service_account_user|f0fad13d5abab55418e19b697e393c37eefe8e5a339e9f936a99cec528f7294b",
   "terraform/deploy-staging.tf:google_service_account_iam_member.dev_metrics_bridge_runtime_service_account_user|1dca68bc8a33e26718e128ab292dafc0ee49d796627250655f2c8c82d6eec00a",
   "terraform/deploy-staging.tf:google_service_account_iam_member.dev_metrics_bridge_builder_service_account_user|85ac512c2efcf4f2986af3c4196840e5e1f45e2218b6e75410850423ac7d52a9",
+  "terraform/deploy-staging.tf:google_service_account_iam_member.dev_indexer_builder_service_account_user|7fadacbb892ca627bccc28b316b3713020ab29e67b52e1d771308bd5410ddf3b",
   "terraform/deploy-staging.tf:google_storage_bucket_iam_member.app_engine_default_staging_admin|46c7237a7156e7c54681865fc3e9475863f5d0753c4521902dfda94bd924b97f",
   "terraform/deploy-staging.tf:google_storage_bucket_iam_member.app_engine_default_staging_uploader_admin|788c433ba1332f560b39611af65d5f126834f7d9032d209c027443bfc0d18353",
   "terraform/deploy-staging.tf:google_storage_bucket_iam_member.app_engine_source_appspot_object_viewer|c0d52c65b643e00d1e975719c1a12e7acb0bf67095ef3ad252a280c3e8fa7a80",
@@ -396,6 +424,8 @@ const IDENTITY_SOURCE_BLOCK_SHAPE_SPECIFICATIONS = [
   "alerts/infra/onchain-event-handler/main.tf:google_service_account.pool_liquidity_scheduler|82241612713e67ccd17991c06e83588d065012d3fc3c59839adf8aa050f2f780",
   "alerts/infra/onchain-event-handler/main.tf:google_service_account.pool_liquidity_retry_runtime|ddcb5d9b16b8c93feda6d5bc80b4364b678973cb2165acad23f41e62c5d6e3f8",
   "governance-watchdog/infra/scheduler.tf:google_service_account.scheduler_invoker|70e455ebc7e41da7dc0078fb00d6643af9c0634982262d3c5cd340eac7cd227e",
+  "indexer-selfhost/terraform/main.tf:google_service_account.builder|011cdb82009436e69eb6a9ffaa042be1c5809eed107a0c2d9dc7ceb800eedf27",
+  "indexer-selfhost/terraform/main.tf:google_service_account.vm|ce1047ea91adfcfa96134c49c584bfec27cde296efc1b9cea7f765a2d5c3167b",
   "terraform/aegis-bootstrap.tf:google_service_account.grafana_agent_builder|5771d741295744c2da543de15ca4c4a6aae93325d52451e0f764c6c83833b5e4",
   "terraform/aegis-bootstrap.tf:google_service_account.grafana_agent_runtime|994b37f38438e2180e0db4d60b1b84e704ea99b16db9dc7da86a8659840951d6",
   "terraform/agent-readonly.tf:google_service_account.agent_readonly|834eabe3ade9753f7a947c28c8cee40983352d1208c1b11c1f7974e17be64499",

@@ -1,0 +1,23 @@
+# Builds the self-hosted indexer image. Submit it with
+# scripts/deploy/deploy-selfhost-image.sh, which uploads the source through the
+# ADR 0053 staging bucket and tags the image with the commit SHA.
+# scripts/deploy-staging-contract.mjs pins that callsite and this file's
+# executor and logging.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - indexer-envio/Dockerfile
+      - -t
+      - europe-west1-docker.pkg.dev/$PROJECT_ID/indexer/indexer-envio:$_TAG
+      - .
+images:
+  - europe-west1-docker.pkg.dev/$PROJECT_ID/indexer/indexer-envio:$_TAG
+# Least-privilege executor from the indexer-selfhost stack: it can write only
+# to the indexer repository.
+serviceAccount: projects/$PROJECT_ID/serviceAccounts/indexer-builder@$PROJECT_ID.iam.gserviceaccount.com
+options:
+  logging: CLOUD_LOGGING_ONLY
+# The filtered pnpm install alone takes minutes; the default is 10 minutes.
+timeout: 1800s

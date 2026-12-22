@@ -11,11 +11,13 @@ locals {
     toset(["serviceAccount:${google_service_account.metrics_bridge_deployer.email}"]),
   )
 
-  # Both Cloud Build routes pin dedicated executors. Keep direct source-object
-  # reads limited to those two identities.
+  # Every Cloud Build route pins a dedicated executor. Keep direct source-object
+  # reads limited to these three identities. The indexer builder belongs to the
+  # indexer-selfhost stack, so it is named by email: apply that stack first.
   cloud_build_source_executor_members = toset([
     "serviceAccount:${google_service_account.grafana_agent_builder.email}",
     "serviceAccount:${google_service_account.metrics_bridge_builder.email}",
+    "serviceAccount:indexer-builder@${google_project.monitoring.project_id}.iam.gserviceaccount.com",
   ])
 
   # App Engine source access remains separate from Cloud Build source access.
@@ -111,8 +113,8 @@ resource "google_storage_bucket_iam_member" "cloud_build_source_caller_object_cr
   member = each.value
 }
 
-# The Alloy and Metrics Bridge Cloud Build configurations pin dedicated
-# executors. Keep their direct source access read-only and exact.
+# The Alloy, Metrics Bridge and indexer Cloud Build configurations pin
+# dedicated executors. Keep their direct source access read-only and exact.
 resource "google_storage_bucket_iam_member" "cloud_build_source_executor_object_viewer" {
   for_each = local.cloud_build_source_executor_members
 
@@ -238,6 +240,17 @@ resource "google_service_account_iam_member" "dev_metrics_bridge_builder_service
   member             = each.value
 
   depends_on = [google_service_account.metrics_bridge_builder]
+}
+
+# scripts/deploy/deploy-selfhost-image.sh submits builds that run as the
+# indexer-selfhost stack's indexer-builder. Grant devs act-as on that executor
+# only; the account must exist before this applies.
+resource "google_service_account_iam_member" "dev_indexer_builder_service_account_user" {
+  for_each = toset(var.gcp_dev_members)
+
+  service_account_id = "projects/${google_project.monitoring.project_id}/serviceAccounts/indexer-builder@${google_project.monitoring.project_id}.iam.gserviceaccount.com"
+  role               = "roles/iam.serviceAccountUser"
+  member             = each.value
 }
 
 # The target account changes as well as the resource names, so Terraform plans

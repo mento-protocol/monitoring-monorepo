@@ -52,7 +52,14 @@ const METRICS_BRIDGE_PUBLIC_BINDING_TARGET =
 const CLOUD_BUILD_SOURCE_EXECUTORS = [
   "serviceAccount:${google_service_account.grafana_agent_builder.email}",
   "serviceAccount:${google_service_account.metrics_bridge_builder.email}",
+  // The indexer-selfhost stack owns this account, so the platform stack names
+  // it by email (ADR 0114).
+  "serviceAccount:indexer-builder@${google_project.monitoring.project_id}.iam.gserviceaccount.com",
 ];
+const INDEXER_BUILD_WRAPPER = "scripts/deploy/deploy-selfhost-image.sh";
+const INDEXER_BUILD_CONFIG = "indexer-envio/cloudbuild.yaml";
+const INDEXER_BUILDER =
+  "projects/$PROJECT_ID/serviceAccounts/indexer-builder@$PROJECT_ID.iam.gserviceaccount.com";
 
 const EXPECTED_CALLSITES = [
   {
@@ -75,6 +82,13 @@ const EXPECTED_CALLSITES = [
     kind: "builds-submit",
     flag: "gcs-source-staging-dir",
     value: "gs://${project}-cloud-build-source/alloy",
+  },
+  {
+    filePath: INDEXER_BUILD_WRAPPER,
+    surface: "shell",
+    kind: "builds-submit",
+    flag: "gcs-source-staging-dir",
+    value: "gs://${PROJECT}-cloud-build-source/indexer-envio",
   },
   {
     filePath: "aegis/bin/deploy.sh",
@@ -313,7 +327,7 @@ function validateCloudBuildSourceExecutors(blocks, errors) {
       CLOUD_BUILD_SOURCE_EXECUTORS,
     )
   ) {
-    errors.push(`${label}: must contain only the two dedicated builders`);
+    errors.push(`${label}: must contain only the three dedicated builders`);
   }
 
   const grant = requireBlock(
@@ -525,6 +539,42 @@ export function recordHasDeployStagingFlag(record, flag, value) {
   );
 }
 
+// The indexer build runs only through its wrapper, which must use the checked-in
+// config as-is; that config must pin the indexer-selfhost stack's executor.
+function validateIndexerBuild(files, records, errors) {
+  const record = records.find(
+    (candidate) =>
+      candidate.filePath === INDEXER_BUILD_WRAPPER &&
+      candidate.kind === "builds-submit",
+  );
+  if (!recordHasExactSingleFlag(record ?? {}, "config", INDEXER_BUILD_CONFIG)) {
+    errors.push(
+      `${INDEXER_BUILD_WRAPPER}: indexer builds must set --config=${INDEXER_BUILD_CONFIG} exactly`,
+    );
+  }
+  if (recordHasForbiddenFlag(record ?? {}, "service-account")) {
+    errors.push(
+      `${INDEXER_BUILD_WRAPPER}: indexer builds must not override ${INDEXER_BUILD_CONFIG} with --service-account`,
+    );
+  }
+
+  const config = parseDeployStagingStructuredFile(
+    INDEXER_BUILD_CONFIG,
+    requireSource(files, INDEXER_BUILD_CONFIG, errors),
+    errors,
+  );
+  if (config?.serviceAccount !== INDEXER_BUILDER) {
+    errors.push(
+      `${INDEXER_BUILD_CONFIG}: Cloud Build serviceAccount must be ${INDEXER_BUILDER}`,
+    );
+  }
+  if (config?.options?.logging !== "CLOUD_LOGGING_ONLY") {
+    errors.push(
+      `${INDEXER_BUILD_CONFIG}: Cloud Build logging must be CLOUD_LOGGING_ONLY`,
+    );
+  }
+}
+
 function validateCallsites(files, errors) {
   const records = discoverDeployStagingCallsites(files, errors);
   const expectedKeys = EXPECTED_CALLSITES.map(
@@ -601,6 +651,8 @@ function validateCallsites(files, errors) {
       `${METRICS_BRIDGE_BUILD_CONFIG}: Cloud Build logging must be CLOUD_LOGGING_ONLY`,
     );
   }
+
+  validateIndexerBuild(files, records, errors);
 
   const directDeployPath = "scripts/deploy/deploy-bridge.sh";
   const directDeploy = requireSource(files, directDeployPath, errors);
