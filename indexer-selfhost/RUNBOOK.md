@@ -151,6 +151,10 @@ no resync.
 
 ## Known gaps
 
-- The only alert is the uptime check on `/v1/graphql`. A stalled sync shows
-  as stale data on the dashboard, not as a page.
+- The only alert is the uptime check on `/v1/graphql`. Hasura answers it from
+  Postgres, so a crashed or stalled indexer shows as stale data on the
+  dashboard, not as a page.
+- The public endpoint has no per-caller rate limit: Hasura CE has none, and
+  the stock Caddy image has no rate-limit module. The 10-second statement
+  timeout and the 1,000-row cap bound each query, not how many arrive.
 - Hourly snapshots run, but no restore has been tested.
