@@ -175,6 +175,28 @@ describe("rpcBatchConfigForUrl", () => {
     assert.equal(rpcBatchConfigForUrl("https://drpc.org.example.com"), true);
   });
 
+  it("caps Celo mainnet and Celo Sepolia Forno batches at 100 calls", () => {
+    assert.deepEqual(rpcBatchConfigForUrl("https://forno.celo.org"), {
+      batchSize: 100,
+    });
+    assert.deepEqual(
+      rpcBatchConfigForUrl("https://forno.celo-sepolia.celo-testnet.org"),
+      { batchSize: 100 },
+    );
+  });
+
+  it("does not apply the Forno policy to spoofed or sibling hosts", () => {
+    assert.equal(
+      rpcBatchConfigForUrl("https://forno.celo.org.example.com"),
+      true,
+    );
+    assert.equal(rpcBatchConfigForUrl("https://notforno.celo.org"), true);
+    assert.equal(
+      rpcBatchConfigForUrl("https://forno.example.celo-testnet.org.evil.io"),
+      true,
+    );
+  });
+
   it("keeps batching enabled for rpc2.monad.xyz fallback", () => {
     assert.equal(rpcBatchConfigForUrl("https://rpc2.monad.xyz"), true);
   });

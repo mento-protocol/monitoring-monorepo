@@ -198,6 +198,18 @@ const RPC_CONFIG_BY_CHAIN: Record<number, { default: string; envVar: string }> =
 
 export type RpcBatchConfig = boolean | { batchSize: number };
 
+/** Largest JSON-RPC batch Forno accepts; see `rpcBatchConfigForUrl`. */
+const FORNO_MAX_BATCH_SIZE = 100;
+
+/** Matches cLabs' Forno hosts: `forno.celo.org` and the testnet hosts under
+ * `celo-testnet.org`, such as `forno.celo-sepolia.celo-testnet.org`. */
+function isFornoHostname(hostname: string): boolean {
+  return (
+    hostname === "forno.celo.org" ||
+    (hostname.startsWith("forno.") && hostname.endsWith(".celo-testnet.org"))
+  );
+}
+
 /** Return the viem JSON-RPC batching policy for an RPC URL.
  *
  * Monad's tokenized monadinfra primary currently serves historical
@@ -213,6 +225,12 @@ export type RpcBatchConfig = boolean | { batchSize: number };
  * Envio replay burst into HTTP 500 responses. Keep batching enabled for dRPC,
  * but cap every `drpc.org` host (including Polygon mainnet and Amoy) at the
  * provider's documented limit.
+ *
+ * Celo's Forno endpoints accept 100 calls in one batch and reject 101 with
+ * `-32014 too many RPC calls in batch request` (measured 2026-12-22 on
+ * `forno.celo.org` and `forno.celo-sepolia.celo-testnet.org`). The rejection
+ * fails every call in the batch, so an uncapped from-scratch sync halts at
+ * Celo's start block. Cap Forno hosts at that measured limit.
  */
 export function rpcBatchConfigForUrl(url: string): RpcBatchConfig {
   try {
@@ -221,6 +239,7 @@ export function rpcBatchConfigForUrl(url: string): RpcBatchConfig {
     if (hostname === "drpc.org" || hostname.endsWith(".drpc.org")) {
       return { batchSize: 3 };
     }
+    if (isFornoHostname(hostname)) return { batchSize: FORNO_MAX_BATCH_SIZE };
     return true;
   } catch {
     return true;

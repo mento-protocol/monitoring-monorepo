@@ -95,6 +95,7 @@ Deploy branch: `envio` → triggers hosted reindex on push.
 cp indexer-envio/.env.example indexer-envio/.env
 # Mainnet defaults (forno, rpc2.monad.xyz, polygon.drpc.org) work out of the box.
 # dRPC transports are capped at three calls per JSON-RPC batch for replay safety.
+# Forno transports are capped at 100 calls per batch, the most Forno accepts.
 # For testnet, set ENVIO_API_TOKEN or override ENVIO_RPC_URL_10143.
 # For a custom Celo Sepolia provider, set ENVIO_RPC_URL_CELO_SEPOLIA for event
 # sync and ENVIO_RPC_URL_11142220 for handler eth_call reads.
@@ -116,6 +117,8 @@ GraphQL endpoint: `http://localhost:8080/v1/graphql`
   cover the full replay/archive window as well as rate-limit failover. Celo
   Sepolia event sync uses `ENVIO_RPC_URL_CELO_SEPOLIA`; handler contract reads
   use `ENVIO_RPC_URL_11142220`, so a full provider override sets both.
+- Celo Forno transports retain batching with a 100-call cap. Forno rejects a
+  larger batch whole, which fails every read in it.
 - Polygon dRPC transports retain batching with a three-call cap. Transient
   rate-limit and HTTP 5xx errors retry and use a same-block fallback when one is
   configured. A tracked feed bootstraps timestamps plus raw expiry at the parent
