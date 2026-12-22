@@ -19,7 +19,7 @@ services:
       - /var/lib/postgresql:/var/lib/postgresql
     shm_size: 256m
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d envio"]
+      test: [CMD-SHELL, pg_isready -U postgres -d envio]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -45,7 +45,7 @@ services:
       HASURA_GRAPHQL_ENABLED_APIS: graphql,metadata
       HASURA_GRAPHQL_STRINGIFY_NUMERIC_TYPES: "true"
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/healthz || exit 1"]
+      test: [CMD-SHELL, curl -fsS http://localhost:8080/healthz || exit 1]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -82,8 +82,8 @@ services:
     depends_on:
       - hasura
     ports:
-      - "80:80"
-      - "443:443"
+      - 80:80
+      - 443:443
     environment:
       INDEXER_DOMAIN: ${INDEXER_DOMAIN:?INDEXER_DOMAIN is required}
     volumes:
