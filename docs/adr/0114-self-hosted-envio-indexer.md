@@ -3,7 +3,7 @@ title: Self-host the production Envio indexer on one VM
 status: active
 owner: eng
 canonical: true
-last_verified: 2026-12-16
+last_verified: 2026-12-22
 scope: repo-wide
 date: 2026-12
 doc_type: adr
@@ -59,6 +59,25 @@ Measured at the first full sync [fill in from the go/no-go check]:
 | Postgres size / `.envio/cache` size                   | [ ]   |
 | Monthly run cost (VM, disk, snapshots, IP, HyperSync) | [ ]   |
 
+Verified before the VM existed, by running this image and `compose.yaml` on a
+workstation (22 Dec 2026):
+
+- The public GraphQL schema matches the hosted endpoint exactly (680 types, no
+  differences), so every consumer query that validates on hosted validates
+  here.
+- `_meta` and `distinct_on` work. Aggregate fields do not exist. All 107
+  tracked tables are select-only for `public`, capped at 1000 rows, with no
+  write permissions.
+- Hasura's connection runs with a 10 s statement timeout. Its console is off.
+  Caddy answers only `/v1/graphql` and `GET /healthz`; `/v1/metadata`,
+  `/v2/query`, `/v1/query` and `/console` return 404, and HTTP redirects to
+  HTTPS. Postgres and Hasura publish no ports.
+- A fresh database spends about a minute tracking tables in Hasura before the
+  first sync (57 s on 16 CPUs; expect longer on 2 vCPUs). A restart skips this
+  and resumes in under a second.
+- Without `ENVIO_API_TOKEN` the indexer exits at the first HyperSync request
+  and restarts in a loop.
+
 ## Alternatives considered
 
 - **Stay on Envio Cloud** — rejected: higher cost, the shared query quota, and
@@ -78,8 +97,15 @@ Measured at the first full sync [fill in from the go/no-go check]:
   exports. It goes quiet at cutover until Alloy ships the VM's `/metrics`.
 - An envio upgrade or schema change still needs a full reindex. Without the
   January blue/green flow it means downtime or a second schema.
-- The envio EULA and HyperSync terms were checked for this use [record the
-  outcome].
+- envio 3.19.0 is not GPL-3.0: its npm licence points to
+  [Envio's licences](https://github.com/enviodev/hyperindex/tree/main/licenses).
+  Envio states that they allow self-hosting and restrict offering indexers to
+  third parties as a hosted service (EULA §3(i)); Mento runs its own indexer
+  for its own consumers. EULA §2(iv) also bars running the HyperIndex software
+  "as server Software" that users reach remotely. The public reaches Hasura,
+  not the indexer, but the clause is broad, so Mento should get Envio's
+  written confirmation for this use. HyperSync use runs on the paid Starter
+  key.
 
 ## Evidence
 
