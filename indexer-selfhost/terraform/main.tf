@@ -21,6 +21,7 @@ resource "google_project_service" "apis" {
 
 # ── Image registry and build identity ────────────────────────────────────────
 
+# trunk-ignore(checkov/CKV_GCP_84): Images hold only public source and dependencies; Google-managed encryption is enough, and a KMS key would add custody and cost.
 resource "google_artifact_registry_repository" "indexer" {
   location      = var.region
   repository_id = "indexer"
@@ -116,6 +117,7 @@ resource "google_compute_address" "indexer" {
   depends_on = [google_project_service.apis]
 }
 
+# trunk-ignore(checkov/CKV_GCP_106): Caddy uses port 80 only for ACME HTTP-01 certificate issuance and the HTTP-to-HTTPS redirect.
 resource "google_compute_firewall" "https" {
   name          = "${local.name}-https"
   network       = var.network
@@ -144,6 +146,7 @@ resource "google_compute_firewall" "iap_ssh" {
 
 # ── Data disk and snapshots ──────────────────────────────────────────────────
 
+# trunk-ignore(checkov/CKV_GCP_37): The disk holds an index rebuilt from public chain data; Google-managed encryption is enough, and CSEK needs the raw key at every attach.
 resource "google_compute_disk" "data" {
   name = "${local.name}-data"
   type = "pd-balanced"
@@ -189,6 +192,7 @@ resource "google_compute_disk_resource_policy_attachment" "data_snapshots" {
 
 # ── VM ───────────────────────────────────────────────────────────────────────
 
+# trunk-ignore(checkov/CKV_GCP_38,checkov/CKV_GCP_40): The VM serves the public HTTPS endpoint from its static IP with no load balancer (ADR 0114); its boot disk holds only the OS and pulled images.
 resource "google_compute_instance" "indexer" {
   name         = local.name
   machine_type = var.machine_type

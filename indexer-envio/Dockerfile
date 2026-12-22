@@ -1,3 +1,4 @@
+# trunk-ignore-all(checkov/CKV_DOCKER_2): Docker never restarts an unhealthy container; Compose restarts the indexer when it exits, and the uptime check watches the public endpoint.
 # Self-hosted Envio indexer image. Build from the repository root so
 # the install uses the root pnpm lockfile:
 #   docker build -f indexer-envio/Dockerfile -t indexer-envio .
