@@ -18,6 +18,9 @@ export const DEFAULT_SAMPLE = 100;
 export const DEFAULT_RPS = 4;
 export const SAMPLE_PAGE_SIZE = 25;
 export const ROW_CAP = 1000;
+// Past this many IDs changed after the anchor, counts compare without
+// setting those rows aside. At the chain tip each side holds a handful.
+export const MAX_TOUCHED_IDS = 10 * ROW_CAP;
 export const EXCLUDED_ENTITIES = new Set(["chain_metadata"]);
 const GRAPHQL_TIMEOUT_MS = 30_000;
 const MAX_RETRIES = 3;
@@ -509,6 +512,50 @@ export function anchoredWhere(chainId, anchor) {
   return { chainId: { _eq: chainId }, blockNumber: { _lte: anchor } };
 }
 
+export function touchedWhere(chainId, anchor) {
+  return { chainId: { _eq: chainId }, blockNumber: { _gt: anchor } };
+}
+
+// IDs of the rows a side last wrote after the anchor, or null past `cap`.
+export async function listTouchedIds(
+  client,
+  entity,
+  where,
+  cap = MAX_TOUCHED_IDS,
+) {
+  const query = `query DataCheckTouched($where: ${entity.whereType}, $offset: Int!, $limit: Int!) {
+  rows: ${entity.name}(order_by: {id: asc}, limit: $limit, offset: $offset, where: $where) { id }
+}`;
+  const ids = [];
+  for (let offset = 0; ; offset += ROW_CAP) {
+    const data = await client.request(query, {
+      where,
+      offset,
+      limit: ROW_CAP,
+    });
+    const rows = data?.rows ?? [];
+    ids.push(...rows.map((row) => row.id));
+    if (ids.length > cap) return null;
+    if (rows.length < ROW_CAP) return ids;
+  }
+}
+
+// How many of `ids` a side holds inside `where`.
+async function countHeld(client, entity, where, ids) {
+  const query = `query DataCheckHeld($where: ${entity.whereType}, $limit: Int!) {
+  rows: ${entity.name}(limit: $limit, where: $where) { id }
+}`;
+  let held = 0;
+  for (let start = 0; start < ids.length; start += ROW_CAP) {
+    const data = await client.request(query, {
+      where: { ...where, id: { _in: ids.slice(start, start + ROW_CAP) } },
+      limit: ROW_CAP,
+    });
+    held += (data?.rows ?? []).length;
+  }
+  return held;
+}
+
 function variableDeclarations(entity, where, extra) {
   const declarations = [...extra];
   if (where) declarations.push(`$where: ${entity.whereType}`);
@@ -545,6 +592,50 @@ async function compareCounts(candidate, reference, entity, where) {
     candidate: candidateCount,
     reference: referenceCount,
     match: candidateCount === referenceCount,
+  };
+}
+
+// Mutable entities rewrite blockNumber when a row changes. A row one side
+// changed after the anchor drops out of that side's anchored count while the
+// other side still counts it, so such rows are set aside on both sides.
+async function compareAnchoredCounts(
+  candidate,
+  reference,
+  entity,
+  chainId,
+  anchor,
+) {
+  const where = anchoredWhere(chainId, anchor);
+  const after = touchedWhere(chainId, anchor);
+  const candidateTouched = await listTouchedIds(candidate, entity, after);
+  const referenceTouched = await listTouchedIds(reference, entity, after);
+  const counts = await compareCounts(candidate, reference, entity, where);
+  if (candidateTouched === null || referenceTouched === null) {
+    return { chainId, ...counts, touchedOverCap: true };
+  }
+  const candidateSetAside = await countHeld(
+    candidate,
+    entity,
+    where,
+    referenceTouched,
+  );
+  const referenceSetAside = await countHeld(
+    reference,
+    entity,
+    where,
+    candidateTouched,
+  );
+  if (candidateSetAside === 0 && referenceSetAside === 0) {
+    return { chainId, ...counts };
+  }
+  const candidateCount = counts.candidate - candidateSetAside;
+  const referenceCount = counts.reference - referenceSetAside;
+  return {
+    chainId,
+    candidate: candidateCount,
+    reference: referenceCount,
+    match: candidateCount === referenceCount,
+    setAside: { candidate: candidateSetAside, reference: referenceSetAside },
   };
 }
 
@@ -703,11 +794,15 @@ async function checkEntity(entity, context) {
   if (entity.anchored) {
     const perChain = [];
     for (const [chainId, anchor] of Object.entries(anchors)) {
-      const where = anchoredWhere(Number(chainId), anchor);
-      perChain.push({
-        chainId: Number(chainId),
-        ...(await compareCounts(candidate, reference, entity, where)),
-      });
+      perChain.push(
+        await compareAnchoredCounts(
+          candidate,
+          reference,
+          entity,
+          Number(chainId),
+          anchor,
+        ),
+      );
     }
     counts = {
       mode: "anchored",
@@ -883,7 +978,11 @@ function renderMismatches(entities) {
               .filter((chain) => !chain.match)
               .map(
                 (chain) =>
-                  `chain ${chain.chainId}: ${chain.candidate} vs ${chain.reference}`,
+                  `chain ${chain.chainId}: ${chain.candidate} vs ${chain.reference}${
+                    chain.touchedOverCap
+                      ? `; over ${MAX_TOUCHED_IDS} rows changed after the anchor, so none were set aside`
+                      : ""
+                  }`,
               )
               .join(", ")
           : `${entity.counts.candidate} vs ${entity.counts.reference}; possibly tip drift, rerun with --entities ${entity.name}`;

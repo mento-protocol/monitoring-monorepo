@@ -11,6 +11,7 @@ import {
   diffSchemas,
   isAfterAnchor,
   listEntities,
+  listTouchedIds,
   parseArgs,
   renderText,
   runDataCheck,
@@ -103,6 +104,7 @@ function matches(row, where) {
       const value = row[key];
       if (operator === "_eq") return value === expected;
       if (operator === "_lte") return Number(value) <= Number(expected);
+      if (operator === "_gt") return Number(value) > Number(expected);
       if (operator === "_in") return expected.includes(value);
       throw new Error(`fake endpoint: unsupported operator ${operator}`);
     });
@@ -135,13 +137,13 @@ function fakeEndpoint({ label, schema, meta, tables, quotaAfter = Infinity }) {
       if (name === "DataCheckProbe") {
         return { rows: rows.slice(variables.offset, variables.offset + 1) };
       }
-      if (name === "DataCheckSample") {
-        return {
-          rows: rows.slice(
-            variables.offset,
-            variables.offset + variables.limit,
-          ),
-        };
+      if (
+        name === "DataCheckSample" ||
+        name === "DataCheckTouched" ||
+        name === "DataCheckHeld"
+      ) {
+        const offset = variables.offset ?? 0;
+        return { rows: rows.slice(offset, offset + variables.limit) };
       }
       if (name === "DataCheckRows") return { rows };
       throw new Error(`fake endpoint: unexpected query ${name}`);
@@ -202,6 +204,7 @@ const ARGS = parseArgs([
 ]);
 
 function endpoints({
+  candidateTables,
   referenceTables,
   referenceMeta = META,
   candidateMeta = META,
@@ -213,7 +216,7 @@ function endpoints({
       label: "candidate",
       schema: buildSchema(),
       meta: candidateMeta,
-      tables: tablesFixture(),
+      tables: candidateTables ?? tablesFixture(),
     }),
     reference: fakeEndpoint({
       label: "reference",
@@ -604,9 +607,9 @@ test("runDataCheck passes identical endpoints with few reference requests", asyn
     ],
   );
   assert.equal(swap.sample.mismatches.length, 0);
-  // Schema, meta, two probes per anchored chain and per total entity, and one
-  // row fetch per entity.
-  assert.equal(summary.requests.reference, 2 + 4 + 2 + 2);
+  // Schema, meta, one changed-row page and two probes per anchored chain, two
+  // probes per total entity, and one row fetch per entity.
+  assert.equal(summary.requests.reference, 2 + 6 + 2 + 2);
   assert.match(renderText(summary), /Result: PASS/);
 });
 
@@ -646,6 +649,74 @@ test("runDataCheck skips rows that changed after the anchor", async () => {
   assert.equal(summary.ok, true, renderText(summary));
   const pool = summary.entities.find((entity) => entity.name === "Pool");
   assert.equal(pool.sample.skippedAfterAnchor, 1);
+});
+
+test("runDataCheck sets aside rows one side changed after the anchor", async () => {
+  // A mutable row the reference rewrote at block 510, past chain 42220's
+  // anchor of 500: the raw anchored counts differ, but the data agrees.
+  const referenceTables = tablesFixture();
+  referenceTables.Swap[5] = { ...referenceTables.Swap[5], blockNumber: "510" };
+  const { candidate, reference } = endpoints({ referenceTables });
+  const summary = await runDataCheck({ args: ARGS, candidate, reference });
+  assert.equal(summary.ok, true, renderText(summary));
+  const swap = summary.entities.find((entity) => entity.name === "Swap");
+  assert.deepEqual(
+    swap.counts.perChain.find((chain) => chain.chainId === 42220),
+    {
+      chainId: 42220,
+      candidate: 39,
+      reference: 39,
+      match: true,
+      setAside: { candidate: 1, reference: 0 },
+    },
+  );
+});
+
+test("runDataCheck still finds a missing row that a changed row hides", async () => {
+  // The candidate lacks one row and the reference moved another past the
+  // anchor, so the raw counts tie at 39. Setting the moved row aside exposes
+  // the gap.
+  const candidateTables = tablesFixture();
+  candidateTables.Swap = candidateTables.Swap.filter(
+    (row) => row.id !== "42220_0003",
+  );
+  const referenceTables = tablesFixture();
+  referenceTables.Swap[5] = { ...referenceTables.Swap[5], blockNumber: "510" };
+  const { candidate, reference } = endpoints({
+    candidateTables,
+    referenceTables,
+  });
+  const summary = await runDataCheck({
+    args: ARGS,
+    candidate,
+    reference,
+    random: () => 0,
+  });
+  assert.equal(summary.ok, false);
+  const swap = summary.entities.find((entity) => entity.name === "Swap");
+  const chain = swap.counts.perChain.find((row) => row.chainId === 42220);
+  assert.deepEqual(
+    [chain.candidate, chain.reference, chain.match],
+    [38, 39, false],
+  );
+});
+
+test("listTouchedIds gives up past its cap", async () => {
+  const entity = { name: "Swap", whereType: "Swap_bool_exp" };
+  const client = {
+    async request(_query, variables) {
+      const rows = ["a", "b", "c"].map((id) => ({ id }));
+      return {
+        rows: rows.slice(variables.offset, variables.offset + variables.limit),
+      };
+    },
+  };
+  assert.deepEqual(await listTouchedIds(client, entity, {}, 3), [
+    "a",
+    "b",
+    "c",
+  ]);
+  assert.equal(await listTouchedIds(client, entity, {}, 2), null);
 });
 
 test("runDataCheck stops early on a schema difference or a syncing candidate", async () => {
