@@ -3,7 +3,7 @@
 #   docker build -f indexer-envio/Dockerfile -t indexer-envio .
 # Secrets (ENVIO_API_TOKEN, RPC URLs, Postgres and Hasura credentials) are
 # runtime environment only. Never COPY a .env file into this image.
-FROM node:24.22.1-slim
+FROM node:24.24.0-slim
 WORKDIR /app
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
