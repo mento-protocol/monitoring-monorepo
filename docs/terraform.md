@@ -247,8 +247,9 @@ upload boundary for routine GCP deploys. The platform stack creates:
 Both buckets use uniform access, enforced public-access prevention, disabled
 soft-delete retention, `force_destroy = false`, and Terraform
 `prevent_destroy`. Cloud Build callers can read bucket metadata and create
-objects. The dedicated Alloy `grafana_agent_builder` and
-`metrics-bridge-builder` can view Cloud Build source objects; the Alloy builder
+objects. The dedicated Alloy `grafana_agent_builder`, `metrics-bridge-builder`
+and the `indexer-selfhost` stack's `indexer-builder` can view Cloud Build source
+objects ([ADR 0114](adr/0114-self-hosted-envio-indexer.md)); the Alloy builder
 is also an App Engine uploader. Both Metrics Bridge route canaries passed. The
 follow-up cleanup removes the legacy default Compute executor
 `80554359692-compute@developer.gserviceaccount.com` from the direct Cloud Build

@@ -44,6 +44,13 @@ move in-house.
 - One Starter HyperSync key with overage on. The `indexer-selfhost` Terraform
   stack owns the VM, disk, snapshots, static IP, firewall, runtime secret,
   image registry and an uptime check.
+- Images build in Cloud Build as the stack's `indexer-builder` account,
+  through `scripts/deploy/deploy-selfhost-image.sh`. The upload goes through
+  the [ADR 0053](0053-explicit-deployment-source-staging.md) staging bucket,
+  so the platform stack makes `indexer-builder` its third source reader,
+  beside the Alloy and Metrics Bridge builders, and the wrapper is the staging
+  contract's sixth callsite. `gcp_dev_members` get Service Account User on
+  that builder only.
 - Consumers switch by changing the platform stack's `hasura_url`. Rollback is
   setting it back to the hosted endpoint, which stays live until the
   decommission step.
@@ -87,6 +94,12 @@ workstation (22 Dec 2026):
   request scaling.
 - **Plain RPC instead of HyperSync** — rejected: needs archive RPC throughput
   for Monad and Celo block times [confirm sync-time impact].
+- **Build images on an operator's machine and push them** — rejected: the
+  image would depend on that machine (Apple-silicon laptops build arm64; the
+  VM is amd64) and leave no build record.
+- **Grant the staging-bucket read from the `indexer-selfhost` stack** —
+  rejected: it would put a source reader outside the platform stack's exact
+  set, which the staging contract keeps in one place.
 
 ## Consequences
 
@@ -97,6 +110,9 @@ workstation (22 Dec 2026):
   exports. It goes quiet at cutover until Alloy ships the VM's `/metrics`.
 - An envio upgrade or schema change still needs a full reindex. Without the
   January blue/green flow it means downtime or a second schema.
+- The platform stack names `indexer-builder` by email because this stack owns
+  the account. Apply `indexer-selfhost` before the next platform apply: until
+  the account exists, the platform's grants to it fail.
 - envio 3.19.0 is not GPL-3.0: its npm licence points to
   [Envio's licences](https://github.com/enviodev/hyperindex/tree/main/licenses).
   Envio states that they allow self-hosting and restrict offering indexers to

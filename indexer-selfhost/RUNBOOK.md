@@ -62,22 +62,42 @@ disk at `/var/lib/postgresql`. Confirm it is mounted before anything else:
    formats the data disk, then stops at the image pull because no image
    exists yet.
 
-3. Build the image (Build an image, below) at the commit from step 1.
-4. On the VM, rerun the boot sequence (Restart, below). It pulls the image and
+3. Plan and, after approval, apply the platform stack from a clean `main`:
+
+   ```bash
+   pnpm tf plan platform
+   pnpm tf apply platform
+   ```
+
+   This lets `indexer-builder` read the Cloud Build source staging bucket and
+   gives `gcp_dev_members` Service Account User on it. It fails until step 2
+   has created the account.
+
+4. Build the image (Build an image, below) at the commit from step 1.
+5. On the VM, rerun the boot sequence (Restart, below). It pulls the image and
    starts the stack, and the indexer begins its first full sync.
-5. Send the `static_ip` output to the GoDaddy owner for the
+6. Send the `static_ip` output to the GoDaddy owner for the
    `indexer.mento.org` A record. Caddy gets its certificate once the record
    resolves.
-6. Set `format_data_disk = false` and apply again. With `false`, a blank data
+7. Set `format_data_disk = false` and apply again. With `false`, a blank data
    disk keeps the stack down instead of serving an empty database.
 
 ## Build an image
 
-Build from the repository root at the commit to deploy, tagged with its SHA.
-The full command is in the header of
-[`indexer-envio/cloudbuild.yaml`](../indexer-envio/cloudbuild.yaml). The build
-runs as `indexer-builder`, which must be able to read the Cloud Build source
-staging bucket ([ADR 0053](../docs/adr/0053-explicit-deployment-source-staging.md)).
+From a clean checkout of the commit to deploy:
+
+```bash
+scripts/deploy/deploy-selfhost-image.sh
+```
+
+It uploads the source through the Cloud Build source staging bucket
+([ADR 0053](../docs/adr/0053-explicit-deployment-source-staging.md)) and
+builds `indexer-envio/Dockerfile` as `indexer-builder`, which
+[`indexer-envio/cloudbuild.yaml`](../indexer-envio/cloudbuild.yaml) pins. The
+image is tagged with the full commit SHA, the value `indexer_image_tag` takes.
+You need Cloud Build Editor, the staging-bucket upload grant and Service
+Account User on `indexer-builder`; the platform stack gives all three to
+`gcp_dev_members`. A build changes nothing on the VM.
 
 ## Restart
 

@@ -95,8 +95,8 @@ image pull depend on the exact boundaries.
   Metrics Bridge builder migration in
   [`ADR 0058`](../docs/adr/0058-metrics-bridge-dedicated-cloud-build-executor.md)
   has an applied, verified IAM foundation, and the checked-in build config pins
-  the dedicated builder. Both route canaries passed. Keep direct Cloud Build
-  source-object reads limited to the Alloy and Metrics Bridge builders; never
+  the dedicated builder. Both route canaries passed. Limit direct Cloud Build
+  source-object reads to the Alloy, Metrics Bridge and indexer builders; never
   reintroduce default Compute's direct bucket Object Viewer. Routine Metrics
   Bridge deploys must target the two dedicated reader instances, never their
   whole `for_each` collection, so only a reviewed full platform apply can enact
@@ -124,7 +124,7 @@ image pull depend on the exact boundaries.
   project-level controller grant or broad Storage Admin, Storage Object Admin,
   or Service Account User fallbacks. The routine deployer and `gcp_dev_members`
   receive Service Account User only on the Metrics Bridge runtime identity and
-  dedicated builder, never on default Compute. An approved,
+  dedicated builders, never on default Compute. An approved,
   time-bounded emergency bootstrap may grant only `pegPolicyBucketController` at
   project level until both policies reconcile; remove it immediately, verify its
   absence, and run a clean full plan. Terraform derives the pinned GCS URL and

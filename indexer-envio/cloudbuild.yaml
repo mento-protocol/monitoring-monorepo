@@ -1,11 +1,8 @@
-# Builds the self-hosted indexer image. Run from the repository root:
-#   gcloud builds submit --project mento-monitoring --region europe-west1 \
-#     --config indexer-envio/cloudbuild.yaml \
-#     --ignore-file indexer-envio/cloudbuild.gcloudignore \
-#     --gcs-source-staging-dir gs://mento-monitoring-cloud-build-source/indexer-envio \
-#     --substitutions _TAG=$(git rev-parse HEAD) .
-# The staging bucket follows ADR 0053. The indexer-builder executor needs
-# Object Viewer on it to read the uploaded source.
+# Builds the self-hosted indexer image. Submit it with
+# scripts/deploy/deploy-selfhost-image.sh, which uploads the source through the
+# ADR 0053 staging bucket and tags the image with the commit SHA.
+# scripts/deploy-staging-contract.mjs pins that callsite and this file's
+# executor and logging.
 steps:
   - name: gcr.io/cloud-builders/docker
     args:
@@ -22,3 +19,5 @@ images:
 serviceAccount: projects/$PROJECT_ID/serviceAccounts/indexer-builder@$PROJECT_ID.iam.gserviceaccount.com
 options:
   logging: CLOUD_LOGGING_ONLY
+# The filtered pnpm install alone takes minutes; the default is 10 minutes.
+timeout: 1800s

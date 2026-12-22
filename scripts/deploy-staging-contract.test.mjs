@@ -1055,7 +1055,7 @@ expectFailure(
     metricsBridgeBuilderExecutor,
     `${defaultComputeExecutor}${metricsBridgeBuilderExecutor}`,
   ),
-  "Cloud Build source executors: must contain only the two dedicated builders",
+  "Cloud Build source executors: must contain only the three dedicated builders",
 );
 expectFailure(
   mutate(
@@ -1064,7 +1064,7 @@ expectFailure(
     metricsBridgeBuilderExecutor,
     "",
   ),
-  "Cloud Build source executors: must contain only the two dedicated builders",
+  "Cloud Build source executors: must contain only the three dedicated builders",
 );
 expectFailure(
   mutate(
@@ -1073,7 +1073,7 @@ expectFailure(
     metricsBridgeBuilderExecutor,
     `${metricsBridgeBuilderExecutor}    "serviceAccount:\${google_project.monitoring.number}@cloudbuild.gserviceaccount.com",\n`,
   ),
-  "Cloud Build source executors: must contain only the two dedicated builders",
+  "Cloud Build source executors: must contain only the three dedicated builders",
 );
 expectFailure(
   mutate(
@@ -1083,6 +1083,83 @@ expectFailure(
     '  role   = "roles/storage.objectAdmin"',
   ),
   "Cloud Build source executors: role must be exactly",
+);
+
+const indexerBuilderExecutor =
+  '    "serviceAccount:indexer-builder@${google_project.monitoring.project_id}.iam.gserviceaccount.com",\n';
+assert(
+  files["terraform/deploy-staging.tf"].includes(indexerBuilderExecutor),
+  "Indexer builder must be in the source-executor set",
+);
+expectFailure(
+  mutate(files, "terraform/deploy-staging.tf", indexerBuilderExecutor, ""),
+  "Cloud Build source executors: must contain only the three dedicated builders",
+);
+expectFailure(
+  mutate(
+    files,
+    "terraform/deploy-staging.tf",
+    indexerBuilderExecutor,
+    indexerBuilderExecutor.replace("indexer-builder@", "indexer-vm@"),
+  ),
+  "Cloud Build source executors: must contain only the three dedicated builders",
+);
+
+const indexerBuildWrapper = "scripts/deploy/deploy-selfhost-image.sh";
+const indexerConfigFlag = "  --config=indexer-envio/cloudbuild.yaml \\\n";
+expectFailure(
+  mutate(
+    files,
+    indexerBuildWrapper,
+    indexerConfigFlag,
+    "  --config=cloudbuild.yaml \\\n",
+  ),
+  `${indexerBuildWrapper}: indexer builds must set --config=indexer-envio/cloudbuild.yaml exactly`,
+);
+expectFailure(
+  mutate(
+    files,
+    indexerBuildWrapper,
+    indexerConfigFlag,
+    `${indexerConfigFlag}  --service-account=default@mento-monitoring.iam.gserviceaccount.com \\\n`,
+  ),
+  `${indexerBuildWrapper}: indexer builds must not override indexer-envio/cloudbuild.yaml with --service-account`,
+);
+expectFailure(
+  mutate(
+    files,
+    indexerBuildWrapper,
+    '  --gcs-source-staging-dir="gs://${PROJECT}-cloud-build-source/indexer-envio" \\\n',
+    "",
+  ),
+  `${indexerBuildWrapper}: builds-submit must use --gcs-source-staging-dir`,
+);
+expectFailure(
+  mutate(
+    files,
+    "indexer-envio/cloudbuild.yaml",
+    "serviceAccount: projects/$PROJECT_ID/serviceAccounts/indexer-builder@$PROJECT_ID.iam.gserviceaccount.com\n",
+    "",
+  ),
+  "indexer-envio/cloudbuild.yaml: Cloud Build serviceAccount must be",
+);
+expectFailure(
+  mutate(
+    files,
+    "indexer-envio/cloudbuild.yaml",
+    "serviceAccount: projects/$PROJECT_ID/serviceAccounts/indexer-builder@",
+    "serviceAccount: projects/$PROJECT_ID/serviceAccounts/indexer-vm@",
+  ),
+  "indexer-envio/cloudbuild.yaml: Cloud Build serviceAccount must be",
+);
+expectFailure(
+  mutate(
+    files,
+    "indexer-envio/cloudbuild.yaml",
+    "  logging: CLOUD_LOGGING_ONLY",
+    "  logging: GCS_ONLY",
+  ),
+  "indexer-envio/cloudbuild.yaml: Cloud Build logging must be CLOUD_LOGGING_ONLY",
 );
 
 expectFailure(

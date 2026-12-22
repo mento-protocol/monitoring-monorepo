@@ -17,7 +17,9 @@ garden_lane: adrs-architecture
 canaries, and broad-role removal are complete. The bucket decision remains in
 force; [ADR 0058](0058-metrics-bridge-dedicated-cloud-build-executor.md)
 supersedes the Metrics Bridge executor choice through a separate phased
-migration.
+migration. [ADR 0114](0114-self-hosted-envio-indexer.md) adds the self-hosted
+indexer's builder as a third source reader and its build wrapper as a sixth
+callsite.
 **Scope:** terraform/infra
 
 ## Context

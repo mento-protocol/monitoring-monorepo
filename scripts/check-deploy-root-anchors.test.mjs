@@ -49,6 +49,12 @@ const orderedAnchors = {
     'cd "$REPO_ROOT"',
     'TAG="$(git rev-parse --short HEAD)"',
   ],
+  "scripts/deploy/deploy-selfhost-image.sh": [
+    'source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/deploy-guard.sh"',
+    'REPO_ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"',
+    'cd "$REPO_ROOT"',
+    'TAG="$(git rev-parse HEAD)"',
+  ],
 };
 
 /**
