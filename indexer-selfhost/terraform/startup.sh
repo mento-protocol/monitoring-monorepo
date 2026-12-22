@@ -8,6 +8,9 @@ readonly DATA_DEVICE=/dev/disk/by-id/google-indexer-data
 readonly DATA_MOUNT=/var/lib/postgresql
 readonly APP_DIR=/opt/indexer
 readonly MD_URL=http://metadata.google.internal/computeMetadata/v1/instance/attributes
+# Docker's published apt release key. First boot fetches it over HTTPS and
+# refuses any key with a different fingerprint.
+readonly DOCKER_KEY_FPR=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
 
 metadata() {
   curl -fsS -H "Metadata-Flavor: Google" "${MD_URL}/$1"
@@ -22,6 +25,18 @@ install_docker() {
   install -m 0755 -d /etc/apt/keyrings
   curl -fsSL https://download.docker.com/linux/debian/gpg \
     | gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
+  # Exactly one primary key, and it must be Docker's: apt trusts every key in
+  # the file.
+  local gnupg_home primaries
+  gnupg_home="$(mktemp -d)"
+  # trunk-ignore(codespell/misspelled): the awk program names GnuPG's fingerprint record type.
+  primaries="$(gpg --homedir "${gnupg_home}" --show-keys --with-colons /etc/apt/keyrings/docker.gpg | awk -F: '$1 == "pub" { want = 1; next } want && $1 == "fpr" { print $10; want = 0 }')"
+  rm -rf "${gnupg_home}"
+  if [[ "${primaries}" != "${DOCKER_KEY_FPR}" ]]; then
+    echo "Docker apt key is not ${DOCKER_KEY_FPR}; refusing to install Docker." >&2
+    rm -f /etc/apt/keyrings/docker.gpg
+    exit 1
+  fi
   echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian bookworm stable" \
     > /etc/apt/sources.list.d/docker.list
   apt-get update -y
