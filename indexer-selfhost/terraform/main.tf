@@ -313,7 +313,7 @@ resource "google_monitoring_alert_policy" "uptime" {
   notification_channels = [for c in google_monitoring_notification_channel.email : c.id]
 
   documentation {
-    content   = "Public GraphQL on ${var.indexer_domain} failed uptime checks from more than one region for 5 minutes. Runbook: indexer-envio/selfhost/RUNBOOK.md. Rollback: set hasura_url back to the hosted endpoint."
+    content   = "Public GraphQL on ${var.indexer_domain} failed uptime checks from more than one region for 5 minutes. Runbook: indexer-selfhost/RUNBOOK.md. Rollback: set hasura_url back to the hosted endpoint."
     mime_type = "text/markdown"
   }
 }

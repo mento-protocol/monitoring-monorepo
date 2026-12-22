@@ -1,0 +1,121 @@
+---
+title: Self-hosted Indexer Runbook
+status: active
+owner: eng
+canonical: true
+last_verified: 2026-12-22
+doc_type: runbook
+scope: terraform/infra
+review_interval_days: 90
+garden_lane: operator-runbooks
+---
+
+# Self-hosted Indexer Runbook
+
+How to operate the production Envio indexer on the `envio-indexer` VM in
+`mento-monitoring` ([ADR 0114](../docs/adr/0114-self-hosted-envio-indexer.md)).
+The `indexer-selfhost` Terraform stack owns the VM, data disk, snapshots,
+static IP, firewall, runtime secret, image registry and uptime check.
+
+Every `terraform apply` needs explicit human approval. Plan first
+([`docs/terraform.md`](../docs/terraform.md)).
+
+## Reach the VM
+
+SSH works only through IAP:
+
+```bash
+gcloud compute ssh envio-indexer --project mento-monitoring \
+  --zone europe-west1-b --tunnel-through-iap
+```
+
+The stack lives in `/opt/indexer`. Check it:
+
+```bash
+cd /opt/indexer
+sudo docker compose ps
+sudo docker compose logs --tail 200 indexer
+```
+
+Postgres data, the Envio effect cache and Caddy's certificates sit on the data
+disk at `/var/lib/postgresql`. Confirm it is mounted before anything else:
+`mountpoint /var/lib/postgresql`.
+
+## First bring-up
+
+1. Put the runtime values in the gitignored
+   `indexer-selfhost/terraform/terraform.tfvars`: `runtime_env` (dotenv form,
+   see the variable description), `indexer_image_tag` and `alert_emails`. Set
+   `format_data_disk = true` for this first boot only.
+2. Plan and, after approval, apply:
+
+   ```bash
+   pnpm tf plan indexer-selfhost
+   pnpm tf apply indexer-selfhost
+   ```
+
+3. Build and push the image (next section), using the tag from step 1.
+4. Send the `static_ip` output to the GoDaddy owner for the
+   `indexer.mento.org` A record. Caddy gets its certificate once the record
+   resolves.
+5. Set `format_data_disk = false` and apply again. With `false`, a blank data
+   disk keeps the stack down instead of serving an empty database.
+
+## Restart
+
+Restart one service:
+
+```bash
+cd /opt/indexer && sudo docker compose restart indexer
+```
+
+Rerun the whole boot sequence. It rewrites `compose.yaml`, `Caddyfile` and
+`.env` from instance metadata and Secret Manager, then runs `up -d`:
+
+```bash
+sudo google_metadata_script_runner startup
+```
+
+## Deploy a new version by hand
+
+Use this only for a change that keeps `schema.graphql` and the envio version.
+Those changes need a full reindex, which waits for the blue/green deploy flow.
+
+1. Build the image from the repository root at the commit to deploy. The full
+   command is in the header of
+   [`indexer-envio/cloudbuild.yaml`](../indexer-envio/cloudbuild.yaml); pass
+   `_TAG=$(git rev-parse HEAD)`.
+2. Set `indexer_image_tag` to that commit SHA, then plan and apply the
+   `indexer-selfhost` stack. The new image reaches instance metadata without
+   replacing the VM.
+3. On the VM, rerun the boot sequence (Restart, above). It pulls the new image
+   and recreates the indexer container.
+4. Check the public endpoint returns `_meta` for every chain. A chain is
+   synced once `readyAt` is set:
+
+   ```bash
+   curl -fsS https://indexer.mento.org/v1/graphql \
+     -H 'content-type: application/json' \
+     -d '{"query":"{ _meta(order_by: {chainId: asc}) { chainId readyAt startBlock } }"}'
+   ```
+
+## Change a secret
+
+Edit `runtime_env` in the gitignored `terraform.tfvars`, raise
+`runtime_env_version` by one, then plan and apply. Rerun the boot sequence on
+the VM so `.env` picks up the new version.
+
+## Roll back to the hosted indexer
+
+Consumers read the platform stack's `hasura_url`. Set its default in
+[`terraform/variables.tf`](../terraform/variables.tf) back to the hosted
+endpoint, then run `pnpm infra:plan` and, after approval, `pnpm infra:apply`.
+That updates the dashboard, metrics-bridge and integration-probes together.
+The hosted indexer stays live until the decommission step, so rollback needs
+no resync.
+
+## Known gaps
+
+- The only alert is the uptime check on `/v1/graphql`. A stalled sync shows
+  as stale data on the dashboard, not as a page.
+- Hourly snapshots run, but no restore has been tested.
