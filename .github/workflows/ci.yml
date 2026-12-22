@@ -429,6 +429,7 @@ jobs:
               - docs/**
               - governance-watchdog/**
               - indexer-envio/**
+              - indexer-selfhost/**
               - integration-probes/**
               - metrics-bridge/**
               - terraform/**
