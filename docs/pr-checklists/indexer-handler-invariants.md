@@ -161,6 +161,11 @@ propagation, also apply [`stateful-data-ui.md`](stateful-data-ui.md).
 - **dRPC public JSON-RPC batches are capped at three calls.** The repo applies
   `{ batchSize: 3 }` to exact `drpc.org` hosts; do not replace it with viem's
   default 1,000-call batch.
+- **Forno JSON-RPC batches are capped at 100 calls.** Forno rejects a larger
+  batch whole with `too many RPC calls in batch request`, so the repo applies
+  `{ batchSize: 100 }` to `forno.celo.org` and the Forno hosts under
+  `celo-testnet.org`. A new public default RPC needs its batch limit measured
+  before it inherits viem's default.
 - Within the SortedOracles replay handlers (`OracleReported`,
   `OracleReportRemoved`, `MedianUpdated`), the bounded bootstrap above is the
   only oracle RPC a feed may run: the first tracked `OracleReported` or
