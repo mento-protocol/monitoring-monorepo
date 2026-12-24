@@ -116,6 +116,7 @@ workflow without an ADR (see [ADR 0033](0033-adr-process-and-gate.md)).
 | [0108](0108-sealed-orchestrator-source-set.md)              | Every run-eval shell module joins the sealed orchestrator source set                                                                         |
 | [0110](0110-paired-review-evaluation-v2.md)                 | Paired review evaluation separates reviewer execution from grading                                                                           |
 | [0112](0112-retire-review-eval-freshness-workflow.md)       | The v1 review-skill evaluation has no scheduled freshness alarm                                                                              |
+| [0115](0115-no-pnpm-store-cache-in-ci.md)                   | CI does not cache the pnpm store; installs start from an empty store                                                                         |
 
 ### shared-config
 
@@ -123,7 +124,6 @@ workflow without an ADR (see [ADR 0033](0033-adr-process-and-gate.md)).
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | [0011](0011-shared-config-single-source-of-truth.md) | `shared-config` is the single source of truth for chain/token metadata                         |
 | [0035](0035-config-public-npm-package.md)            | `shared-config` publishes as public `@mento-protocol/config`                                   |
-| [0115](0115-no-pnpm-store-cache-in-ci.md)            | CI does not cache the pnpm store; installs start from an empty store                           |
 | [0043](0043-peg-registry-service-local.md)           | The peg-monitor registry is service-local config referencing, never duplicating, shared-config |
 
 ### indexer-envio

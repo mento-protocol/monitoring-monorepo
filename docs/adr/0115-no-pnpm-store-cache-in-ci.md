@@ -41,8 +41,9 @@ release dates on every install to enforce `minimumReleaseAge`.
 ## Decision
 
 CI jobs install from an empty store. The `pnpm-install` composite has no cache
-steps and no inputs. `check-pr-validation-boundary.mjs` rejects a pnpm store
-restore or save in any workflow or local action.
+steps. Its only input, `packages`, limits the install to the packages a job
+needs. `check-pr-validation-boundary.mjs` allows cache restores and saves only
+for the Playwright and Trunk paths, and rejects a `setup-node` cache.
 
 ## Alternatives considered
 
