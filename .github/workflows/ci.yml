@@ -500,6 +500,8 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
+        with:
+          packages: "@mento-protocol/config"
       - name: Resolve validation baseline
         if: github.event_name == 'pull_request' || inputs.no_skip_audit
         # GitHub resolves $/ from the running commit; actionlint lacks support.
@@ -729,6 +731,8 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
+        with:
+          packages: "@mento-protocol/indexer-envio"
       - name: Envio mainnet codegen
         # Only the mainnet config, whose output the coverage run imports. The
         # drift check that runs codegen against every config file stays in
@@ -769,6 +773,8 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
+        with:
+          packages: "@mento-protocol/indexer-envio"
       - name: Validate YAML address drift
         # Every hex address in config*.yaml must resolve to either
         # @mento-protocol/contracts, indexer-envio/config/nttAddresses.json,
@@ -835,6 +841,8 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
+        with:
+          packages: "@mento-protocol/metrics-bridge"
       - name: Peg registry integrity
         env:
           PEG_POLICY_BASE_REF: ${{ inputs.no_skip_audit && inputs.audit_base_sha || format('origin/{0}', github.base_ref || 'main') }}
@@ -887,6 +895,8 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
+        with:
+          packages: "@mento-protocol/integration-probes"
       - name: Resolve validation baseline
         if: github.event_name == 'pull_request' || inputs.no_skip_audit
         # GitHub resolves $/ from the running commit; actionlint lacks support.
@@ -932,6 +942,9 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
+        with:
+          # The functions install from their own lockfiles below.
+          packages: "@mento-protocol/config"
       # Cloud Build deploys alerts/infra/onchain-event-handler/ as a standalone
       # source root. Install from the package-local pnpm-lock.yaml before the
       # handler checks so CI exercises the same dependency graph that deploys.
@@ -1025,6 +1038,9 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
+        with:
+          # The function installs from its own lockfile below.
+          packages: "@mento-protocol/config"
       # Cloud Build deploys governance-watchdog/ as a standalone source root.
       # Install from the package-local pnpm-lock.yaml before the checks so CI
       # exercises the same dependency graph that deploys.
@@ -1205,6 +1221,8 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
+        with:
+          packages: "@mento-protocol/aegis"
       - name: Resolve validation baseline
         if: github.event_name == 'pull_request' || inputs.no_skip_audit
         # GitHub resolves $/ from the running commit; actionlint lacks support.
@@ -1533,6 +1551,8 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
+        with:
+          packages: "@mento-protocol/monitoring-monorepo"
       - name: Agent context checker
         # Discovers canonical files from the tracked tree, so an added, renamed
         # or removed document changes which files it validates.

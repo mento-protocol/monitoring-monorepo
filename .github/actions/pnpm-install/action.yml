@@ -6,6 +6,12 @@ description: Setup pnpm + Node + install deps (frozen lockfile)
 # Third-party actions pinned to commit SHAs per the policy in
 # .github/workflows/claude.yml — update via Dependabot (.github/dependabot.yml).
 
+inputs:
+  packages:
+    description: Workspace packages to install, separated by spaces; empty installs all
+    required: false
+    default: ""
+
 runs:
   using: composite
   steps:
@@ -27,6 +33,19 @@ runs:
       shell: bash
       run: >-
         node -e 'const { existsSync, realpathSync } = require("node:fs"); const { homedir } = require("node:os"); const { isAbsolute, join, relative, sep } = require("node:path"); const workspace = process.env.GITHUB_WORKSPACE; if (!workspace) throw new Error("GITHUB_WORKSPACE is required"); const source = realpathSync(workspace); const target = join(realpathSync(homedir()), "pnpm-store"); const cache = existsSync(target) ? realpathSync(target) : target; const scope = relative(source, cache); if (!isAbsolute(scope) && scope !== ".." && !scope.startsWith(".." + sep)) throw new Error("pnpm cache target " + cache + " is inside source checkout " + source);'
+    # pnpm checks the whole lockfile against the supply-chain policy even when it
+    # installs a subset. A subset always includes shared-config, because the root
+    # postinstall builds it.
     - name: Install dependencies
       shell: bash
-      run: pnpm install --frozen-lockfile --store-dir ~/pnpm-store
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        filters=()
+        for package in $PACKAGES; do
+          filters+=(--filter "${package}...")
+        done
+        if [ "${#filters[@]}" -gt 0 ]; then
+          filters+=(--filter @mento-protocol/config)
+        fi
+        pnpm install --frozen-lockfile --store-dir ~/pnpm-store "${filters[@]}"

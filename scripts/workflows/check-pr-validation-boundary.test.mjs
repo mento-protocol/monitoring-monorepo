@@ -150,8 +150,8 @@ test("structural mutations fail closed at each M2 boundary", () => {
   mutateOnce(
     root,
     ".github/actions/pnpm-install/action.yml",
-    "      run: pnpm install --frozen-lockfile --store-dir ~/pnpm-store",
-    "      run: echo skipped",
+    "        pnpm install --frozen-lockfile --store-dir ~/pnpm-store",
+    "        echo skipped",
     /exact install command/u,
   );
   mutateOnce(
@@ -200,8 +200,8 @@ test("structural mutations fail closed at each M2 boundary", () => {
   mutateOnce(
     root,
     ".github/actions/pnpm-install/action.yml",
-    "    - name: Install dependencies\n      shell: bash",
-    "    - name: Install dependencies\n      env:\n        PNPM_EXTRA: value\n      shell: bash",
+    "    - name: Install dependencies\n      shell: bash\n      env:",
+    "    - name: Install dependencies\n      shell: bash\n      env:\n        PNPM_EXTRA: value",
     /exact install command/u,
   );
   // prettier-ignore
@@ -272,7 +272,11 @@ test("structural mutations fail closed at each M2 boundary", () => {
     /approved PR authority/u,
   );
   // prettier-ignore
-  mutateOnce(root, ".github/workflows/ci.yml", "      - uses: $/.github/actions/pnpm-install\n", "      - uses: $/.github/actions/pnpm-install\n        with:\n          restore-cache: true\n", /pnpm store must not be cached/u);
+  mutateOnce(root, ".github/workflows/ci.yml", "          packages: \"@mento-protocol/config\"\n", "          packages: \"@mento-protocol/config\"\n          restore-cache: true\n", /reviewed package subset/u);
+  // prettier-ignore
+  mutateOnce(root, ".github/workflows/ci.yml", "packages: \"@mento-protocol/metrics-bridge\"", "packages: \"@mento-protocol/config\"", /reviewed package subset/u);
+  // prettier-ignore
+  mutateOnce(root, ".github/workflows/ci.yml", "      - uses: $/.github/actions/pnpm-install\n      - name: ESLint root scripts", "      - uses: $/.github/actions/pnpm-install\n        with:\n          packages: \"@mento-protocol/monitoring-monorepo\"\n      - name: ESLint root scripts", /reviewed package subset/u);
   mutateOnce(
     root,
     ".github/workflows/ci.yml",
