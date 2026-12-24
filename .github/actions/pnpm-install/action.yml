@@ -6,16 +6,6 @@ description: Setup pnpm + Node + install deps (frozen lockfile)
 # Third-party actions pinned to commit SHAs per the policy in
 # .github/workflows/claude.yml — update via Dependabot (.github/dependabot.yml).
 
-inputs:
-  restore-cache:
-    description: Restore the protected-main pnpm store before install
-    required: false
-    default: "true"
-  write-cache:
-    description: Save the pnpm store after install on a protected main push
-    required: false
-    default: "false"
-
 runs:
   using: composite
   steps:
@@ -26,29 +16,13 @@ runs:
       with:
         node-version-file: .node-version
         package-manager-cache: false
+    # The store is not cached on purpose (ADR 0115): restoring it took longer
+    # than downloading the packages again. pnpm still checks every tarball
+    # against the integrity hash in the frozen lockfile.
+    #
     # Keep the pnpm executable and dependency store in separate home-relative
-    # paths. This prevents cold-miss cleanup from removing pnpm's own files.
-    # Both paths stay outside the checkout and remain stable across Linux
-    # runner providers.
-    - name: Prepare pnpm store target
-      shell: bash
-      run: >-
-        node -e 'const { rmSync } = require("node:fs"); const { homedir } = require("node:os"); const { join } = require("node:path"); rmSync(join(homedir(), "pnpm-store"), { force: true, recursive: true });'
-    - name: Restore pnpm store
-      id: pnpm-cache
-      if: inputs.restore-cache == 'true'
-      continue-on-error: true
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ~/pnpm-store
-        key: trusted-main-v1-pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', '**/.npmrc', 'package.json', '.node-version') }}
-        restore-keys: |
-          trusted-main-v1-pnpm-store-${{ runner.os }}-${{ runner.arch }}-
-    - name: Clear incomplete pnpm store restore
-      if: inputs.restore-cache == 'true' && steps.pnpm-cache.outputs.cache-hit == ''
-      shell: bash
-      run: >-
-        node -e 'const { rmSync } = require("node:fs"); const { homedir } = require("node:os"); const { join } = require("node:path"); rmSync(join(homedir(), "pnpm-store"), { force: true, recursive: true });'
+    # paths outside the checkout. Package-local installs in ci.yml select the
+    # same store, so they reuse what this step downloaded.
     - name: Verify pnpm store target
       shell: bash
       run: >-
@@ -56,10 +30,3 @@ runs:
     - name: Install dependencies
       shell: bash
       run: pnpm install --frozen-lockfile --store-dir ~/pnpm-store
-    - name: Save pnpm store
-      if: inputs.restore-cache == 'true' && inputs.write-cache == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pnpm-cache.outputs.cache-hit != 'true'
-      continue-on-error: true
-      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ~/pnpm-store
-        key: trusted-main-v1-pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', '**/.npmrc', 'package.json', '.node-version') }}

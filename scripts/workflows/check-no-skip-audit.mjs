@@ -24,17 +24,17 @@ const TRUST_REASON = "# GitHub resolves $/ from the running commit; actionlint l
 // prettier-ignore
 const FORCE_ALL = "${{ inputs.no_skip_audit || steps.filter.outputs.controlPlane == 'true' || steps.filter.outputs.all_count != steps.filter.outputs.routed_count || steps.filter.outputs.all_count != steps.filter.outputs.ordinary_count || (github.event_name == 'pull_request' && github.event.pull_request.changed_files >= 3000) }}";
 // prettier-ignore
-const CODECOV_IF = "${{ !inputs.no_skip_audit }}", WRITE_CACHE = "${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}";
+const CODECOV_IF = "${{ !inputs.no_skip_audit }}";
 // prettier-ignore
 const READ_SCOPES = Object.freeze({ actions: "read", contents: "read", "pull-requests": "read" });
 // prettier-ignore
 const ADMISSION_STEP_HASH = "18f1c3741064363a488462c96fd34772c3b66eeee4a3f4bd2fb2a86275c3a203", CHECKOUT_STEP_HASH = "2d39e2e5293845e1c63f0f2e95ab8eb7e3d65360955c5b2c54ea1bddff57c22d", PROTECTED_DRIFT_STEP_HASH = "019ce295d3b3b50fe6684a65a93a2387a8a29d7c6c62db83cdc00bf1e8cf7a04", SUMMARY_STEP_HASH = "b6def63e8f5ccb7e13a6460f546cb391bf0e86350876470a787f038ea7cebb10";
 const CI_GRAPH_HASH =
-    "9c09bf94429872a7cd0a26e9a3988eef968377fca02fa95a8e74ae7f45ae7d4f",
+    "06f7c517b51b9247b2a0d2e76c728d4564dfda2dbe8f64081b728636097cbe5a",
   BASELINE_HASH =
     "467641beda8b2b45d49d0c62429d8e95f62b05c1db96f6665b106012a09cef12";
 // prettier-ignore
-const PNPM_HASH = "6bad699c8835ab2f16d7b463a6ccd286ee7435084a6ed42f4f9269b8d020cee6", BASELINE_ACTION_HASH = "f3adae89bc5e406a3c93cb3e6bca6bac895ca950150f2ce685041ee57449e462";
+const PNPM_HASH = "c760bfe37cd788f7fc10115330babe82c583e95ee0a834cfc884d7c8679615e1", BASELINE_ACTION_HASH = "f3adae89bc5e406a3c93cb3e6bca6bac895ca950150f2ce685041ee57449e462";
 
 // prettier-ignore
 const DISPATCH_INPUTS = {
@@ -147,7 +147,7 @@ function checkCandidateGraph(root, errors) {
   const actionlintBindings = raw.match(/# GitHub resolves \$\/ from the running commit; actionlint lacks support\.\n\s*# trunk-ignore\(actionlint\/action\)\n\s*(?:- )?uses: \$\/\.github\/actions\//gu) ?? [];
   add(errors, actionlintBindings.length === 19 && (raw.match(/trunk-ignore\(actionlint\//gu) ?? []).length === 19, "protected self actions need only line-scoped actionlint exceptions");
   const pnpm = selfActions.filter(([, step]) => step.uses === PNPM_ACTION);
-  add(errors, pnpm.length === 13 && pnpm.every(([job, step]) => stable(step.with) === stable(job === "production-infra-contract" ? { "restore-cache": CACHE_OFF, "write-cache": WRITE_CACHE } : { "restore-cache": CACHE_OFF })), "every audit pnpm install must disable persistent cache reads and writes");
+  add(errors, pnpm.length === 13 && pnpm.every(([, step]) => step.with === undefined), "every audit pnpm install must use the cache-free protected action without inputs");
 }
 
 // prettier-ignore
@@ -215,7 +215,7 @@ function checkColdAuthority(root, errors) {
   const turbo = allSteps.find(([, step]) => step.name === "Production build and bundle-size budget")?.[1];
   add(errors, stable(turbo?.env) === stable({ TURBO_CACHE_POLICY: "${{ inputs.no_skip_audit && 'local:,remote:' || 'local:rw' }}" }) && turbo?.run === 'VERCEL_DEPLOYMENT_ID=ci pnpm exec turbo run size-limit --filter=@mento-protocol/ui-dashboard --cache="$TURBO_CACHE_POLICY"', "Turbo cache reads and writes must be disabled in audit mode");
   const pnpm = yaml(root, PNPM);
-  add(errors, pnpm.inputs?.["restore-cache"]?.default === "true" && pnpm.runs?.steps?.find((step) => step.id === "pnpm-cache")?.if === "inputs.restore-cache == 'true'" && expression(pnpm.runs?.steps?.find((step) => String(step.uses ?? "").startsWith("actions/cache/save@"))?.if).startsWith("inputs.restore-cache == 'true' && inputs.write-cache == 'true'"), "protected pnpm action no longer disables both cache directions");
+  add(errors, pnpm.inputs === undefined && workflowJobSteps(pnpm.runs).every((step) => !String(step.uses ?? "").startsWith("actions/cache")), "protected pnpm action must not read or write a persistent cache");
 }
 
 export function noSkipAuditViolations(root = process.cwd()) {

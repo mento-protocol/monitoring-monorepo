@@ -150,7 +150,7 @@ routing-table and indexer route parity suites are retired in both.
 - [ ] Pass the admitted base through step `env` for shell commands. Quote the
       variable in the command. Do not interpolate a dispatch input inside `run`.
 - [ ] Disable persistent cache reads and writes in the cold audit. This includes
-      every reviewed pnpm, Playwright, Foundry, and Turbo restore, save, and post
+      every reviewed Playwright, Foundry, and Turbo restore, save, and post
       hook. GitHub exposes cache-service authority outside `permissions`; the
       trusted same-repository candidate remains inside the accepted threat model.
 - [ ] Skip Codecov, UI failure artifacts, and timeline actions in audit mode.
@@ -219,6 +219,7 @@ authority, and key inputs as separate controls.
 - [ ] Every PR-reachable `actions/setup-node` step MUST set `package-manager-cache: false`. Its implicit cache post-step can save data. Use explicit split restore and save actions instead.
 - [ ] Pull request jobs MAY restore disposable setup caches with `actions/cache/restore`. The restore must use a `trusted-main-v1-*` namespace populated by protected `main` and set `continue-on-error: true`. If `cache-hit` is empty, remove only the fixed cache target before the required setup command. This clears a miss or failed partial extraction. Keep a complete prefix-key restore, whose `cache-hit` output is `false`, and still run the command. Pull request jobs MUST NOT use `actions/cache` or `actions/cache/save`.
 - [ ] A cache save MUST use `actions/cache/save`, use the same `trusted-main-v1-*` namespace, and require both `github.event_name == 'push'` and `github.ref == 'refs/heads/main'`. Keep saves nonfatal. A caller input alone never authorizes a save.
+- [ ] Do not cache the pnpm store. Restoring it took longer than downloading the packages again, and pnpm checks every tarball against the lockfile hash either way ([ADR 0115](../adr/0115-no-pnpm-store-cache-in-ci.md)). `check-pr-validation-boundary.mjs` rejects a pnpm store restore, save, or `pnpm-install` input.
 - [ ] A cache hit MUST NOT skip install, lint, typecheck, test, build, code generation, or generated-output comparison. Caches accelerate setup only. Every required command runs on every invocation.
 - [ ] If the workflow runs codegen (e.g. `pnpm indexer:codegen`, `pnpm dashboard:codegen`), execute it on every invocation. Include every codegen input in any disposable setup-cache key. This includes scripts, config, schemas, and ABIs. If output is committed, verify it with `git status --porcelain -- <path>` so untracked generated files fail too.
 - [ ] Lockfile (`pnpm-lock.yaml`) is necessary but NOT sufficient — codegen output depends on more than dep versions
@@ -331,7 +332,7 @@ Every job runs on a free, unlimited GitHub-hosted label — `ubuntu-latest` (x64
 
 Decision framework for `runs-on`:
 
-- [ ] **Default to `ubuntu-latest`.** Use `ubuntu-24.04-arm` only for a job that writes no persistent cache and runs no pnpm install. The pnpm-store cache key embeds `runner.arch`, and the sole writer (`production-infra-contract`) is x64 — an ARM install is always a cold miss.
+- [ ] **Default to `ubuntu-latest`.** Use `ubuntu-24.04-arm` only for a job that writes no persistent cache and runs no pnpm install, so installs resolve the same native packages everywhere.
 - [ ] **Anything launching Chrome via chrome-launcher/puppeteer/lhci** → x64, hard requirement: Google publishes no Chrome for linux-arm64. (Playwright's own Chromium DOES ship arm64 — only Chrome-dependent tooling is blocked.)
 - [ ] Jobs that generate artifacts consumed by another job (`update-snapshots.yml` baselines ↔ ci.yml `ui` snapshot assertions) MUST stay on the same architecture as their consumer.
 - [ ] Every `runs-on` label must be in the frozen `ALLOWED_RUNNER_LABELS` set in `scripts/workflows/check-ci-contract.mjs`, which also asserts `.github/actionlint.yaml` and `.trunk/configs/actionlint.yaml` stay byte-identical. Binary caches get arch-keyed (see §5).
