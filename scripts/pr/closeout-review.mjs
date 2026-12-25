@@ -6,7 +6,8 @@
  *
  * It is a thin exec of the finder argv the review eval measures
  * (`docs/evals/review-skill-fixtures.json`), plus `sandbox_mode="read-only"` so
- * the reviewing model cannot write the tree it reviews.
+ * the reviewing model cannot write the tree it reviews, plus the reading-only
+ * instructions below.
  *
  * Exit codes carry the verdict, because `codex exec review` always exits 0:
  *   0  reserved for a qualified positive-completion protocol (currently unused)
@@ -56,6 +57,20 @@ import {
 const MODEL = "gpt-5.6-sol";
 const EFFORT = "high";
 const SANDBOX = "read-only";
+// The reviewer cannot write its temporary files, caches or locks under this
+// sandbox, so a test suite or build it starts fails and only costs time. The
+// text is the one the shared `review` skill passes (`references/tooling.md`,
+// "`codex exec review`"); keep the two equal. It is a configuration value
+// because codex refuses a prompt argument next to `--base`, and it replaces a
+// `developer_instructions` value of the operator's configuration.
+const DEVELOPER_INSTRUCTIONS = [
+  "Review by reading.",
+  "Do not start a test suite, a single test file, a build, a type-check, a repository-wide lint or a benchmark, and do not look for another way to run one: the sandbox is read-only and the calling agent runs these checks.",
+  "Searching, reading files, git, and a one-off command that ends within seconds are fine.",
+  "Read the tests as closely as the code.",
+  "Report a defect that you could not confirm without such a check, and mark it unconfirmed.",
+  "For each check that the calling agent should run, give the exact command and the result that would prove or refute the defect: in the finding it belongs to, or in the overall explanation when it belongs to none.",
+].join(" ");
 // `codex exec review` heads its findings with either spelling, and every
 // finding is a `- [P<n>] <title> — <path>:<start>-<end>` bullet. Match both, so
 // a single-finding report retains its findings verdict. The six frozen reports
@@ -125,6 +140,9 @@ function runCodex(repoRoot, codexBin, base, reportPath, timeoutSeconds) {
     `model_reasoning_effort="${EFFORT}"`,
     "-c",
     `sandbox_mode="${SANDBOX}"`,
+    "-c",
+    // A JSON string is also a valid TOML basic string for this plain text.
+    `developer_instructions=${JSON.stringify(DEVELOPER_INSTRUCTIONS)}`,
   ];
   // Both files hold unscanned model output that can quote the diff, so keep
   // them owner-only. The mode argument applies to a file this call creates;

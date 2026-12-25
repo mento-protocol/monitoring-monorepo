@@ -326,7 +326,9 @@ test("codex receives the pinned argv and an allowlisted environment", (t) => {
   const run = runScript(repo, ["--base", "base", "--no-fetch"]);
   assert.equal(run.status, 1);
 
-  assert.deepEqual(fs.readFileSync(argvDump, "utf8").trim().split("\n"), [
+  const argv = fs.readFileSync(argvDump, "utf8").trim().split("\n");
+  const instructions = argv.pop();
+  assert.deepEqual(argv, [
     "exec",
     "review",
     "--base",
@@ -337,7 +339,16 @@ test("codex receives the pinned argv and an allowlisted environment", (t) => {
     'model_reasoning_effort="high"',
     "-c",
     'sandbox_mode="read-only"',
+    "-c",
   ]);
+  // One TOML string on one line: no quote or backslash inside it, so codex
+  // cannot fall back to reading the value as a raw literal.
+  assert.match(
+    instructions,
+    /^developer_instructions="Review by reading\. Do not start a test suite, [^"\\]*"$/,
+  );
+  assert.match(instructions, /the calling agent runs these checks/);
+  assert.match(instructions, /give the exact command and the result/);
 
   const env = new Map(
     fs

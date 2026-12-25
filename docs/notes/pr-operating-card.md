@@ -299,7 +299,11 @@ If root `package.json` changed, first run
    ([`../evals/review-skill.md`](../evals/review-skill.md): 44-48% recall
    against 32% for the solo reviewer) inlines the report text into the
    reviewer's prompt. Handing over a file path instead is an unmeasured
-   deviation, which is why the read-the-whole-file instruction is explicit. The closeout is **source review only**: it runs no tests and
+   deviation, which is why the read-the-whole-file instruction is explicit. The
+   script's instruction to review by reading is another one. The reviewer names
+   the checks it wants run: read each command, run those that bear on a finding
+   or on the changed behavior, and record the others as `not run`.
+   The closeout is **source review only**: it runs no tests and
    proves no behavior, so the direct author checks, browser,
    generated-artifact, and
    runtime checks still apply.
