@@ -92,7 +92,7 @@ test("Code Quality reports lint and all audits without bypassing prerequisites",
   }
 });
 
-test("a HOME override cannot put the pnpm cache inside the checkout", () => {
+test("a HOME override cannot put the pnpm store inside the checkout", () => {
   const root = structuralFixture();
   const action = load(
     readFileSync(join(root, ".github/actions/pnpm-install/action.yml"), "utf8"),
@@ -135,17 +135,18 @@ test("structural mutations fail closed at each M2 boundary", () => {
   );
   mutateOnce(
     root,
-    ".github/actions/pnpm-install/action.yml",
+    ".github/workflows/trunk.yml",
     "actions/cache/restore@",
     "actions/cache@",
     /monolithic actions\/cache/u,
   );
   // prettier-ignore
-  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "      continue-on-error: true\n      uses: actions/cache/restore@", "      continue-on-error: false\n      uses: actions/cache/restore@", /cache restore must be nonfatal/u);
   // prettier-ignore
-  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "      continue-on-error: true\n      uses: actions/cache/save@", "      continue-on-error: false\n      uses: actions/cache/save@", /cache save must be nonfatal/u);
+  mutateOnce(root, ".github/workflows/trunk.yml", "        continue-on-error: true\n        uses: actions/cache/restore@", "        continue-on-error: false\n        uses: actions/cache/restore@", /cache restore must be nonfatal/u);
   // prettier-ignore
-  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "    - name: Clear incomplete pnpm store restore\n      if: inputs.restore-cache == 'true' && steps.pnpm-cache.outputs.cache-hit == ''", "    - name: Clear incomplete pnpm store restore\n      if: 'false'", /clear an incomplete extraction|exact protected controls/u);
+  // prettier-ignore
+  mutateOnce(root, ".github/workflows/trunk.yml", "        continue-on-error: true\n        uses: actions/cache/save@", "        continue-on-error: false\n        uses: actions/cache/save@", /cache save must be nonfatal/u);
+  // prettier-ignore
   mutateOnce(
     root,
     ".github/actions/pnpm-install/action.yml",
@@ -176,78 +177,37 @@ test("structural mutations fail closed at each M2 boundary", () => {
   mutateOnce(root, ".github/workflows/ci.yml", "        run: pnpm tf:test", "        run: pnpm config set store_dir /tmp/other\n          pnpm tf:test", /store override is forbidden/u);
   // prettier-ignore
   mutateOnce(root, ".github/workflows/ci.yml", "        run: pnpm tf:test", "        env:\n          PNPM_HOME: /tmp/other\n        run: pnpm tf:test", /store override is forbidden/u);
+  // prettier-ignore
+  // prettier-ignore
+  // prettier-ignore
+  // prettier-ignore
   mutateOnce(
     root,
     ".github/actions/pnpm-install/action.yml",
-    "        path: ~/pnpm-store",
-    "        path: ~/.local/share/pnpm/store",
-    /pinned home-relative store/u,
-  );
-  // prettier-ignore
-  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0", "      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0", /one restore and one protected-main save/u);
-  // prettier-ignore
-  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "    - name: Clear incomplete pnpm store restore", "    - name: Duplicate pnpm restore\n      continue-on-error: true\n      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n      with:\n        path: ~/pnpm-store\n        key: trusted-main-v1-pnpm-store-duplicate\n    - name: Clear incomplete pnpm store restore", /one restore and one protected-main save/u);
-  // prettier-ignore
-  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "    - name: Save pnpm store", "    - name: Duplicate pnpm save\n      if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n      continue-on-error: true\n      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n      with:\n        path: ~/pnpm-store\n        key: trusted-main-v1-pnpm-store-duplicate\n    - name: Save pnpm store", /one restore and one protected-main save/u);
-  // prettier-ignore
-  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "    - name: Install dependencies", "    - name: Clear incomplete pnpm store restore\n      if: steps.pnpm-cache.outputs.cache-hit == ''\n      shell: bash\n      run: echo duplicate\n    - name: Install dependencies", /one cleanup/u);
-  mutateOnce(
-    root,
-    ".github/actions/pnpm-install/action.yml",
-    "    - name: Prepare pnpm store target",
-    "    - name: Skip pnpm store preparation",
-    /cleared exactly once/u,
-  );
-  mutateOnce(
-    root,
-    ".github/actions/pnpm-install/action.yml",
-    "    - name: Clear incomplete pnpm store restore",
-    '    - name: Mutate later steps\n      shell: bash\n      run: echo "NODE_OPTIONS=--import=./evil.mjs" >> "$GITHUB_ENV"\n    - name: Clear incomplete pnpm store restore',
+    "    - name: Verify pnpm store target",
+    '    - name: Mutate later steps\n      shell: bash\n      run: echo "NODE_OPTIONS=--import=./evil.mjs" >> "$GITHUB_ENV"\n    - name: Verify pnpm store target',
     /without mutating the later-step environment/u,
   );
   // prettier-ignore
   mutateOnce(root, ".github/actions/pnpm-install/action.yml", 'const target = join(realpathSync(homedir()), "pnpm-store")', 'const target = join(realpathSync(homedir()), "other")', /pin one home-relative PNPM_HOME/u);
   // prettier-ignore
-  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "    - name: Prepare pnpm store target", "    - name: Verify pnpm store target\n      shell: bash\n      run: echo duplicate\n    - name: Prepare pnpm store target", /pin one home-relative PNPM_HOME/u);
-  mutateOnce(
-    root,
-    ".github/actions/pnpm-install/action.yml",
-    "    - name: Save pnpm store",
-    "    - name: Install dependencies\n      shell: bash\n      run: pnpm install --frozen-lockfile --store-dir ~/pnpm-store\n    - name: Save pnpm store",
-    /pin one home-relative PNPM_HOME/u,
-  );
+  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "    - name: Install dependencies", "    - name: Verify pnpm store target\n      shell: bash\n      run: echo duplicate\n    - name: Install dependencies", /pin one home-relative PNPM_HOME/u);
   // prettier-ignore
-  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "'pnpm-lock.yaml', 'pnpm-workspace.yaml'", "'pnpm-lock.yaml'", /matching toolchain-bound key/u);
+  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "    - name: Verify pnpm store target", "    - name: Install dependencies\n      shell: bash\n      run: pnpm install --frozen-lockfile --store-dir ~/pnpm-store\n    - name: Verify pnpm store target", /pin one home-relative PNPM_HOME/u);
+  // prettier-ignore
   // prettier-ignore
   mutateOnce(root, ".github/actions/pnpm-install/action.yml", "    - name: Install dependencies\n      shell: bash", "    - name: Install dependencies\n      continue-on-error: true\n      shell: bash", /required steps unconditional and fatal/u);
   mutateOnce(
     root,
     ".github/actions/pnpm-install/action.yml",
     "    - name: Install dependencies\n      shell: bash",
-    "    - name: Install dependencies\n      env:\n        CACHE_HIT: ${{ steps.pnpm-cache.outputs.cache-hit }}\n      shell: bash",
+    "    - name: Install dependencies\n      env:\n        PNPM_EXTRA: value\n      shell: bash",
     /exact install command/u,
   );
-  mutateOnce(
-    root,
-    ".github/actions/pnpm-install/action.yml",
-    "trusted-main-v1-pnpm-store-",
-    "candidate-pnpm-store-",
-    /trusted-main-v1 namespace/u,
-  );
-  mutateOnce(
-    root,
-    ".github/actions/pnpm-install/action.yml",
-    "          trusted-main-v1-pnpm-store-${{ runner.os }}-${{ runner.arch }}-",
-    "          trusted-main-v1-pnpm-store-${{ runner.os }}-",
-    /matching toolchain-bound key/u,
-  );
-  mutateOnce(
-    root,
-    ".github/actions/pnpm-install/action.yml",
-    "github.event_name == 'push' && ",
-    "",
-    /exact protected-main push/u,
-  );
+  // prettier-ignore
+  mutateOnce(root, ".github/workflows/trunk.yml", "key: trusted-main-v1-trunk-", "key: candidate-trunk-", /trusted-main-v1 namespace/u);
+  // prettier-ignore
+  mutateOnce(root, ".github/workflows/trunk.yml", "if: github.event_name == 'push' && github.ref", "if: github.ref", /exact protected-main push/u);
   mutateOnce(
     root,
     ".github/workflows/ci.yml",
@@ -311,13 +271,8 @@ test("structural mutations fail closed at each M2 boundary", () => {
     "  shared:\n    name: Quality Checks (shared-config)\n    needs: changes\n    if: needs.changes.outputs.forceAll == 'true' || needs.changes.outputs.shared == 'true'\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    permissions:\n      issues: write\n      contents: read",
     /approved PR authority/u,
   );
-  mutateOnce(
-    root,
-    ".github/workflows/ci.yml",
-    "          write-cache: ${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
-    "          write-cache: true",
-    /dependency-free x64 pnpm cache writer/u,
-  );
+  // prettier-ignore
+  mutateOnce(root, ".github/workflows/ci.yml", "      - uses: $/.github/actions/pnpm-install\n", "      - uses: $/.github/actions/pnpm-install\n        with:\n          restore-cache: true\n", /pnpm store must not be cached/u);
   mutateOnce(
     root,
     ".github/workflows/ci.yml",
@@ -335,13 +290,16 @@ test("structural mutations fail closed at each M2 boundary", () => {
   // prettier-ignore
   mutateOnce(root, ".github/workflows/ci.yml", "        # before this required job trusts them.\n        run: node scripts/check-agent-quality-gate-package-scripts.mjs", "        # before this required job trusts them.\n        run: node scripts/check-agent-quality-gate-package-scripts.mjs --skip", /trusted package-script pin check/u);
   // prettier-ignore
-  mutateOnce(root, ".github/workflows/ci.yml", "  production-infra-contract:\n    name: Production infrastructure contract", "  production-infra-contract:\n    name: Production infrastructure contract\n    needs: changes", /direct dependency-free x64 pnpm cache writer/u);
+  mutateOnce(root, ".github/workflows/ci.yml", "  production-infra-contract:\n    name: Production infrastructure contract", "  production-infra-contract:\n    name: Production infrastructure contract\n    needs: changes", /unconditional x64 dependency install/u);
   // prettier-ignore
-  mutateOnce(root, ".github/workflows/ci.yml", "      - uses: $/.github/actions/pnpm-install\n        with:\n          restore-cache: ${{ !inputs.no_skip_audit }}\n          write-cache: ${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}", "      - uses: $/.github/actions/pnpm-install\n        if: 'false'\n        with:\n          restore-cache: ${{ !inputs.no_skip_audit }}\n          write-cache: ${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}", /dependency-free x64 pnpm cache writer/u);
   // prettier-ignore
-  mutateOnce(root, ".github/workflows/ci.yml", "      - uses: $/.github/actions/pnpm-install\n        with:\n          restore-cache: ${{ !inputs.no_skip_audit }}\n          write-cache: ${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}", "      - uses: $/.github/actions/pnpm-install\n        env:\n          PNPM_CONFIG_STORE_DIR: /tmp/other\n        with:\n          restore-cache: ${{ !inputs.no_skip_audit }}\n          write-cache: ${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}", /store override is forbidden/u);
+  mutateOnce(root, ".github/workflows/ci.yml", "        run: node scripts/check-agent-quality-gate-package-scripts.mjs\n      # GitHub resolves $/ from the running commit; actionlint lacks support.\n      # trunk-ignore(actionlint/action)\n      - uses: $/.github/actions/pnpm-install\n      - name: Terraform production infrastructure contract", "        run: node scripts/check-agent-quality-gate-package-scripts.mjs\n      # GitHub resolves $/ from the running commit; actionlint lacks support.\n      # trunk-ignore(actionlint/action)\n      - uses: $/.github/actions/pnpm-install\n        if: 'false'\n      - name: Terraform production infrastructure contract", /unconditional x64 dependency install/u);
   // prettier-ignore
-  mutateOnce(root, ".github/workflows/ci.yml", "      - uses: $/.github/actions/pnpm-install\n        with:\n          restore-cache: ${{ !inputs.no_skip_audit }}\n          write-cache: ${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}", "      - name: Persist alternate pnpm store\n        run: echo \"PNPM_CONFIG_STORE_DIR=/tmp/other\" >> \"$GITHUB_ENV\"\n      - uses: $/.github/actions/pnpm-install\n        with:\n          restore-cache: ${{ !inputs.no_skip_audit }}\n          write-cache: ${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}", /store override is forbidden/u);
+  // prettier-ignore
+  mutateOnce(root, ".github/workflows/ci.yml", "        run: node scripts/check-agent-quality-gate-package-scripts.mjs\n      # GitHub resolves $/ from the running commit; actionlint lacks support.\n      # trunk-ignore(actionlint/action)\n      - uses: $/.github/actions/pnpm-install\n      - name: Terraform production infrastructure contract", "        run: node scripts/check-agent-quality-gate-package-scripts.mjs\n      # GitHub resolves $/ from the running commit; actionlint lacks support.\n      # trunk-ignore(actionlint/action)\n      - uses: $/.github/actions/pnpm-install\n        env:\n          PNPM_CONFIG_STORE_DIR: /tmp/other\n      - name: Terraform production infrastructure contract", /store override is forbidden/u);
+  // prettier-ignore
+  // prettier-ignore
+  mutateOnce(root, ".github/workflows/ci.yml", "        run: node scripts/check-agent-quality-gate-package-scripts.mjs\n      # GitHub resolves $/ from the running commit; actionlint lacks support.\n      # trunk-ignore(actionlint/action)\n      - uses: $/.github/actions/pnpm-install\n      - name: Terraform production infrastructure contract", "        run: node scripts/check-agent-quality-gate-package-scripts.mjs\n      # GitHub resolves $/ from the running commit; actionlint lacks support.\n      # trunk-ignore(actionlint/action)\n      - name: Persist alternate pnpm store\n        run: echo \"PNPM_CONFIG_STORE_DIR=/tmp/other\" >> \"$GITHUB_ENV\"\n      - uses: $/.github/actions/pnpm-install\n      - name: Terraform production infrastructure contract", /store override is forbidden/u);
   // prettier-ignore
   mutateOnce(root, ".github/workflows/ci.yml", "  production-infra-contract:\n    name: Production infrastructure contract", "  production-infra-contract:\n    name: Production infrastructure contract\n    container: node:24", /caller jobs must not use containers/u);
   // prettier-ignore
@@ -349,23 +307,16 @@ test("structural mutations fail closed at each M2 boundary", () => {
   mutateOnce(
     root,
     ".github/workflows/ci.yml",
-    "      - uses: $/.github/actions/pnpm-install\n        with:\n          restore-cache: ${{ !inputs.no_skip_audit }}\n      - name: Resolve validation baseline",
-    "      - uses: $/.github/actions/pnpm-install\n        with:\n          restore-cache: ${{ !inputs.no_skip_audit }}\n          write-cache: ${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}\n      - name: Resolve validation baseline",
-    /dependency-free x64 pnpm cache writer/u,
-  );
-  mutateOnce(
-    root,
-    ".github/workflows/ci.yml",
     "  production-infra-contract:\n    name: Production infrastructure contract",
     "  production-infra-contract:\n    name: Production infrastructure contract\n    if: github.event_name == 'pull_request'",
-    /dependency-free x64 pnpm cache writer/u,
+    /unconditional x64 dependency install/u,
   );
   mutateOnce(
     root,
     ".github/workflows/ci.yml",
     "proof for every candidate.\n    runs-on: ubuntu-latest\n",
     "proof for every candidate.\n    runs-on: ubuntu-24.04-arm\n",
-    /dependency-free x64 pnpm cache writer/u,
+    /unconditional x64 dependency install/u,
   );
   mutateOnce(
     root,
@@ -463,6 +414,10 @@ test("structural mutations fail closed at each M2 boundary", () => {
     checkStructuralRepository(root).join("\n"),
     /store override is forbidden/u,
   );
+  // prettier-ignore
+  mutateOnce(root, ".github/actions/pnpm-install/action.yml", "    - name: Install dependencies", "    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n      continue-on-error: true\n      with:\n        path: ~/pnpm-store\n        key: trusted-main-v1-pnpm-store\n    - name: Install dependencies", /exact four-step sequence[\s\S]*pnpm store must not be cached/u);
+  // prettier-ignore
+  mutateOnce(root, ".github/workflows/trunk.yml", "          path: ~/.cache/trunk", "          path: |\n            ~/.cache/trunk\n            ~/pnpm-store", /pnpm store must not be cached/u);
 });
 
 test("Dependabot auto-merge workflows may be absent only as one pair", () => {

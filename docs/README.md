@@ -225,6 +225,7 @@ Authority: canonical
 - [`adr/0111-openslo-definitions-without-generated-rules.md`](adr/0111-openslo-definitions-without-generated-rules.md) — SLOs are OpenSLO definitions with no generated alert rules
 - [`adr/0112-retire-review-eval-freshness-workflow.md`](adr/0112-retire-review-eval-freshness-workflow.md) — The v1 review-skill evaluation has no scheduled freshness alarm
 - [`adr/0113-peg-critical-tier-posts-without-paging.md`](adr/0113-peg-critical-tier-posts-without-paging.md) — Critical-tier peg alerts post to #alerts-peg without paging
+- [`adr/0115-no-pnpm-store-cache-in-ci.md`](adr/0115-no-pnpm-store-cache-in-ci.md) — CI does not cache the pnpm store
 
 Authority: non-canonical
 

@@ -500,8 +500,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       - name: Resolve validation baseline
         if: github.event_name == 'pull_request' || inputs.no_skip_audit
         # GitHub resolves $/ from the running commit; actionlint lacks support.
@@ -553,8 +551,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       - name: Resolve validation baseline
         if: github.event_name == 'pull_request' || inputs.no_skip_audit
         # ui-dashboard uses checkout fetch-depth=0, so origin/main is
@@ -639,8 +635,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       - name: Test with coverage
         run: pnpm --filter @mento-protocol/ui-dashboard test:coverage
       - name: Restore Playwright Chromium
@@ -735,8 +729,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       - name: Envio mainnet codegen
         # Only the mainnet config, whose output the coverage run imports. The
         # drift check that runs codegen against every config file stays in
@@ -777,8 +769,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       - name: Validate YAML address drift
         # Every hex address in config*.yaml must resolve to either
         # @mento-protocol/contracts, indexer-envio/config/nttAddresses.json,
@@ -845,8 +835,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       - name: Peg registry integrity
         env:
           PEG_POLICY_BASE_REF: ${{ inputs.no_skip_audit && inputs.audit_base_sha || format('origin/{0}', github.base_ref || 'main') }}
@@ -899,8 +887,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       - name: Resolve validation baseline
         if: github.event_name == 'pull_request' || inputs.no_skip_audit
         # GitHub resolves $/ from the running commit; actionlint lacks support.
@@ -946,8 +932,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       # Cloud Build deploys alerts/infra/onchain-event-handler/ as a standalone
       # source root. Install from the package-local pnpm-lock.yaml before the
       # handler checks so CI exercises the same dependency graph that deploys.
@@ -1041,8 +1025,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       # Cloud Build deploys governance-watchdog/ as a standalone source root.
       # Install from the package-local pnpm-lock.yaml before the checks so CI
       # exercises the same dependency graph that deploys.
@@ -1223,8 +1205,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       - name: Resolve validation baseline
         if: github.event_name == 'pull_request' || inputs.no_skip_audit
         # GitHub resolves $/ from the running commit; actionlint lacks support.
@@ -1306,8 +1286,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       - name: ESLint root scripts
         run: pnpm lint:scripts
       - name: Peg registry integrity
@@ -1555,8 +1533,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
       - name: Agent context checker
         # Discovers canonical files from the tracked tree, so an added, renamed
         # or removed document changes which files it validates.
@@ -1619,9 +1595,6 @@ jobs:
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
-        with:
-          restore-cache: ${{ !inputs.no_skip_audit }}
-          write-cache: ${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Terraform production infrastructure contract
         # Deliberately unconditional, and deliberately the first command here:
         # `tf-stacks.test.mjs` is the only proof that every registered Terraform
@@ -1644,7 +1617,7 @@ jobs:
       # cannot suppress a retained command, and only a Terraform-contract
       # failure — which reds this job anyway — defers the prose result to the
       # next run. They also run after the pnpm-install composite, which owns the
-      # sole pnpm-store cache write and the `.node-version` pin.
+      # `.node-version` pin.
       - name: Guardrail prose pins
         run: node scripts/repo-health/check-guardrail-prose.mjs
       - name: Guardrail prose pin suite

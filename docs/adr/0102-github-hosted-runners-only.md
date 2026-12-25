@@ -84,6 +84,8 @@ ADR.
 - Every job that calls the `pnpm-install` composite now runs on the cache
   writer's architecture (x64), removing the permanent ARM64 cache-miss that
   `continue-on-error: true` previously hid.
+  [ADR 0115](0115-no-pnpm-store-cache-in-ci.md) later removed that cache; the
+  x64 choice stays.
 - Lighthouse's Chrome launch needed a follow-up fix on the migrated
   `ubuntu-24.04` image: Ubuntu 23.10+ restricts unprivileged user namespaces
   under AppArmor unless the launching binary ships its own profile, which the
