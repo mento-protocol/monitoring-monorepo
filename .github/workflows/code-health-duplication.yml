@@ -60,6 +60,8 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - uses: ./.github/actions/pnpm-install
+        with:
+          packages: "@mento-protocol/monitoring-monorepo"
       - name: Run jscpd
         run: pnpm code-health:duplication
       - name: Upload jscpd report

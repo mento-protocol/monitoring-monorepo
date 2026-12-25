@@ -30,11 +30,11 @@ const READ_SCOPES = Object.freeze({ actions: "read", contents: "read", "pull-req
 // prettier-ignore
 const ADMISSION_STEP_HASH = "18f1c3741064363a488462c96fd34772c3b66eeee4a3f4bd2fb2a86275c3a203", CHECKOUT_STEP_HASH = "2d39e2e5293845e1c63f0f2e95ab8eb7e3d65360955c5b2c54ea1bddff57c22d", PROTECTED_DRIFT_STEP_HASH = "019ce295d3b3b50fe6684a65a93a2387a8a29d7c6c62db83cdc00bf1e8cf7a04", SUMMARY_STEP_HASH = "b6def63e8f5ccb7e13a6460f546cb391bf0e86350876470a787f038ea7cebb10";
 const CI_GRAPH_HASH =
-    "06f7c517b51b9247b2a0d2e76c728d4564dfda2dbe8f64081b728636097cbe5a",
+    "7aaa5eac7ff01be15c4830fcf45f6f805dd41adefc82c9fff0acef83ab7fc783",
   BASELINE_HASH =
     "467641beda8b2b45d49d0c62429d8e95f62b05c1db96f6665b106012a09cef12";
 // prettier-ignore
-const PNPM_HASH = "c760bfe37cd788f7fc10115330babe82c583e95ee0a834cfc884d7c8679615e1", BASELINE_ACTION_HASH = "f3adae89bc5e406a3c93cb3e6bca6bac895ca950150f2ce685041ee57449e462";
+const PNPM_HASH = "93269435cb706513c95a9d5e4dad57bfe234c17f68048717cfe8c0f39125acae", BASELINE_ACTION_HASH = "f3adae89bc5e406a3c93cb3e6bca6bac895ca950150f2ce685041ee57449e462";
 
 // prettier-ignore
 const DISPATCH_INPUTS = {
@@ -147,7 +147,7 @@ function checkCandidateGraph(root, errors) {
   const actionlintBindings = raw.match(/# GitHub resolves \$\/ from the running commit; actionlint lacks support\.\n\s*# trunk-ignore\(actionlint\/action\)\n\s*(?:- )?uses: \$\/\.github\/actions\//gu) ?? [];
   add(errors, actionlintBindings.length === 19 && (raw.match(/trunk-ignore\(actionlint\//gu) ?? []).length === 19, "protected self actions need only line-scoped actionlint exceptions");
   const pnpm = selfActions.filter(([, step]) => step.uses === PNPM_ACTION);
-  add(errors, pnpm.length === 13 && pnpm.every(([, step]) => step.with === undefined), "every audit pnpm install must use the cache-free protected action without inputs");
+  add(errors, pnpm.length === 13 && pnpm.every(([, step]) => step.with === undefined || stable(Object.keys(step.with)) === stable(["packages"])), "every audit pnpm install must use the cache-free protected action with no input except packages");
 }
 
 // prettier-ignore
@@ -215,7 +215,7 @@ function checkColdAuthority(root, errors) {
   const turbo = allSteps.find(([, step]) => step.name === "Production build and bundle-size budget")?.[1];
   add(errors, stable(turbo?.env) === stable({ TURBO_CACHE_POLICY: "${{ inputs.no_skip_audit && 'local:,remote:' || 'local:rw' }}" }) && turbo?.run === 'VERCEL_DEPLOYMENT_ID=ci pnpm exec turbo run size-limit --filter=@mento-protocol/ui-dashboard --cache="$TURBO_CACHE_POLICY"', "Turbo cache reads and writes must be disabled in audit mode");
   const pnpm = yaml(root, PNPM);
-  add(errors, pnpm.inputs === undefined && workflowJobSteps(pnpm.runs).every((step) => !String(step.uses ?? "").startsWith("actions/cache")), "protected pnpm action must not read or write a persistent cache");
+  add(errors, stable(Object.keys(pnpm.inputs ?? {})) === stable(["packages"]) && workflowJobSteps(pnpm.runs).every((step) => !String(step.uses ?? "").startsWith("actions/cache")), "protected pnpm action must not read or write a persistent cache");
 }
 
 export function noSkipAuditViolations(root = process.cwd()) {

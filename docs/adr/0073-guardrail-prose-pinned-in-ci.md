@@ -78,8 +78,8 @@ counts as satisfied. The first implementation put both commands in the
 path-gated `scripts` job, which may skip — so a PR editing only `AGENTS.md` and
 dropping a pinned sentence skipped the check while `ci` stayed green. The Sentry
 suites left it for the same reason. A dedicated job came next; the commands now
-run in the host above, after its pnpm-install step so a prose failure cannot
-abort the pnpm cache write. The suite pins its own wiring: the host job id, both `run:` strings, the
+run in the host above, after its pnpm-install step, which sets up the pinned
+Node version. The suite pins its own wiring: the host job id, both `run:` strings, the
 sentinel's `needs`, and the absence of an allowed-skip, each with a negative
 control that mutates the real workflow.
 
