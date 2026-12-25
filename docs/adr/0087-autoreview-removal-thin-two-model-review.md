@@ -181,7 +181,9 @@ superseded by this record.
    deliberate addition so the reviewing model cannot write the tree it reviews.
    Since 2026-12-25 `developer_instructions` deviates too: it tells the reviewer
    to read, not to start checks this sandbox stops, and to name them for the
-   calling agent. Its effect on recall is not measured.
+   calling agent. Its effect on recall is not measured. For the closeout run it
+   replaces a `developer_instructions` value of the operator's own `codex`
+   configuration; merging the two would need a TOML and profile reader here.
 9. **A name collision.** `~/.claude/bin/codex-review.sh` is a different operator
    tool with a different CLI and different exit codes. In this repo the closeout
    is `pnpm agent:closeout-review`.
