@@ -222,7 +222,11 @@ If root `package.json` changed, first run
      interrupted blocks: the tool does not record an interruption, so run it
      again.
    - You read the whole body below the header's `---` line. It is a complete
-     review of this diff, and it states no finding.
+     review of this diff, and it states no finding. A defect that it marks as
+     unconfirmed is a finding, also in the overall explanation.
+   - You ran each check the report names that bears on the changed behavior,
+     after reading its command, and it passed. One that failed or did not run
+     blocks.
 
    Then record in `## Validation` the exit code, the reason, the header's
    `model`, the `head_sha` the report covers, and that you read the report by
@@ -301,8 +305,9 @@ If root `package.json` changed, first run
    reviewer's prompt. Handing over a file path instead is an unmeasured
    deviation, which is why the read-the-whole-file instruction is explicit. The
    script's instruction to review by reading is another one. The reviewer names
-   the checks it wants run: read each command, run those that bear on a finding
-   or on the changed behavior, and record the others as `not run`.
+   the checks it wants run: read each command and run those that bear on a
+   finding or on the changed behavior. Record the others in your own words as
+   `not run: <reason>`; never paste the reviewer's command.
    The closeout is **source review only**: it runs no tests and
    proves no behavior, so the direct author checks, browser,
    generated-artifact, and

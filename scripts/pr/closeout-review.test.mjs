@@ -326,9 +326,7 @@ test("codex receives the pinned argv and an allowlisted environment", (t) => {
   const run = runScript(repo, ["--base", "base", "--no-fetch"]);
   assert.equal(run.status, 1);
 
-  const argv = fs.readFileSync(argvDump, "utf8").trim().split("\n");
-  const instructions = argv.pop();
-  assert.deepEqual(argv, [
+  assert.deepEqual(fs.readFileSync(argvDump, "utf8").trim().split("\n"), [
     "exec",
     "review",
     "--base",
@@ -340,15 +338,11 @@ test("codex receives the pinned argv and an allowlisted environment", (t) => {
     "-c",
     'sandbox_mode="read-only"',
     "-c",
+    // The whole text: each sentence keeps the reviewer from starting checks or
+    // from dropping a defect it could not confirm. It holds no quote or
+    // backslash, so it is one valid TOML string.
+    'developer_instructions="Review by reading. Do not start a test suite, a single test file, a build, a type-check, a repository-wide lint or a benchmark, and do not look for another way to run one: the sandbox is read-only and the calling agent runs these checks. Searching, reading files, git, and a one-off command that ends within seconds are fine. Read the tests as closely as the code. Report a defect that you could not confirm without such a check, and mark it unconfirmed. For each check that the calling agent should run, give the exact command and the result that would prove or refute the defect: in the finding it belongs to, or in the overall explanation when it belongs to none."',
   ]);
-  // One TOML string on one line: no quote or backslash inside it, so codex
-  // cannot fall back to reading the value as a raw literal.
-  assert.match(
-    instructions,
-    /^developer_instructions="Review by reading\. Do not start a test suite, [^"\\]*"$/,
-  );
-  assert.match(instructions, /the calling agent runs these checks/);
-  assert.match(instructions, /give the exact command and the result/);
 
   const env = new Map(
     fs
