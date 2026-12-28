@@ -41,8 +41,9 @@ resource "google_monitoring_notification_channel" "alerts_infra_slack" {
 
 # Drop-path observability for the onchain-event-handler Cloud Function. The
 # Safe event handling is at-most-once: per-event failures and budget skips log,
-# are saved for a redrive, and answer HTTP 200. Pool staging failures answer 503 for QuickNode retries;
-# a request-log 5xx signal pages even if staging never produced a GCS record.
+# are saved for a redrive, and answer HTTP 200. Pool staging failures answer 503
+# for QuickNode retries; a request-log 5xx signal pages even if staging never
+# produced a GCS record.
 
 # Counts drop-path ERROR logs and public 5xx requests from the handler and its
 # private Watched LP retry worker. The 5xx branch catches failures before a
