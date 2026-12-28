@@ -44,7 +44,7 @@ const wrappedIndexer = {
         contractRegisterLabel(config),
         args,
         handler,
-        "process",
+        "registration",
       ),
     )) as typeof envioIndexer.contractRegister,
 

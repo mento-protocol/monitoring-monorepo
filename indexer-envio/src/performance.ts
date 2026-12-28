@@ -235,19 +235,20 @@ export async function withInstrumentedHandler(
   name: string,
   args: { context?: unknown },
   handler: AnyHandler,
-  phase: "from-context" | "process" = "from-context",
+  contextKind: "handler" | "registration" = "handler",
 ): Promise<unknown> {
   if (!enabled || typeof args.context !== "object" || args.context === null) {
     return handler(args);
   }
 
   const context = args.context as AnyContext;
-  // Envio's contract registration context does not expose isPreload.
-  const isPreload = phase === "from-context" && context.isPreload === true;
-  const instrumentedArgs = {
-    ...args,
-    context: instrumentContext(context),
-  };
+  // Envio's registration context throws on every property it does not define, so
+  // never probe it. It has no preload phase, entities, or effects to count.
+  const isHandler = contextKind === "handler";
+  const isPreload = isHandler && context.isPreload === true;
+  const instrumentedArgs = isHandler
+    ? { ...args, context: instrumentContext(context) }
+    : args;
   const start = nowMs();
   try {
     return await handler(instrumentedArgs);

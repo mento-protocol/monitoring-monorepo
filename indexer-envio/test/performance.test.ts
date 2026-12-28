@@ -4,6 +4,16 @@ import { afterEach, beforeEach, describe, it, vi } from "vitest";
 const OLD_PERF = process.env.INDEXER_PERF;
 const OLD_INTERVAL = process.env.INDEXER_PERF_LOG_INTERVAL_EVENTS;
 
+// Like Envio's contractRegister context, which throws on every unknown property.
+function strictObject(known: Record<string, unknown>): object {
+  return new Proxy(known, {
+    get(target, prop) {
+      if (prop in target) return Reflect.get(target, prop);
+      throw new Error(`Invalid context access by '${String(prop)}' property`);
+    },
+  });
+}
+
 describe("withInstrumentedHandler", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -26,8 +36,7 @@ describe("withInstrumentedHandler", () => {
     }
   });
 
-  it("counts contract registrations without reading isPreload", async () => {
-    process.env.INDEXER_PERF = "1";
+  it("counts contract registrations without probing Envio's strict context", async () => {
     const register =
       vi.fn<
         (
@@ -37,28 +46,80 @@ describe("withInstrumentedHandler", () => {
       >();
     vi.doMock("envio", () => ({ indexer: { contractRegister: register } }));
     const { indexer } = await import("../src/indexer.ts");
-    const handler = vi.fn(async () => {});
+    const add = vi.fn<(address: string) => void>();
     indexer.contractRegister(
       { contract: "FPMMFactory", event: "FPMMDeployed" },
-      handler,
+      async ({ context }) => context.chain.FPMM.add("0xpool"),
     );
     const wrapped = register.mock.calls[0]?.[1];
     assert.ok(wrapped);
     const info = vi.fn<(message: string) => void>();
     await wrapped({
-      context: {
-        get isPreload(): never {
-          throw new Error("Invalid context access by 'isPreload' property");
-        },
+      context: strictObject({
+        chain: strictObject({ FPMM: { add } }),
         log: { info },
-      },
+      }),
     });
 
-    assert.equal(handler.mock.calls.length, 1);
+    assert.deepEqual(add.mock.calls, [["0xpool"]]);
     assert.equal(info.mock.calls.length, 1);
     assert.match(
       info.mock.calls[0]?.[0] ?? "",
       /contractRegister:FPMMFactory\.FPMMDeployed n=1/,
+    );
+  });
+
+  it("registers a deployed pool through Envio with the profiler on", async () => {
+    const { createTestIndexer } = await import("envio");
+    const { registerSimulateAddresses } =
+      await import("./helpers/indexerTestHarness.js");
+    const { waitForHttpTestRpc } =
+      await import("../src/rpc/http-test-mocks.js");
+    const { _setMockTokenDecimalsScaling, _setMockVpExchangeId } =
+      await import("../src/EventHandlers.ts");
+    const { VP_PROBE_RPC_ERROR } = await import("../src/rpc/biPoolManager.js");
+    const chainId = 42220;
+    const factory = "0x00000000000000000000000000000000000000cc";
+    const pool = "0x00000000000000000000000000000000000000dd";
+    _setMockTokenDecimalsScaling(chainId, pool, "decimals0", 10n ** 18n);
+    _setMockTokenDecimalsScaling(chainId, pool, "decimals1", 10n ** 18n);
+    _setMockVpExchangeId(chainId, pool, VP_PROBE_RPC_ERROR);
+    await waitForHttpTestRpc();
+    registerSimulateAddresses([
+      { chainId, contractName: "VirtualPoolFactory", srcAddress: factory },
+    ]);
+
+    const result = await createTestIndexer().process({
+      chains: {
+        [chainId]: {
+          startBlock: 1,
+          endBlock: 1,
+          simulate: [
+            {
+              contract: "VirtualPoolFactory",
+              event: "VirtualPoolDeployed",
+              srcAddress: factory,
+              logIndex: 0,
+              block: { number: 1, timestamp: 1_700_000_000 },
+              params: {
+                pool,
+                token0: "0x0000000000000000000000000000000000000011",
+                token1: "0x0000000000000000000000000000000000000022",
+              },
+            },
+          ],
+        },
+      },
+    });
+
+    const registered = result.changes.flatMap(
+      (change) => change.addresses?.sets ?? [],
+    );
+    assert.ok(
+      registered.some(
+        ({ address, contract }) =>
+          contract === "VirtualPool" && address.toLowerCase() === pool,
+      ),
     );
   });
 
