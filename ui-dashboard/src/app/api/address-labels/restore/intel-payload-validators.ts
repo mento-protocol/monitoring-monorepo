@@ -2,6 +2,36 @@ import type { SnapshotHashName } from "@/lib/address-labels/backup-format";
 import { isValidAddress } from "@/lib/format";
 import { INTEL_ENTITY_SLUG_RE } from "@/lib/intel-entities";
 
+// Counterparty blobs hold whatever chain Arkham returned. Its supported chains
+// are listed in scripts/intel-marathon/tier2-light-forensic.mjs.
+const EVM_CHAINS: ReadonlySet<string> = new Set([
+  "arbitrum_one",
+  "avalanche",
+  "base",
+  "bsc",
+  "celo",
+  "ethereum",
+  "flare",
+  "hypercore",
+  "hyperevm",
+  "optimism",
+  "polygon",
+  "robinhood",
+]);
+
+const NON_EVM_ADDRESS_RE: ReadonlyMap<string, RegExp> = new Map([
+  [
+    "bitcoin",
+    /^(?:[13][1-9A-HJ-NP-Za-km-z]{25,34}|bc1[02-9ac-hj-np-z]{11,87})$/,
+  ],
+  ["solana", /^[1-9A-HJ-NP-Za-km-z]{32,44}$/],
+  ["tron", /^T[1-9A-HJ-NP-Za-km-z]{33}$/],
+]);
+
+// For a chain without a rule above: one bad guess here would block the whole
+// restore, so check only that the value can be an address at all.
+const UNLISTED_CHAIN_ADDRESS_RE = /^[A-Za-z0-9:_-]{20,256}$/;
+
 export function validateIntelDeepRecords(
   records: Record<string, unknown>,
 ): string | null {
@@ -216,11 +246,17 @@ function isArkhamAddressInfo(value: unknown): boolean {
   return (
     isRecordMap(value) &&
     hasString(value, "address") &&
-    isValidAddress(value.address) &&
     hasString(value, "chain") &&
+    isAddressOnChain(value.address, value.chain) &&
     typeof value.isUserAddress === "boolean" &&
     typeof value.contract === "boolean"
   );
+}
+
+function isAddressOnChain(address: string, chain: string): boolean {
+  if (EVM_CHAINS.has(chain)) return isValidAddress(address);
+  const pattern = NON_EVM_ADDRESS_RE.get(chain) ?? UNLISTED_CHAIN_ADDRESS_RE;
+  return pattern.test(address);
 }
 
 function isPortfolioRecordOrNull(value: unknown): boolean {

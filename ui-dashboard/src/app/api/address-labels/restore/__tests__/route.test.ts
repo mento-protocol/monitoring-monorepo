@@ -844,6 +844,74 @@ describe("POST /api/address-labels/restore — v2 manifest", () => {
     },
   );
 
+  const counterpartyRecords = (chain: string, address: string) => ({
+    "sample-entity": {
+      slug: "sample-entity",
+      fetchedAt: "2026-05-21T03:00:00.000Z",
+      counterparties: {
+        [chain]: [
+          {
+            address: { address, chain, isUserAddress: false, contract: false },
+            usd: 1,
+            transactionCount: 1,
+            flow: "in",
+            chains: [chain],
+          },
+        ],
+      },
+    },
+  });
+
+  it.each([
+    ["ethereum", "0xcccccccccccccccccccccccccccccccccccccccc"],
+    ["hyperevm", "0xcccccccccccccccccccccccccccccccccccccccc"],
+    ["bitcoin", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"],
+    ["bitcoin", "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"],
+    ["dogecoin", "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L"],
+    ["solana", "So11111111111111111111111111111111111111112"],
+    ["a-chain-added-later", "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"],
+    ["tron", "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE"],
+    ["zcash", "t1Hsc1LR8yKnbbe3twRp88p6vFfC5t7DLbs"],
+  ])("restores a counterparty address on %s: %s", async (chain, address) => {
+    const records = counterpartyRecords(chain, address);
+    mockManifestSequenceWithHash("intelEntityCps", records);
+
+    const res = await POST(
+      req(manifestPath, { authorization: "Bearer secret" }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockHandleSnapshot.mock.calls[0]![0].intelEntityCps).toEqual(
+      records,
+    );
+  });
+
+  it.each([
+    ["ethereum", "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE"],
+    ["ethereum", "0xcccc"],
+    ["tron", "0xcccccccccccccccccccccccccccccccccccccccc"],
+    ["tron", "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLS"],
+    ["bitcoin", "bc1<script>"],
+    ["solana", "So1111111111111111111111111111111111111111O"],
+    ["a-chain-added-later", "<script>alert(1)</script>"],
+    ["a-chain-added-later", "too-short"],
+  ])(
+    "rejects a counterparty address that is not valid on %s: %s",
+    async (chain, address) => {
+      mockManifestSequenceWithHash(
+        "intelEntityCps",
+        counterpartyRecords(chain, address),
+      );
+
+      const res = await POST(
+        req(manifestPath, { authorization: "Bearer secret" }),
+      );
+
+      expect(res.status).toBe(400);
+      expect(mockHandleSnapshot).not.toHaveBeenCalled();
+    },
+  );
+
   it("rejects an oversized manifest blob", async () => {
     mockGet.mockResolvedValueOnce(
       blobResult(manifest, RESTORE_LIMIT + 1) as Awaited<
