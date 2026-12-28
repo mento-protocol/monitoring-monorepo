@@ -18,7 +18,8 @@ garden_lane: adrs-architecture
 Accepted (Dec 2026). Amends the pnpm store cache clauses of
 [ADR 0078](0078-staged-verification-redesign.md) and
 [ADR 0102](0102-github-hosted-runners-only.md). The cache trust rules for
-Playwright, Trunk, and Foundry stay in force.
+Playwright and Trunk stay in force. The Foundry rule has no subject since CI
+stopped installing Foundry (Dec 2026).
 
 ## Context
 

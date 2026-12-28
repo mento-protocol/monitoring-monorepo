@@ -363,7 +363,6 @@ module.exports = {
         "(^|/)coverage($|/)",
         "(^|/)reports($|/)",
         "(^|/)\\.claude/worktrees($|/)",
-        "^aegis/lib/",
       ],
     },
     exclude: {
@@ -377,7 +376,6 @@ module.exports = {
         "(^|/)reports($|/)",
         "(^|/)\\.claude/worktrees($|/)",
         "(^|/)\\.git($|/)",
-        "^aegis/lib/",
       ],
     },
     includeOnly: {

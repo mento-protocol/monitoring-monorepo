@@ -1207,17 +1207,12 @@ jobs:
     permissions:
       contents: read
       actions: read
-    env:
-      FOUNDRY_PROFILE: ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.no_skip_audit && inputs.audit_source_sha || github.sha }}
           fetch-depth: ${{ inputs.no_skip_audit && '0' || '1' }}
           persist-credentials: false
-          submodules: true
-      - name: Initialize forge-std test dependency
-        run: git -C aegis/lib/forge-std submodule update --init --depth=1 lib/ds-test
       # GitHub resolves $/ from the running commit; actionlint lacks support.
       # trunk-ignore(actionlint/action)
       - uses: $/.github/actions/pnpm-install
@@ -1242,14 +1237,6 @@ jobs:
         run: pnpm --filter @mento-protocol/aegis knip
       - name: Test with coverage
         run: pnpm --filter @mento-protocol/aegis test:cov
-      - name: Install Foundry
-        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
-        with:
-          version: stable
-          cache: ${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-      - name: Forge tests
-        working-directory: aegis
-        run: forge test -vvv
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         if: ${{ !inputs.no_skip_audit }}
         with:
@@ -1334,7 +1321,7 @@ jobs:
       - name: Codex Cloud setup behavior suite
         # The contract suite above is grep-based. This one runs the hosted
         # setup's own functions against mocked installers, so a regression in
-        # the Foundry installer verification, the GitHub API and write probes,
+        # the GitHub API and write probes,
         # or the gh capability upgrade fails here instead of in a cloud
         # container an agent cannot inspect.
         run: bash scripts/bootstrap/codex-cloud-setup.test.sh

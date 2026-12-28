@@ -32,7 +32,6 @@ garden_lane: agent-entry-points
   App Engine source bucket from
   [`ADR 0053`](../docs/adr/0053-explicit-deployment-source-staging.md).
 - Terraform changes under `aegis/terraform/` need plan-before-apply discipline; never apply without explicit approval.
-- Foundry helper-contract changes require `forge test`.
 
 ## Verification
 

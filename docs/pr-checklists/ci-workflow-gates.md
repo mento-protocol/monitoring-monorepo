@@ -150,7 +150,7 @@ routing-table and indexer route parity suites are retired in both.
 - [ ] Pass the admitted base through step `env` for shell commands. Quote the
       variable in the command. Do not interpolate a dispatch input inside `run`.
 - [ ] Disable persistent cache reads and writes in the cold audit. This includes
-      every reviewed Playwright, Foundry, and Turbo restore, save, and post
+      every reviewed Playwright and Turbo restore, save, and post
       hook. GitHub exposes cache-service authority outside `permissions`; the
       trusted same-repository candidate remains inside the accepted threat model.
 - [ ] Skip Codecov, UI failure artifacts, and timeline actions in audit mode.

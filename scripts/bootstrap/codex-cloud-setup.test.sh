@@ -29,9 +29,6 @@ prepare_case() {
   case_tmp="$case_dir/tmp"
   case_stdout="$case_dir/stdout"
   case_stderr="$case_dir/stderr"
-  case_curl_log="$case_dir/curl.log"
-  case_download_log="$case_dir/download.log"
-  case_exec_log="$case_dir/installer-exec.log"
   case_tool_log="$case_dir/tool.log"
   case_gh_log="$case_dir/gh.log"
   case_gh_state="$case_dir/gh-attach-state"
@@ -41,8 +38,6 @@ prepare_case() {
 }
 
 suite_dir="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-# shellcheck source=scripts/bootstrap/codex-cloud-setup-foundry.test.sh
-source "$suite_dir/codex-cloud-setup-foundry.test.sh"
 # shellcheck source=scripts/bootstrap/codex-cloud-setup-playwright.test.sh
 source "$suite_dir/codex-cloud-setup-playwright.test.sh"
 # shellcheck source=scripts/bootstrap/codex-cloud-setup-github-probes.test.sh

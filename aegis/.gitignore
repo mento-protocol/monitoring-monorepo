@@ -38,7 +38,7 @@ lerna-debug.log*
 package-lock.json
 yarn.lock
 
-# Foundry
+# Foundry (no longer used; ignores output left in older checkouts)
 out/
 cache/
 

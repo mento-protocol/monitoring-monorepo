@@ -39,18 +39,6 @@ is_disabled() {
   esac
 }
 
-persist_user_path_entry() {
-  local path_entry="$1"
-  local export_line="export PATH=\"${path_entry}:\$PATH\""
-
-  for profile in "$HOME/.bashrc" "$HOME/.profile"; do
-    touch "$profile"
-    if ! grep -Fqx "$export_line" "$profile"; then
-      printf '\n%s\n' "$export_line" >>"$profile"
-    fi
-  done
-}
-
 ensure_origin_main_ref() {
   echo "==> Refreshing origin/main for path-aware agent gates"
   if git fetch --no-tags --prune origin "+refs/heads/main:refs/remotes/origin/main"; then
@@ -202,110 +190,6 @@ MSG
   cleanup_eligible=false
 )
 
-is_valid_sha256() {
-  [[ "$1" =~ ^[0-9a-fA-F]{64}$ ]]
-}
-
-# Keep the cleanup trap local to this subshell so every return removes the file.
-run_verified_foundry_installer() (
-  local foundryup_url="$1"
-  local expected_sha256="$2"
-  local installer=""
-
-  if ! installer="$(mktemp "${TMPDIR:-/tmp}/codex-cloud-foundryup.XXXXXX")"; then
-    echo "error: could not create a temporary file for the Foundry installer." >&2
-    return 1
-  fi
-  trap 'rm -f -- "$installer"' EXIT
-
-  if ! curl -fsSL "$foundryup_url" -o "$installer"; then
-    echo "error: could not download the configured Foundry installer." >&2
-    return 1
-  fi
-  if [[ ! -f "$installer" || -L "$installer" ]]; then
-    echo "error: the downloaded Foundry installer is not a regular file." >&2
-    return 1
-  fi
-
-  echo "==> Verifying configured Foundry installer sha256"
-  if ! printf '%s  %s\n' "$expected_sha256" "$installer" | sha256sum -c -; then
-    echo "error: the configured Foundry installer sha256 does not match." >&2
-    return 1
-  fi
-  if ! bash "$installer"; then
-    echo "error: the verified Foundry installer failed." >&2
-    return 1
-  fi
-)
-
-# Resolve the Foundry installer source and refuse an unverifiable one. It
-# reads default_foundryup_url and assigns foundryup_url and
-# foundryup_sha256, all three declared local by install_foundry. The body is
-# tests and echo only, so the caller may invoke it conditionally without
-# changing where errexit applies.
-resolve_foundry_installer() {
-  foundryup_url="${CODEX_CLOUD_FOUNDRYUP_URL:-$default_foundryup_url}"
-  foundryup_sha256="${CODEX_CLOUD_FOUNDRYUP_SHA256:-}"
-
-  if [[ "$foundryup_url" != "$default_foundryup_url" && -z "$foundryup_sha256" ]]; then
-    echo "error: CODEX_CLOUD_FOUNDRYUP_SHA256 is required when CODEX_CLOUD_FOUNDRYUP_URL changes the default Foundry installer URL." >&2
-    return 1
-  fi
-  if [[ -n "$foundryup_sha256" ]] && ! is_valid_sha256 "$foundryup_sha256"; then
-    echo "error: CODEX_CLOUD_FOUNDRYUP_SHA256 must contain exactly 64 hexadecimal characters." >&2
-    return 1
-  fi
-}
-
-install_foundry() {
-  if is_disabled "${CODEX_CLOUD_INSTALL_FOUNDRY:-true}"; then
-    echo "==> Skipping Foundry install because CODEX_CLOUD_INSTALL_FOUNDRY=${CODEX_CLOUD_INSTALL_FOUNDRY}"
-    return 0
-  fi
-
-  export PATH="${HOME}/.foundry/bin:${PATH}"
-  persist_user_path_entry "$HOME/.foundry/bin"
-  if command -v forge >/dev/null 2>&1; then
-    echo "==> Foundry already available"
-    forge --version
-    return 0
-  fi
-
-  echo "==> Installing Foundry for Aegis forge tests"
-  local default_foundryup_url="https://foundry.paradigm.xyz"
-  local foundryup_url
-  local foundryup_sha256
-  resolve_foundry_installer || return 1
-
-  if [[ -n "$foundryup_sha256" ]]; then
-    if ! run_verified_foundry_installer "$foundryup_url" "$foundryup_sha256"; then
-      return 1
-    fi
-  else
-    # Preserve Foundry's documented public bootstrap path only for the exact
-    # default URL. Every custom URL must use the verified-file path above.
-    if ! curl -fsSL "$default_foundryup_url" | bash; then
-      echo "error: the default Foundry installer failed." >&2
-      return 1
-    fi
-  fi
-  if ! command -v foundryup >/dev/null 2>&1; then
-    cat >&2 <<'MSG'
-error: foundryup was not installed on PATH after running the Foundry installer.
-Codex Cloud must allow HTTPS egress to foundry.paradigm.xyz and GitHub release
-hosts, or the base image must preinstall Foundry. Aegis Foundry checks require
-`forge` on PATH.
-MSG
-    return 1
-  fi
-
-  if ! foundryup; then
-    echo "error: foundryup failed after the Foundry installer completed." >&2
-    return 1
-  fi
-  forge --version
-}
-
 check_osv_api_egress() {
   if is_disabled "${CODEX_CLOUD_CHECK_OSV_EGRESS:-true}"; then
     echo "==> Skipping OSV API egress check because CODEX_CLOUD_CHECK_OSV_EGRESS=${CODEX_CLOUD_CHECK_OSV_EGRESS}"
@@ -373,7 +257,6 @@ pnpm --version
 
 prewarm_trunk
 install_trunk_tools
-install_foundry
 check_osv_api_egress
 
 echo "==> Installing workspace dependencies"
