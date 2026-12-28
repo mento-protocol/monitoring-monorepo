@@ -1,5 +1,6 @@
 import type { EventContext } from "./build-event-context";
 import config from "./config";
+import { KNOWN_CHAINS } from "./constants";
 import { writeDeadLetter } from "./dead-letter";
 import { logger } from "./logger";
 import { formatSlackMessage, sendToSlack } from "./slack";
@@ -25,6 +26,7 @@ const FALLBACK_HEADROOM_MS = 10_000;
 // duplicate already-delivered alerts). Small and fixed rather than "whatever
 // budget remains" — the write should either complete quickly or fail fast.
 const DEAD_LETTER_WRITE_TIMEOUT_MS = 5_000;
+const DEAD_LETTER_WRITE_CONCURRENCY = 10;
 
 interface ProcessEventsOptions {
   /**
@@ -59,6 +61,17 @@ class ChainDetectionError extends Error {
   }
 }
 
+type LogEntry = QuickNodeWebhookPayload["result"][0];
+
+/** A Slack message that is ready to send, plus the routing it was built for. */
+interface RenderedAlert {
+  logEntry: QuickNodeDecodedLog;
+  slackMessage: SlackMessage;
+  multisigKey: string;
+  channelId: string;
+  chain: string;
+}
+
 /**
  * Error thrown when sendToSlack exhausts retries (or is aborted) after the
  * Slack message has already been rendered. Carries the rendered payload so
@@ -67,11 +80,7 @@ class ChainDetectionError extends Error {
 class SlackDeliveryFailedError extends Error {
   constructor(
     message: string,
-    public readonly logEntry: QuickNodeDecodedLog,
-    public readonly slackMessage: SlackMessage,
-    public readonly multisigKey: string,
-    public readonly channelId: string,
-    public readonly chain: string,
+    public readonly alert: RenderedAlert,
   ) {
     super(message);
     this.name = "SlackDeliveryFailedError";
@@ -80,7 +89,9 @@ class SlackDeliveryFailedError extends Error {
 
 /**
  * Process all events from webhook payload
- * Skips ExecutionSuccess notifications if there's a SafeMultiSigTransaction for the same tx
+ * Skips ExecutionSuccess notifications if there's a SafeMultiSigTransaction for the same tx.
+ * Logs the processing budget leaves no time for are dead-lettered, not dropped:
+ * QuickNode does not send this batch again.
  *
  * @param logs - Array of decoded log entries from QuickNode webhook
  * @param context - Event context built from first pass
@@ -126,19 +137,18 @@ export async function processEvents(
 
   const processedEvents: ProcessedEvent[] = [];
   const processedSafeMultiSigTxs = new Set<string>();
+  const isAlreadyNotified = (logEntry: LogEntry): boolean =>
+    logEntry.name === "ExecutionSuccess" &&
+    typeof logEntry.transactionHash === "string" &&
+    processedSafeMultiSigTxs.has(logEntry.transactionHash.toLowerCase());
+  // Logs the budget cut off before a Slack message existed for them.
+  const unsentLogs: LogEntry[] = [];
   let skipped = 0;
+  let fallbackLog: LogEntry | undefined;
 
   try {
     for (const [index, logEntry] of logsToProcess.entries()) {
-      const txHashLower =
-        typeof logEntry.transactionHash === "string"
-          ? logEntry.transactionHash.toLowerCase()
-          : null;
-      if (
-        logEntry.name === "ExecutionSuccess" &&
-        txHashLower &&
-        processedSafeMultiSigTxs.has(txHashLower)
-      ) {
+      if (isAlreadyNotified(logEntry)) {
         logger.info("Skipping ExecutionSuccess notification", {
           reason: "SafeMultiSigTransaction already sent",
           transactionHash: logEntry.transactionHash,
@@ -146,8 +156,10 @@ export async function processEvents(
         continue;
       }
 
-      const elapsedMs = now() - startedAt;
-      if (abortController.signal.aborted || elapsedMs >= budgetMs) {
+      if (abortController.signal.aborted || now() - startedAt >= budgetMs) {
+        const remainingLogs = logsToProcess
+          .slice(index)
+          .filter((remaining) => !isAlreadyNotified(remaining));
         if (
           isPendingExecutionFallback(
             logEntry,
@@ -155,52 +167,10 @@ export async function processEvents(
             processedSafeMultiSigTxs,
           )
         ) {
-          logger.warn("Processing ExecutionSuccess fallback in headroom", {
-            reason: "fallback_after_safe_timeout",
-            transactionHash: logEntry.transactionHash,
-            elapsedMs,
-            budgetMs,
-            headroomMs: FALLBACK_HEADROOM_MS,
-          });
-          const fallbackAbortController = new AbortController();
-          const fallbackAbortTimer = setTimeout(
-            () => fallbackAbortController.abort(),
-            FALLBACK_HEADROOM_MS,
-          );
-          try {
-            const result = await processEvent(
-              logEntry,
-              txHashMap,
-              fallbackAbortController.signal,
-            );
-            if (result) {
-              processedEvents.push(result);
-            }
-          } catch (error) {
-            logProcessingError(
-              error,
-              logEntry,
-              fallbackAbortController.signal.aborted,
-            );
-            await deadLetterIfSlackDeliveryFailed(error);
-            skipped += 1;
-          } finally {
-            clearTimeout(fallbackAbortTimer);
-          }
-          skipped += logsToProcess.length - index - 1;
-          if (skipped > 0) {
-            logger.warn("Skipping remaining logs due to processing budget", {
-              reason: "skipped_due_to_timeout",
-              skipped,
-              processed: processedEvents.length,
-              elapsedMs: now() - startedAt,
-              budgetMs,
-            });
-          }
-          break;
+          fallbackLog = remainingLogs.shift();
         }
-        skipped += logsToProcess.length - index;
-        logBudgetSkip(skipped, processedEvents.length, elapsedMs, budgetMs);
+        unsentLogs.push(...remainingLogs);
+        skipped += remainingLogs.length;
         break;
       }
 
@@ -212,8 +182,10 @@ export async function processEvents(
         );
         if (result) {
           processedEvents.push(result);
-          if (result.eventName === "SafeMultiSigTransaction" && txHashLower) {
-            processedSafeMultiSigTxs.add(txHashLower);
+          if (result.eventName === "SafeMultiSigTransaction") {
+            processedSafeMultiSigTxs.add(
+              logEntry.transactionHash.toLowerCase(),
+            );
           }
         }
       } catch (error) {
@@ -221,25 +193,9 @@ export async function processEvents(
         await deadLetterIfSlackDeliveryFailed(error);
         if (abortController.signal.aborted) {
           skipped += 1;
-          const nextLog = logsToProcess[index + 1];
-          if (
-            nextLog &&
-            isPendingExecutionFallback(
-              nextLog,
-              hasSafeMultiSigTx,
-              processedSafeMultiSigTxs,
-            )
-          ) {
-            continue;
+          if (!(error instanceof SlackDeliveryFailedError)) {
+            unsentLogs.push(logEntry);
           }
-          skipped += logsToProcess.length - index - 1;
-          logBudgetSkip(
-            skipped,
-            processedEvents.length,
-            now() - startedAt,
-            budgetMs,
-          );
-          break;
         }
       }
     }
@@ -247,22 +203,69 @@ export async function processEvents(
     clearTimeout(abortTimer);
   }
 
+  if (skipped > 0) {
+    // Logged before the writes below, so the skip still alerts if they stall.
+    logger.warn("Skipping remaining logs due to processing budget", {
+      reason: "skipped_due_to_timeout",
+      skipped,
+      processed: processedEvents.length,
+      elapsedMs: now() - startedAt,
+      budgetMs,
+    });
+  }
+
+  // Side by side, so that saving many logs does not add to the time the
+  // fallback already takes out of the response headroom.
+  const [fallback] = await Promise.all([
+    fallbackLog ? sendFallbackInHeadroom(fallbackLog, txHashMap) : null,
+    deadLetterUnsentLogs(unsentLogs, txHashMap),
+  ]);
+  if (fallback?.result) {
+    processedEvents.push(fallback.result);
+  }
+  if (fallback?.failed) {
+    skipped += 1;
+  }
+
   return { processedEvents, skipped };
 }
 
-function logBudgetSkip(
-  skipped: number,
-  processed: number,
-  elapsedMs: number,
-  budgetMs: number,
-): void {
-  logger.warn("Skipping remaining logs due to processing budget", {
-    reason: "skipped_due_to_timeout",
-    skipped,
-    processed,
-    elapsedMs,
-    budgetMs,
+/**
+ * The Safe transaction alert did not go out within the budget, so try its
+ * ExecutionSuccess fallback once in the response headroom.
+ */
+async function sendFallbackInHeadroom(
+  logEntry: LogEntry,
+  txHashMap: Map<string, string>,
+): Promise<{ result: ProcessedEvent | null; failed: boolean }> {
+  logger.warn("Processing ExecutionSuccess fallback in headroom", {
+    reason: "fallback_after_safe_timeout",
+    transactionHash: logEntry.transactionHash,
+    headroomMs: FALLBACK_HEADROOM_MS,
   });
+  const abortController = new AbortController();
+  const abortTimer = setTimeout(
+    () => abortController.abort(),
+    FALLBACK_HEADROOM_MS,
+  );
+  try {
+    const result = await processEvent(
+      logEntry,
+      txHashMap,
+      abortController.signal,
+    );
+    return { result, failed: false };
+  } catch (error) {
+    logProcessingError(error, logEntry, abortController.signal.aborted);
+    if (error instanceof SlackDeliveryFailedError) {
+      await deadLetterIfSlackDeliveryFailed(error);
+    } else {
+      await deadLetterUnsentLogs([logEntry], txHashMap);
+    }
+    return { result: null, failed: true };
+  } finally {
+    clearTimeout(abortTimer);
+  }
 }
 
 function logProcessingError(
@@ -309,26 +312,119 @@ async function deadLetterIfSlackDeliveryFailed(error: unknown): Promise<void> {
   if (!(error instanceof SlackDeliveryFailedError)) {
     return;
   }
-  const writeAbortController = new AbortController();
-  const writeAbortTimer = setTimeout(
-    () => writeAbortController.abort(),
+  await withDeadLetterTimeout((signal) =>
+    writeDeadLetter(
+      { ...error.alert, failureReason: error.message },
+      { signal },
+    ),
+  );
+}
+
+/**
+ * Dead-letters logs the budget cut off before their Slack message was built.
+ * All writes share one timeout; writeDeadLetter logs each one that misses it.
+ */
+async function deadLetterUnsentLogs(
+  logs: LogEntry[],
+  txHashMap: Map<string, string>,
+): Promise<void> {
+  if (logs.length === 0) {
+    return;
+  }
+  const queue = logs.values();
+  await withDeadLetterTimeout(async (signal) => {
+    const writeNext = async (): Promise<void> => {
+      for (const logEntry of queue) {
+        const alert = await renderWithoutNetwork(logEntry, txHashMap);
+        if (alert) {
+          await writeDeadLetter(
+            {
+              ...alert,
+              failureReason: "Processing budget exhausted before delivery",
+            },
+            { signal },
+          );
+        }
+      }
+    };
+    await Promise.all(
+      Array.from({ length: DEAD_LETTER_WRITE_CONCURRENCY }, writeNext),
+    );
+  });
+}
+
+async function withDeadLetterTimeout(
+  write: (signal: AbortSignal) => Promise<void>,
+): Promise<void> {
+  const abortController = new AbortController();
+  const abortTimer = setTimeout(
+    () => abortController.abort(),
     DEAD_LETTER_WRITE_TIMEOUT_MS,
   );
   try {
-    await writeDeadLetter(
-      {
-        logEntry: error.logEntry,
-        slackMessage: error.slackMessage,
-        multisigKey: error.multisigKey,
-        channelId: error.channelId,
-        chain: error.chain,
-        failureReason: error.message,
-      },
-      { signal: writeAbortController.signal },
-    );
+    await write(abortController.signal);
   } finally {
-    clearTimeout(writeAbortTimer);
+    clearTimeout(abortTimer);
   }
+}
+
+/**
+ * Renders an alert without RPC calls: the already-aborted signal makes every
+ * lookup return at once. If the message cannot be built that way, for example
+ * because one Safe address exists on several chains, falls back to a message
+ * with the raw facts, so the event still reaches the channel on redrive.
+ */
+async function renderWithoutNetwork(
+  logEntry: LogEntry,
+  txHashMap: Map<string, string>,
+): Promise<RenderedAlert | null> {
+  try {
+    return await renderAlert(logEntry, txHashMap, AbortSignal.abort());
+  } catch (error) {
+    logger.warn("Dead-lettering Safe event without full details", {
+      error: error instanceof Error ? error.message : String(error),
+      transactionHash: logEntry.transactionHash,
+      eventName: logEntry.name,
+    });
+    return renderRawFacts(logEntry);
+  }
+}
+
+function renderRawFacts(logEntry: LogEntry): RenderedAlert | null {
+  const address = logEntry.address.toLowerCase();
+  const chains = KNOWN_CHAINS.filter((chain) => getMultisigKey(address, chain));
+  if (chains.length === 0) {
+    // Not one of our Safes; renderAlert already logged the ERROR.
+    return null;
+  }
+  const chain = chains.join(" or ");
+  const multisigKey = chains
+    .map((candidate) => getMultisigKey(address, candidate))
+    .join(" or ");
+  const channelId = getNotificationChannelId(
+    multisigKey,
+    isSecurityEvent(logEntry.name) ? "alerts" : "events",
+  );
+  if (!channelId) {
+    logger.error("No notification channel found", { multisigKey });
+    return null;
+  }
+  const text = [
+    `Safe event ${logEntry.name}: details could not be loaded in time, check it by hand`,
+    `Safe: ${address} (${multisigKey})`,
+    `Chain: ${chain}`,
+    `Transaction: ${logEntry.transactionHash}`,
+  ].join("\n");
+  return {
+    logEntry,
+    slackMessage: {
+      text,
+      blocks: [{ type: "section", text: { type: "mrkdwn", text } }],
+    },
+    multisigKey,
+    channelId,
+    chain,
+  };
 }
 
 function isPendingExecutionFallback(
@@ -397,10 +493,52 @@ function validateLog(log: QuickNodeWebhookPayload["result"][0]): {
  * @returns ProcessedEvent if successful, null if event should be skipped
  */
 async function processEvent(
-  logEntry: QuickNodeWebhookPayload["result"][0],
+  logEntry: LogEntry,
   txHashMap: Map<string, string>,
   signal: AbortSignal,
 ): Promise<ProcessedEvent | null> {
+  const alert = await renderAlert(logEntry, txHashMap, signal);
+  if (!alert) {
+    return null;
+  }
+
+  try {
+    await sendToSlack(
+      config.SLACK_BOT_TOKEN,
+      alert.channelId,
+      alert.slackMessage,
+      signal,
+    );
+  } catch (error) {
+    throw new SlackDeliveryFailedError(
+      error instanceof Error ? error.message : String(error),
+      alert,
+    );
+  }
+
+  const { multisigKey } = alert;
+  const eventName = logEntry.name;
+  const channelType = isSecurityEvent(eventName) ? "alerts" : "events";
+  logger.info("Event processed successfully", {
+    multisigKey,
+    eventName,
+    channelType,
+    transactionHash: logEntry.transactionHash,
+  });
+
+  return { multisigKey, eventName, channelType };
+}
+
+/**
+ * Validate a log, find its chain and channel, and build its Slack message
+ *
+ * @returns The alert, or null if the event should be skipped
+ */
+async function renderAlert(
+  logEntry: LogEntry,
+  txHashMap: Map<string, string>,
+  signal: AbortSignal,
+): Promise<RenderedAlert | null> {
   // 1. Validate required fields
   const validation = validateLog(logEntry);
   if (!validation.valid) {
@@ -487,26 +625,5 @@ async function processEvent(
     signal,
   );
 
-  // 7. Send to Slack
-  try {
-    await sendToSlack(config.SLACK_BOT_TOKEN, channelId, slackMessage, signal);
-  } catch (error) {
-    throw new SlackDeliveryFailedError(
-      error instanceof Error ? error.message : String(error),
-      logEntry,
-      slackMessage,
-      multisigKey,
-      channelId,
-      chain,
-    );
-  }
-
-  logger.info("Event processed successfully", {
-    multisigKey,
-    eventName,
-    channelType,
-    transactionHash: logEntry.transactionHash,
-  });
-
-  return { multisigKey, eventName, channelType };
+  return { logEntry, slackMessage, multisigKey, channelId, chain };
 }

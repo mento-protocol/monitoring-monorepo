@@ -229,9 +229,11 @@ resource "google_monitoring_alert_policy" "onchain_handler_budget_skips_policy" 
     content   = <<-EOT
       ## Processing-budget skip in onchain-event-handler
 
-      The onchain-event-handler ran out of processing budget and skipped Safe
-      events without alerting on them. QuickNode will not redeliver — re-verify
-      recent Safe multisig activity manually.
+      The onchain-event-handler ran out of processing budget before it alerted
+      on every Safe event in a batch. QuickNode will not redeliver. The handler
+      saves the missed events under `dead-letter/`: redrive them as described in
+      alerts/infra/onchain-event-handler/README.md. If the same request also
+      logged "Dead-letter write failed", re-verify those transactions manually.
 
       **View recent budget-skip logs:**
       https://console.cloud.google.com/logs/query;query=(jsonPayload.message.reason%3D%22skipped_due_to_timeout%22%20OR%20jsonPayload.reason%3D%22skipped_due_to_timeout%22)%20AND%20resource.labels.service_name%3D%22${module.onchain_event_handler.function_name}%22;duration=PT24H

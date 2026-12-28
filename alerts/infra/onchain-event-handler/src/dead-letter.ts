@@ -1,8 +1,9 @@
 /**
  * Dead-letter persistence for Safe/multisig alerts that exhaust Slack
- * delivery retries. Reuses the same GCS bucket + metadata-server auth as
- * QuickNode nonce replay protection (quicknode-replay-protection.ts), under
- * a distinct "dead-letter/" prefix, instead of provisioning new infra.
+ * delivery retries or that the processing budget leaves no time for. Reuses
+ * the same GCS bucket + metadata-server auth as QuickNode nonce replay
+ * protection (quicknode-replay-protection.ts), under a distinct "dead-letter/"
+ * prefix, instead of provisioning new infra.
  *
  * Redrive path: scripts/redrive-onchain-deadletter.mjs lists objects under
  * this prefix, reposts them to Slack, then archives them under
@@ -107,7 +108,7 @@ export async function writeDeadLetter(
     // Distinct, grep-able marker for operators: this ERROR means a Safe
     // alert could not be delivered to Slack but IS safely persisted and
     // redrivable — see scripts/redrive-onchain-deadletter.mjs.
-    logger.error("Dead-lettered Safe alert after Slack delivery failure", {
+    logger.error("Dead-lettered undelivered Safe alert", {
       reason: "dead_lettered",
       objectName,
       transactionHash,

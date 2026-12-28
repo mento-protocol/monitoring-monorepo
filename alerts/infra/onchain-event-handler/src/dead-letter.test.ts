@@ -138,7 +138,7 @@ describe("writeDeadLetter", () => {
     expect(JSON.stringify(body)).not.toMatch(/xoxb/);
 
     expect(loggerMocks.error).toHaveBeenCalledWith(
-      "Dead-lettered Safe alert after Slack delivery failure",
+      "Dead-lettered undelivered Safe alert",
       expect.objectContaining({
         reason: "dead_lettered",
         transactionHash: "0xtx1",

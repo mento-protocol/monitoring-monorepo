@@ -149,9 +149,16 @@ to use another port.
 ## Dead-lettering and redrive
 
 An event is written under the bucket's `dead-letter/` prefix when Slack retries
-are exhausted or the processing budget expires before delivery completes. The
-corresponding ERROR logs are covered by the on-chain handler monitoring
-policies in [`../monitoring.tf`](../monitoring.tf).
+are exhausted or the processing budget expires before delivery completes. That
+includes the events of the same batch the handler had not started yet. If the
+handler could not tell which chain an event came from in time, the saved message
+names the possible chains instead of the full details. The writes for unstarted
+events share a 5-second limit; a write that misses it logs `Dead-letter write
+failed` with the transaction hash. Both cases are covered by the on-chain
+handler monitoring policies in [`../monitoring.tf`](../monitoring.tf).
+
+A redrive can repeat an alert, because a Safe transaction and its
+`ExecutionSuccess` event are saved separately when neither was delivered.
 
 With explicit approval, run `pnpm deadletter:redrive` from the repository root.
 It requires `QUICKNODE_REPLAY_BUCKET`, `SLACK_BOT_TOKEN`, and an authenticated

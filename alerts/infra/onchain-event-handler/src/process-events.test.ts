@@ -14,7 +14,7 @@
  * gets a red test.
  */
 
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./config", () => ({
   default: {
@@ -721,6 +721,210 @@ describe("processEvents - ChainDetectionError handling", () => {
       );
     } finally {
       vi.useRealTimers();
+    }
+  });
+});
+
+describe("processEvents - events the budget leaves no time for", () => {
+  const safeTx = (transactionHash: string, logIndex: string) => ({
+    address: SOLO_CELO_ADDR,
+    name: "SafeMultiSigTransaction",
+    transactionHash,
+    blockHash: "0xblockGood",
+    blockNumber: "101",
+    logIndex,
+  });
+  const executionSuccess = (transactionHash: string, logIndex: string) => ({
+    ...safeTx(transactionHash, logIndex),
+    name: "ExecutionSuccess",
+    txHash: "0xsafeTx",
+  });
+  const addedOwner = (transactionHash: string, address = SOLO_CELO_ADDR) => ({
+    ...safeTx(transactionHash, "9"),
+    address,
+    name: "AddedOwner",
+    owner: "0xowner",
+  });
+  const untilAborted = (signal?: AbortSignal) =>
+    new Promise<never>((_, reject) => {
+      const onAbort = () => reject(new Error("aborted"));
+      if (signal?.aborted) onAbort();
+      signal?.addEventListener("abort", onAbort);
+    });
+  const deadLetters = () =>
+    (
+      writeDeadLetterMock.mock.calls as unknown as Array<
+        [
+          {
+            logEntry: { name: string; transactionHash: string };
+            slackMessage: { text: string };
+            chain: string;
+            channelId: string;
+          },
+        ]
+      >
+    ).map(([input]) => input);
+  const deadLetteredEvents = () =>
+    deadLetters()
+      .map(({ logEntry }) => `${logEntry.name} ${logEntry.transactionHash}`)
+      .sort();
+
+  async function runWithBudget(
+    logs: ReturnType<typeof safeTx>[],
+    sendToSlackImpl: (signal?: AbortSignal) => Promise<void>,
+  ) {
+    const { processEvents } = await import("./process-events");
+    const { buildEventContext } = await import("./build-event-context");
+    const { sendToSlack } = await import("./slack");
+    const sendMock = vi.mocked(sendToSlack);
+    sendMock.mockReset();
+    sendMock.mockImplementation((_token, _channel, _message, signal) =>
+      sendToSlackImpl(signal),
+    );
+    const resultPromise = processEvents(logs, buildEventContext(logs), {
+      budgetMs: 10,
+      now: () => 0,
+    });
+    await vi.advanceTimersByTimeAsync(10);
+    return { result: await resultPromise, sendMock };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    getBlockMock.mockReset();
+    loggerErrorMock.mockClear();
+    loggerWarnMock.mockClear();
+    writeDeadLetterMock.mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("dead-letters every remaining event when one Slack send uses up the budget", async () => {
+    const logs = [
+      safeTx("0xtx1", "1"),
+      safeTx("0xtx2", "2"),
+      executionSuccess("0xtx1", "3"),
+      executionSuccess("0xtx2", "4"),
+      addedOwner("0xtx3"),
+    ];
+
+    const { result } = await runWithBudget(logs, untilAborted);
+
+    expect(result).toEqual({ processedEvents: [], skipped: 5 });
+    expect(deadLetteredEvents()).toEqual([
+      "AddedOwner 0xtx3",
+      "ExecutionSuccess 0xtx1",
+      "ExecutionSuccess 0xtx2",
+      "SafeMultiSigTransaction 0xtx1",
+      "SafeMultiSigTransaction 0xtx2",
+    ]);
+    expect(
+      deadLetters().find(({ logEntry }) => logEntry.name === "AddedOwner"),
+    ).toMatchObject({
+      channelId: "Calerts",
+      chain: "celo",
+      slackMessage: { text: "test", blocks: [] },
+    });
+  });
+
+  it("dead-letters the events left over after the headroom fallback was sent", async () => {
+    let sends = 0;
+    const { result, sendMock } = await runWithBudget(
+      [
+        safeTx("0xtx1", "1"),
+        executionSuccess("0xtx1", "2"),
+        addedOwner("0xtx2"),
+      ],
+      async (signal) => {
+        sends += 1;
+        if (sends === 1) await untilAborted(signal);
+      },
+    );
+
+    expect(sendMock).toHaveBeenCalledTimes(2);
+    expect(result.skipped).toBe(2);
+    expect(deadLetteredEvents()).toEqual([
+      "AddedOwner 0xtx2",
+      "SafeMultiSigTransaction 0xtx1",
+    ]);
+  });
+
+  it("does not dead-letter an ExecutionSuccess whose Safe transaction alert was sent", async () => {
+    let sends = 0;
+    const { result } = await runWithBudget(
+      [
+        safeTx("0xtx1", "1"),
+        safeTx("0xtx2", "2"),
+        executionSuccess("0xtx1", "3"),
+        addedOwner("0xtx3"),
+      ],
+      async (signal) => {
+        sends += 1;
+        if (sends === 2) await untilAborted(signal);
+      },
+    );
+
+    expect(result.skipped).toBe(2);
+    expect(deadLetteredEvents()).toEqual([
+      "AddedOwner 0xtx3",
+      "SafeMultiSigTransaction 0xtx2",
+    ]);
+  });
+
+  it("dead-letters the raw facts when a chain lookup uses up the budget", async () => {
+    getBlockMock.mockImplementation(() => new Promise(() => {}));
+
+    const { result, sendMock } = await runWithBudget(
+      [addedOwner("0xtx1", AMBIGUOUS_ADDR), addedOwner("0xtx2")],
+      async () => undefined,
+    );
+
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(result).toEqual({ processedEvents: [], skipped: 2 });
+    expect(deadLetteredEvents()).toEqual([
+      "AddedOwner 0xtx1",
+      "AddedOwner 0xtx2",
+    ]);
+    const ambiguous = deadLetters().find(
+      ({ logEntry }) => logEntry.transactionHash === "0xtx1",
+    );
+    expect(ambiguous).toMatchObject({
+      channelId: "Calerts",
+      chain: "celo or ethereum",
+    });
+    expect(ambiguous?.slackMessage.text).toContain("AddedOwner");
+    expect(ambiguous?.slackMessage.text).toContain(AMBIGUOUS_ADDR);
+    expect(ambiguous?.slackMessage.text).toContain("0xtx1");
+  });
+
+  it("gives all leftover dead-letter writes one shared time limit", async () => {
+    const signals: AbortSignal[] = [];
+    writeDeadLetterMock.mockImplementation((async (
+      _input: unknown,
+      options: { signal: AbortSignal },
+    ) => {
+      signals.push(options.signal);
+      await untilAborted(options.signal).catch(() => undefined);
+    }) as never);
+    try {
+      const pending = runWithBudget(
+        [
+          safeTx("0xtx1", "1"),
+          ...Array.from({ length: 25 }, (_, i) => addedOwner(`0xother${i}`)),
+        ],
+        untilAborted,
+      );
+      // 10 ms budget, 5 s for the send that was cut off, 5 s for the rest.
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      await expect(pending).resolves.toMatchObject({
+        result: { skipped: 26 },
+      });
+      expect(new Set(signals).size).toBe(2);
+    } finally {
+      writeDeadLetterMock.mockImplementation(async () => undefined);
     }
   });
 });
