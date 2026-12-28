@@ -104,9 +104,8 @@ export async function generateMetadata({
   };
 }
 
-// Re-export public symbols — `__tests__/exports.test.ts` pins this list,
-// and several test files (ols, page, reward-outliers, use-gql-shape) import
-// these directly from "../page". Keep stable.
+// Re-exported for the test files (ols, page, reward-outliers) that import
+// these directly from "../page".
 export {
   decodePoolId,
   getDebtTokenSideLabel,

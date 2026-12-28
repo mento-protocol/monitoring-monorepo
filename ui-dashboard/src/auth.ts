@@ -336,7 +336,7 @@ export const getAuthSession = cache(async function getAuthSession() {
     : null;
 });
 
-// Module augmentation is co-located here (rather than in auth.d.ts) so it
+// Module augmentation is co-located here so it
 // reliably merges with next-auth's types: a sibling `auth.d.ts` is treated as
 // the declaration file *for the @/auth module*, and `declare module` blocks
 // inside it don't dependably augment `next-auth` / `next-auth/jwt`.

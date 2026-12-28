@@ -105,10 +105,10 @@ async function fetchDirectoryFields(
 }
 
 /**
- * Slug validation regex shared by the entity + entity-cps API routes.
+ * Slug validation regex for entity and entity counterparty records.
  * Arkham slugs can contain dots (e.g. `crypto.com`) — extraction stores
- * whatever Arkham returns, so the regex has to accept them or the API
- * route 400s a record that exists in Redis.
+ * whatever Arkham returns, so the regex has to accept them or a backup
+ * restore rejects a record that exists in Redis.
  */
 export const INTEL_ENTITY_SLUG_RE = /^[a-z0-9_.-]{1,128}$/;
 

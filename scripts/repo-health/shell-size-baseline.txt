@@ -22,6 +22,5 @@ scripts/review/build-fixture.sh verify_fixture 58
 scripts/review/run-eval-lifecycle.sh acquire_one_lock 102
 scripts/review/run-eval-matrix.sh run_matrix 70
 scripts/review/run-eval-source-snapshot.sh run_eval_source_snapshot_restart 57
-ui-dashboard/scripts/intel-marathon/upload-drafts.sh upload_one 84
 ui-dashboard/scripts/vercel-ignore-build.sh github_changed_files 121
 ui-dashboard/scripts/vercel-ignore-build.test.sh start_mock_github_api 128
