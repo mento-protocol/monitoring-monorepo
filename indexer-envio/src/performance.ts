@@ -210,13 +210,15 @@ function wrapEntityOperations(
 
 function instrumentContext<T extends AnyContext>(context: T): T {
   const entityProxyCache = new WeakMap<object, object>();
-  return new Proxy(context, {
-    get(target, prop, receiver) {
-      const value = Reflect.get(target, prop, receiver);
+  // Envio defines `effect` as non-configurable, and a proxy must return such a
+  // property unchanged. An empty target that inherits from the context lifts that.
+  return new Proxy(Object.create(context) as T, {
+    get(_target, prop) {
+      const value: unknown = Reflect.get(context, prop);
       if (prop === "effect" && typeof value === "function") {
         return (effect: unknown, input: unknown) => {
           getEffectStats(effectName(effect)).requests += 1;
-          return value.call(target, effect, input);
+          return value.call(context, effect, input);
         };
       }
       if (isEntityOperations(value)) {
@@ -235,17 +237,20 @@ export async function withInstrumentedHandler(
   name: string,
   args: { context?: unknown },
   handler: AnyHandler,
+  contextKind: "handler" | "registration" = "handler",
 ): Promise<unknown> {
   if (!enabled || typeof args.context !== "object" || args.context === null) {
     return handler(args);
   }
 
   const context = args.context as AnyContext;
-  const isPreload = context.isPreload === true;
-  const instrumentedArgs = {
-    ...args,
-    context: instrumentContext(context),
-  };
+  // Envio's registration context throws on every property it does not define, so
+  // never probe it. It has no preload phase, entities, or effects to count.
+  const isHandler = contextKind === "handler";
+  const isPreload = isHandler && context.isPreload === true;
+  const instrumentedArgs = isHandler
+    ? { ...args, context: instrumentContext(context) }
+    : args;
   const start = nowMs();
   try {
     return await handler(instrumentedArgs);

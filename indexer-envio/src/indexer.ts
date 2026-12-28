@@ -40,7 +40,12 @@ const wrappedIndexer = {
 
   contractRegister: ((config: unknown, handler: AnyHandler) =>
     contractRegister(config, (args) =>
-      withInstrumentedHandler(contractRegisterLabel(config), args, handler),
+      withInstrumentedHandler(
+        contractRegisterLabel(config),
+        args,
+        handler,
+        "registration",
+      ),
     )) as typeof envioIndexer.contractRegister,
 
   onBlock: ((config: unknown, handler: AnyHandler) =>
