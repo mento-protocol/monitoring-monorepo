@@ -10,9 +10,8 @@ const EXECUTION_BLOCK_SHAPE_SPECIFICATIONS = [
 ];
 
 const EXECUTION_FILE_SHAPE_SPECIFICATIONS = [
-  "alerts/infra/scripts/common.sh|935c7d27e22ce8a4ada56a12dc2cacdda87b2c22e609faf9050f795393b4877c",
+  "alerts/infra/scripts/common.sh|ab94fdb5f64b71c1152f8e28aa57c23d75385918ba5fbf3e8db9a1e54fcadec7",
   "alerts/infra/scripts/manage-quicknode-webhook.sh|0f0b6e0f50f66885e0d371e5ab576ea7e259e4e2f809e0dfc9ed2f7d1e547379",
-  "alerts/infra/scripts/spinner.sh|de08da94de5983d9e9d09962761e9f1707d9d79ac49cc91a8241196ecbf422a7",
 ];
 
 const EXECUTION_FILES_BY_BLOCK = new Map([
@@ -21,7 +20,6 @@ const EXECUTION_FILES_BY_BLOCK = new Map([
     [
       "alerts/infra/scripts/common.sh",
       "alerts/infra/scripts/manage-quicknode-webhook.sh",
-      "alerts/infra/scripts/spinner.sh",
     ],
   ],
   [

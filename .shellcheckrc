@@ -8,6 +8,6 @@
 # alerts/infra/onchain-event-handler/scripts/{deploy,get-logs,
 # get-project-vars,tail-logs,test-healthcheck,test-local}.sh,
 # alerts/infra/scripts/{check-gcloud-login,common,fix-webhook-state,
-# get-webhook-filter-function,set-up-terraform}.sh,
-# governance-watchdog/bin/{deploy-via-gcloud,get-logs,set-up-terraform,
+# set-up-terraform}.sh,
+# governance-watchdog/bin/{deploy-via-gcloud,get-logs,
 # test-deployed-function}.sh.

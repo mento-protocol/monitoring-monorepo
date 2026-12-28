@@ -141,7 +141,6 @@ const MUTATIONS = [
   ["ADR admitted baseline", CI, "          AGENT_QUALITY_BASE: ${{ inputs.no_skip_audit && inputs.audit_base_sha || 'origin/main' }}", "          AGENT_QUALITY_BASE: origin/main", /ADR reminder/u],
   ["Playwright cache restore", CI, "      - name: Restore Playwright Chromium\n        id: playwright-cache\n        if: ${{ !inputs.no_skip_audit }}", "      - name: Restore Playwright Chromium\n        id: playwright-cache", /Playwright cache/u],
   ["Playwright cache save", CI, "if: ${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache", "if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache", /Playwright cache/u],
-  ["Foundry cache", CI, "          cache: ${{ !inputs.no_skip_audit && github.event_name", "          cache: ${{ github.event_name", /Foundry cache/u],
   ["Turbo cold policy", CI, "TURBO_CACHE_POLICY: ${{ inputs.no_skip_audit && 'local:,remote:' || 'local:rw' }}", "TURBO_CACHE_POLICY: local:rw", /Turbo cache/u],
   ["Codecov audit skip", CI, "codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1\n        if: ${{ !inputs.no_skip_audit }}", "codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1\n        if: ${{ always() }}", /Codecov/u],
   ["UI artifact audit skip", CI, "        if: failure() && !inputs.no_skip_audit", "        if: failure()", /UI failure artifacts/u],

@@ -125,7 +125,7 @@ configure setup and optional maintenance as:
 ./scripts/bootstrap/codex-cloud-maintenance.sh
 ```
 
-GitHub CLI bootstrap, Git/credential setup, Trunk and Foundry installation,
+GitHub CLI bootstrap, Git/credential setup, Trunk installation,
 dependency/codegen checks, and maintenance behavior live in
 [`codex-cloud-setup.md`](codex-cloud-setup.md).
 

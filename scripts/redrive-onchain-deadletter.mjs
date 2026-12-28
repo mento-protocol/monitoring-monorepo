@@ -5,7 +5,8 @@
  * The Cloud Function (alerts/infra/onchain-event-handler) writes a dead-letter
  * object to GCS (under the "dead-letter/" prefix of the same bucket used for
  * QuickNode nonce replay protection) whenever it exhausts Slack delivery
- * retries for a Safe/multisig alert. This script:
+ * retries for a Safe/multisig alert, or runs out of time to send it. This
+ * script:
  *
  *   1. Lists undone dead-letter objects (excludes "dead-letter/done/").
  *   2. Reposts each one's rendered Slack payload to its original channel,

@@ -30,7 +30,7 @@ Setup prepares a fresh container. It:
   request API reads, and proves branch write access with a temporary branch;
 - refreshes `origin/main` and enables `.trunk/hooks`;
 - activates the `packageManager` version from `package.json` through Corepack;
-- prewarms Trunk, installs Foundry, and checks OSV API egress;
+- prewarms Trunk and checks OSV API egress;
 - installs the frozen workspace dependencies and Playwright Chromium with its
   Linux host libraries; and
 - regenerates and verifies Envio types, then runs `pnpm agent:context-check`.
@@ -76,7 +76,6 @@ tool is not already present in the image or cache:
   capability upgrade above;
 - `registry.npmjs.org` for workspace and tool packages;
 - `trunk.io` plus GitHub release hosts for Trunk and its managed tools;
-- `foundry.paradigm.xyz` plus GitHub release hosts for Foundry;
 - `api.osv.dev` for the supply-chain egress probe; and
 - Playwright's download hosts, including `cdn.playwright.dev`, for Chromium;
   plus the Debian/Ubuntu package sources or approved package proxy configured
@@ -93,17 +92,6 @@ set both `CODEX_CLOUD_TRUNK_TARBALL_URL` and
 `CODEX_CLOUD_TRUNK_TARBALL_SHA256` to a reachable verified mirror. Keep
 `CODEX_CLOUD_TRUNK_INSTALL_TOOLS=true` unless the image already has a prewarmed
 Trunk cache.
-
-Foundry installs by default so Aegis `forge test` checks can run. Set
-`CODEX_CLOUD_INSTALL_FOUNDRY=false` only when the image already supplies it. A
-custom `CODEX_CLOUD_FOUNDRYUP_URL` executes installer code, so pair it with a
-`CODEX_CLOUD_FOUNDRYUP_SHA256` value that contains exactly 64 hexadecimal
-characters. Setup rejects a missing or malformed custom checksum before it
-downloads the installer. It downloads a custom installer to a temporary regular
-file, verifies the checksum, runs it only after verification, and removes the
-file after success or failure. The exact default URL,
-`https://foundry.paradigm.xyz`, keeps Foundry's documented public installer
-pipeline without a checksum.
 
 Setup POSTs to `https://api.osv.dev/v1/querybatch` to prove osv-scanner egress.
 Set `CODEX_CLOUD_CHECK_OSV_EGRESS=false` only when that check is intentionally

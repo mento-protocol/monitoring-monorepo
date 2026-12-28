@@ -40,9 +40,10 @@ resource "google_monitoring_notification_channel" "alerts_infra_slack" {
 }
 
 # Drop-path observability for the onchain-event-handler Cloud Function. The
-# Safe event handling is at-most-once: per-event failures and budget skips log
-# and answer HTTP 200. Pool staging failures answer 503 for QuickNode retries;
-# a request-log 5xx signal pages even if staging never produced a GCS record.
+# Safe event handling is at-most-once: per-event failures and budget skips log,
+# are saved for a redrive, and answer HTTP 200. Pool staging failures answer 503
+# for QuickNode retries; a request-log 5xx signal pages even if staging never
+# produced a GCS record.
 
 # Counts drop-path ERROR logs and public 5xx requests from the handler and its
 # private Watched LP retry worker. The 5xx branch catches failures before a
@@ -119,7 +120,10 @@ resource "google_monitoring_alert_policy" "onchain_handler_errors_policy" {
       ## On-chain alert delivery error
 
       Safe per-event failures log ERROR but answer HTTP 200, so QuickNode will
-      not redeliver. Check the logs and re-verify affected Safe transactions.
+      not redeliver. Undelivered Safe events are saved under `dead-letter/`:
+      redrive them as described in
+      alerts/infra/onchain-event-handler/README.md. Re-verify transactions that
+      also logged "Dead-letter write failed" or that name no known Safe.
 
       Pool staging failures answer HTTP 503 and require operator backfill if
       QuickNode's signed retries expire. Check the public function's 5xx request
@@ -229,9 +233,11 @@ resource "google_monitoring_alert_policy" "onchain_handler_budget_skips_policy" 
     content   = <<-EOT
       ## Processing-budget skip in onchain-event-handler
 
-      The onchain-event-handler ran out of processing budget and skipped Safe
-      events without alerting on them. QuickNode will not redeliver — re-verify
-      recent Safe multisig activity manually.
+      The onchain-event-handler ran out of processing budget before it alerted
+      on every Safe event in a batch. QuickNode will not redeliver. The handler
+      saves the missed events under `dead-letter/`: redrive them as described in
+      alerts/infra/onchain-event-handler/README.md. If the same request also
+      logged "Dead-letter write failed", re-verify those transactions manually.
 
       **View recent budget-skip logs:**
       https://console.cloud.google.com/logs/query;query=(jsonPayload.message.reason%3D%22skipped_due_to_timeout%22%20OR%20jsonPayload.reason%3D%22skipped_due_to_timeout%22)%20AND%20resource.labels.service_name%3D%22${module.onchain_event_handler.function_name}%22;duration=PT24H

@@ -282,7 +282,6 @@ export const INDEXER_HANDLER_INVARIANT_FAMILIES = [
     exact: [
       "indexer-envio/test/fixtures/nativeHandlerRegistration.probe.mjs",
       "indexer-envio/test/helpers/eventFixtures.ts",
-      "indexer-envio/test/helpers/httpRpc.ts",
       "indexer-envio/test/helpers/indexerTestHarness.ts",
       "indexer-envio/test/helpers/makePool.ts",
       "indexer-envio/test/hermeticGuard.test.ts",

@@ -164,9 +164,9 @@ function RewardCell({
   rewardUsd: string | null | undefined;
   thresholds: RewardThresholds | null;
 }) {
-  // `renderRewardCell` stays exported for `__tests__/exports.test.ts`'s
-  // pinned contract; this wrapper is the named-component form the rule
-  // wants for proper reconciliation.
+  // `renderRewardCell` stays exported for `__tests__/reward-outliers.test.tsx`;
+  // this wrapper is the named-component form the rule wants for proper
+  // reconciliation.
   // react-doctor-disable-next-line react-doctor/no-render-in-render
   return renderRewardCell(rewardUsd, thresholds);
 }

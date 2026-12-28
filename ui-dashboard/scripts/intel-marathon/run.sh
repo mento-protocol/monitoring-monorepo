@@ -24,12 +24,11 @@
 #   bash ui-dashboard/scripts/intel-marathon/run.sh tier1-bulk-enrich
 #   bash ui-dashboard/scripts/intel-marathon/run.sh tier2-light-forensic --limit 150
 #   bash ui-dashboard/scripts/intel-marathon/run.sh verify
-#   bash ui-dashboard/scripts/intel-marathon/run.sh upload-drafts
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
   echo "Usage: $0 <stage> [args...]" >&2
-  echo "Stages: baseline-snapshot, tier1-bulk-enrich, tier2-light-forensic, verify, upload-drafts, mirror-to-blob, migrate-rename" >&2
+  echo "Stages: baseline-snapshot, tier1-bulk-enrich, tier2-light-forensic, verify, mirror-to-blob, migrate-rename" >&2
   exit 1
 fi
 
@@ -51,7 +50,7 @@ done
 # Stages that never call Arkham (Upstash/Blob only) — the Arkham key is
 # resolved best-effort for them so a worktree without it can still run them.
 case "$STAGE" in
-  verify | verify-libs | inspect | measure | mirror-to-blob | mirror | migrate-rename | rename | upload-drafts | tier0)
+  verify | verify-libs | inspect | measure | mirror-to-blob | mirror | migrate-rename | rename)
     NEEDS_ARKHAM=0
     ;;
   *)
@@ -170,9 +169,6 @@ case "$STAGE" in
   extract-deep-transfers|deep-transfers)
     cd "$REPO_ROOT"
     node "$SCRIPT_DIR/extract-deep-transfers.mjs" "$@"
-    ;;
-  upload-drafts|tier0)
-    bash "$SCRIPT_DIR/upload-drafts.sh"
     ;;
   mirror-to-blob|mirror)
     # Requires an explicit private-store token. The dashboard's production

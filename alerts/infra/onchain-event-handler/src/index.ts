@@ -189,7 +189,7 @@ export const processQuicknodeWebhook = async (
       total: webhookData.length,
     });
   } catch (error) {
-    // ChainDetectionError is handled (logged + dropped) inside processEvents'
+    // ChainDetectionError is handled (logged + dead-lettered) inside processEvents'
     // per-event catch — see the design note there. Only unexpected outer
     // failures (payload parsing exceptions, etc.) reach this branch.
     logger.error("Webhook processing error", {
