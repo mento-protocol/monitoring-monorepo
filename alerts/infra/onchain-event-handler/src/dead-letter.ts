@@ -10,6 +10,7 @@
  * "dead-letter/done/".
  */
 
+import { randomUUID } from "node:crypto";
 import { logger } from "./logger";
 import {
   getMetadataAccessToken,
@@ -64,7 +65,9 @@ export async function writeDeadLetter(
     return;
   }
 
-  const objectName = `${DEAD_LETTER_PREFIX}${transactionHash}-${input.logEntry.logIndex}-${Date.now()}.json`;
+  // The random part keeps parallel writes apart: this runtime may create
+  // objects but not overwrite them.
+  const objectName = `${DEAD_LETTER_PREFIX}${transactionHash}-${input.logEntry.logIndex}-${Date.now()}-${randomUUID()}.json`;
   const fetchImpl = options.fetchImpl ?? fetch;
 
   try {

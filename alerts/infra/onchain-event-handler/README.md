@@ -149,11 +149,11 @@ to use another port.
 ## Dead-lettering and redrive
 
 An event is written under the bucket's `dead-letter/` prefix when Slack retries
-are exhausted or the processing budget expires before delivery completes. That
-includes the events of the same batch the handler had not started yet. If the
-handler could not tell which chain an event came from in time, the saved message
-names the possible chains instead of the full details. The writes for unstarted
-events share a 5-second limit; a write that misses it logs `Dead-letter write
+are exhausted, its chain lookup fails, or the processing budget expires before
+delivery completes. That includes the events of the same batch the handler had
+not started yet. If the handler could not tell which chain an event came from,
+the saved message names the possible chains instead of the full details. The
+writes for events without a finished message share a 5-second limit; a write that misses it logs `Dead-letter write
 failed` with the transaction hash. Both cases are covered by the on-chain
 handler monitoring policies in [`../monitoring.tf`](../monitoring.tf).
 

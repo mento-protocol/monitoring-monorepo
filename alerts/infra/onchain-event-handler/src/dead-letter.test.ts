@@ -111,7 +111,7 @@ describe("writeDeadLetter", () => {
 
     const [uploadUrl, uploadInit] = fetchMock.mock.calls[1];
     expect(String(uploadUrl)).toMatch(
-      /^https:\/\/storage\.googleapis\.com\/upload\/storage\/v1\/b\/replay-bucket\/o\?uploadType=media&name=dead-letter%2F0xtx1-0-\d+\.json$/,
+      /^https:\/\/storage\.googleapis\.com\/upload\/storage\/v1\/b\/replay-bucket\/o\?uploadType=media&name=dead-letter%2F0xtx1-0-\d+-[0-9a-f-]{36}\.json$/,
     );
     expect(uploadInit).toMatchObject({
       method: "POST",

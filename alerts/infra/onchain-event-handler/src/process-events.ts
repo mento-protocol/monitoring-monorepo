@@ -111,7 +111,7 @@ export async function processEvents(
     logEntry.name === "ExecutionSuccess" &&
     typeof logEntry.transactionHash === "string" &&
     processedSafeMultiSigTxs.has(logEntry.transactionHash.toLowerCase());
-  // Logs the budget cut off before a Slack message existed for them.
+  // Logs that never got as far as a Slack message.
   const unsentLogs: LogEntry[] = [];
   let skipped = 0;
   let fallbackLog: LogEntry | undefined;
@@ -161,11 +161,11 @@ export async function processEvents(
       } catch (error) {
         logProcessingError(error, logEntry, abortController.signal.aborted);
         await deadLetterIfSlackDeliveryFailed(error);
+        if (!(error instanceof SlackDeliveryFailedError)) {
+          unsentLogs.push(logEntry);
+        }
         if (abortController.signal.aborted) {
           skipped += 1;
-          if (!(error instanceof SlackDeliveryFailedError)) {
-            unsentLogs.push(logEntry);
-          }
         }
       }
     }
@@ -293,8 +293,9 @@ async function deadLetterIfSlackDeliveryFailed(error: unknown): Promise<void> {
 }
 
 /**
- * Dead-letters logs the budget cut off before their Slack message was built.
- * All writes share one timeout; writeDeadLetter logs each one that misses it.
+ * Dead-letters logs that have no Slack message yet, because the budget cut them
+ * off or their chain lookup failed. All writes share one timeout, and each one
+ * that misses it is logged.
  */
 async function deadLetterUnsentLogs(
   logs: LogEntry[],
@@ -307,12 +308,19 @@ async function deadLetterUnsentLogs(
   await withDeadLetterTimeout(async (signal) => {
     const writeNext = async (): Promise<void> => {
       for (const logEntry of queue) {
+        if (signal.aborted) {
+          logger.error("Dead-letter write failed", {
+            reason: "dead_letter_write_timeout",
+            transactionHash: logEntry.transactionHash,
+          });
+          continue;
+        }
         const alert = await renderAlertWithoutNetwork(logEntry, txHashMap);
         if (alert) {
           await writeDeadLetter(
             {
               ...alert,
-              failureReason: "Processing budget exhausted before delivery",
+              failureReason: "Processing stopped before delivery",
             },
             { signal },
           );

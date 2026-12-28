@@ -900,6 +900,54 @@ describe("processEvents - events the budget leaves no time for", () => {
     expect(ambiguous?.slackMessage.text).toContain("0xtx1");
   });
 
+  it("dead-letters an event whose chain lookup fails while there is still time", async () => {
+    getBlockMock.mockRejectedValue(new Error("rpc down"));
+
+    const { result, sendMock } = await runWithBudget(
+      [addedOwner("0xtx1", AMBIGUOUS_ADDR), addedOwner("0xtx2")],
+      async () => undefined,
+    );
+
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    expect(result.skipped).toBe(0);
+    expect(deadLetteredEvents()).toEqual(["AddedOwner 0xtx1"]);
+  });
+
+  it("dead-letters the fallback when its own send runs out of headroom", async () => {
+    const pending = runWithBudget(
+      [safeTx("0xtx1", "1"), executionSuccess("0xtx1", "2")],
+      untilAborted,
+    );
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    const { result } = await pending;
+    expect(result).toEqual({ processedEvents: [], skipped: 2 });
+    expect(deadLetteredEvents()).toEqual([
+      "ExecutionSuccess 0xtx1",
+      "SafeMultiSigTransaction 0xtx1",
+    ]);
+  });
+
+  it("dead-letters the fallback when its chain lookup runs out of headroom", async () => {
+    getBlockMock.mockImplementation(() => new Promise(() => {}));
+    const pending = runWithBudget(
+      [
+        { ...safeTx("0xtx1", "1"), address: AMBIGUOUS_ADDR },
+        { ...executionSuccess("0xtx1", "2"), address: AMBIGUOUS_ADDR },
+      ],
+      async () => undefined,
+    );
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    const { result, sendMock } = await pending;
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(result).toEqual({ processedEvents: [], skipped: 2 });
+    expect(deadLetteredEvents()).toEqual([
+      "ExecutionSuccess 0xtx1",
+      "SafeMultiSigTransaction 0xtx1",
+    ]);
+  });
+
   it("gives all leftover dead-letter writes one shared time limit", async () => {
     const signals: AbortSignal[] = [];
     writeDeadLetterMock.mockImplementation((async (
@@ -924,6 +972,13 @@ describe("processEvents - events the budget leaves no time for", () => {
         result: { skipped: 26 },
       });
       expect(new Set(signals).size).toBe(2);
+      // One write for the cut-off send, ten side by side, the rest reported.
+      expect(signals).toHaveLength(11);
+      expect(
+        loggerErrorMock.mock.calls.filter(
+          ([message]) => message === "Dead-letter write failed",
+        ),
+      ).toHaveLength(15);
     } finally {
       writeDeadLetterMock.mockImplementation(async () => undefined);
     }

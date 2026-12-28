@@ -184,7 +184,7 @@ function renderRawFacts(logEntry: LogEntry): RenderedAlert | null {
     return null;
   }
   const text = [
-    `Safe event ${logEntry.name}: details could not be loaded in time, check it by hand`,
+    `Safe event ${logEntry.name}: details could not be loaded, check it by hand`,
     `Safe: ${address} (${multisigKey})`,
     `Chain: ${chain}`,
     `Transaction: ${logEntry.transactionHash}`,
