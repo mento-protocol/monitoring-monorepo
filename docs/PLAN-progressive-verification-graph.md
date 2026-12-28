@@ -25,9 +25,6 @@ for another worktree or session. Pull request CI must retain a high
 regression-detection bar. The replacement must remove much more complexity than
 it adds.
 
-Open the [visual before-and-after companion](PLAN-progressive-verification-graph.html)
-for a concise explanation of the current and proposed systems.
-
 This document is a non-canonical plan. It does not change the current gate,
 hooks, required checks, merge policy, deployment policy, or Terraform
 authority.

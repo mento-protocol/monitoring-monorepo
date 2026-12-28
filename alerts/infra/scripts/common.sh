@@ -24,8 +24,6 @@
 #   - read_tfvar_default_number "var_name" "fallback" "vars_file": Read numeric default
 #   - read_tf_main_value "main_tf" "pattern" "fallback": Read value from main.tf
 #   - check_terraform_root: Verify script is run from Terraform root directory
-#   - start_spinner "message": Start a spinner with the given message
-#   - cleanup_spinner: Stop spinner and restore cursor
 #
 # Color Variables:
 #   - RED, GREEN, YELLOW, BLUE, CYAN, NC (No Color)
@@ -289,13 +287,3 @@ validate_non_negative_int() {
 		echo "${value}"
 	fi
 }
-
-# Spinner functions for loading indicators
-# Source spinner.sh if it exists (relative to this script's location)
-_common_script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [[ -f "${_common_script_dir}/spinner.sh" ]]; then
-	# shellcheck source=scripts/spinner.sh
-	# shellcheck disable=SC1091 # runtime-resolved path; absent from Trunk's single-file sandbox copy
-	source "${_common_script_dir}/spinner.sh"
-fi
-unset _common_script_dir

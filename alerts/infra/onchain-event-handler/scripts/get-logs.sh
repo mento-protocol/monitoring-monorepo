@@ -18,9 +18,7 @@ get_function_logs() {
 	# shellcheck disable=SC1091 # runtime-resolved path; absent from Trunk's single-file sandbox copy
 	source "${script_dir}/get-project-vars.sh"
 
-	# Start spinner while fetching logs
-	start_spinner "Fetching logs for function ${function_name} in region ${region}..."
-	printf "\n"
+	info "Fetching logs for function ${function_name} in region ${region}..."
 
 	# Fetch function logs
 	function_logs=$(gcloud functions logs read "${function_name}" \
@@ -41,9 +39,6 @@ get_function_logs() {
 		--project "${project_id}" \
 		--format json \
 		--limit 50)
-
-	# Stop spinner after fetching is complete
-	cleanup_spinner
 
 	# Merge and sort all logs chronologically
 	{

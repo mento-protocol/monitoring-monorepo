@@ -214,8 +214,8 @@ When a new heal step changes Pool fields or entity-kind classification:
   or use `test/helpers/indexerTestHarness.ts`, which waits for the local HTTP
   test bridge.
 - Direct RPC tests that clear in-memory mocks and intentionally fall through to
-  HTTP must await `expectHttpRpcMockFallback()` from
-  `test/helpers/httpRpc.ts` before the assertion.
+  HTTP must await `waitForHttpTestRpc()` from
+  `src/rpc/http-test-mocks.ts` before the assertion.
 
 ## Environment parsing
 
