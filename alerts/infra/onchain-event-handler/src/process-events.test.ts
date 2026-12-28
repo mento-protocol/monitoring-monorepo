@@ -307,6 +307,7 @@ describe("processEvents - ChainDetectionError handling", () => {
         reason: "skipped_due_to_timeout",
         skipped: 1,
         processed: 1,
+        fallbackPending: false,
         elapsedMs: 10,
         budgetMs: 10,
       },

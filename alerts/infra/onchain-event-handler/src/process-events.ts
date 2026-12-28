@@ -174,11 +174,13 @@ export async function processEvents(
   }
 
   if (skipped > 0) {
-    // Logged before the writes below, so the skip still alerts if they stall.
+    // Logged before the work below, so the skip still alerts if that stalls.
+    // The caller logs the final totals, which include the fallback's outcome.
     logger.warn("Skipping remaining logs due to processing budget", {
       reason: "skipped_due_to_timeout",
       skipped,
       processed: processedEvents.length,
+      fallbackPending: fallbackLog !== undefined,
       elapsedMs: now() - startedAt,
       budgetMs,
     });
