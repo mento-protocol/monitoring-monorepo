@@ -281,7 +281,7 @@ do not run. The initial cold mode disables every reviewed pnpm, Playwright,
 Foundry, and Turbo persistent cache read, save, and post hook. Ordinary pull
 requests keep affected selection and the fixed command set. M4 limits the
 Foundry action cache to protected-main pushes because that action has no
-restore-only mode. A later measured change may enable restore-only audit caches.
+restore-only mode. CI no longer installs Foundry since December 2026. A later measured change may enable restore-only audit caches.
 
 GitHub gives `workflow_dispatch` jobs cache-service authority outside the
 workflow `permissions` map. M4 does not sandbox malicious same-repository

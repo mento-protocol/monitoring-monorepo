@@ -30,7 +30,7 @@ const READ_SCOPES = Object.freeze({ actions: "read", contents: "read", "pull-req
 // prettier-ignore
 const ADMISSION_STEP_HASH = "18f1c3741064363a488462c96fd34772c3b66eeee4a3f4bd2fb2a86275c3a203", CHECKOUT_STEP_HASH = "2d39e2e5293845e1c63f0f2e95ab8eb7e3d65360955c5b2c54ea1bddff57c22d", PROTECTED_DRIFT_STEP_HASH = "019ce295d3b3b50fe6684a65a93a2387a8a29d7c6c62db83cdc00bf1e8cf7a04", SUMMARY_STEP_HASH = "b6def63e8f5ccb7e13a6460f546cb391bf0e86350876470a787f038ea7cebb10";
 const CI_GRAPH_HASH =
-    "7aaa5eac7ff01be15c4830fcf45f6f805dd41adefc82c9fff0acef83ab7fc783",
+    "d81a7ad98c5d7078006665c127c95f431c9225bdc8b923113b26ca364e30d522",
   BASELINE_HASH =
     "467641beda8b2b45d49d0c62429d8e95f62b05c1db96f6665b106012a09cef12";
 // prettier-ignore
@@ -131,7 +131,7 @@ function checkCandidateGraph(root, errors) {
   const candidateJobs = Object.entries(ci.jobs ?? {}).filter(([name]) => !["changes", "ci"].includes(name));
   for (const [name, job] of candidateJobs) {
     const list = workflowJobSteps(job), checkouts = list.filter((step) => String(step.uses ?? "").startsWith("actions/checkout@")), checkout = checkouts[0];
-    const allowedCheckoutKeys = new Set(["ref", "fetch-depth", "persist-credentials", "submodules"]);
+    const allowedCheckoutKeys = new Set(["ref", "fetch-depth", "persist-credentials"]);
     add(errors, checkouts.length === 1 && list[0] === checkout && checkout.uses === CHECKOUT && checkout.with?.ref === AUDIT_SOURCE && checkout.with?.["persist-credentials"] === false && [0, FULL_FETCH].includes(checkout.with?.["fetch-depth"]) && Object.keys(checkout.with ?? {}).every((key) => allowedCheckoutKeys.has(key)), `${name} must first check out the exact candidate with full audit history`);
     if (job.needs === "changes") add(errors, String(job.if ?? "").startsWith("needs.changes.outputs.forceAll == 'true'"), `${name} can skip during a no-skip audit`);
   }
@@ -210,8 +210,6 @@ function checkColdAuthority(root, errors) {
   const restores = allSteps.filter(([, step]) => String(step.uses ?? "").startsWith("actions/cache/restore@"));
   const saves = allSteps.filter(([, step]) => String(step.uses ?? "").startsWith("actions/cache/save@"));
   add(errors, restores.length === 1 && restores[0][1].if === CACHE_OFF && saves.length === 1 && expression(saves[0][1].if) === "!inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'", "Playwright cache reads and writes must be disabled in audit mode");
-  const foundry = allSteps.filter(([, step]) => String(step.uses ?? "").startsWith("foundry-rs/foundry-toolchain@"));
-  add(errors, foundry.length === 1 && foundry[0][1].with?.cache === "${{ !inputs.no_skip_audit && github.event_name == 'push' && github.ref == 'refs/heads/main' }}", "Foundry cache must be limited to protected-main pushes");
   const turbo = allSteps.find(([, step]) => step.name === "Production build and bundle-size budget")?.[1];
   add(errors, stable(turbo?.env) === stable({ TURBO_CACHE_POLICY: "${{ inputs.no_skip_audit && 'local:,remote:' || 'local:rw' }}" }) && turbo?.run === 'VERCEL_DEPLOYMENT_ID=ci pnpm exec turbo run size-limit --filter=@mento-protocol/ui-dashboard --cache="$TURBO_CACHE_POLICY"', "Turbo cache reads and writes must be disabled in audit mode");
   const pnpm = yaml(root, PNPM);

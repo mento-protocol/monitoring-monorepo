@@ -207,8 +207,7 @@ if [ -d "$PW_PREINSTALLED_DIR" ] &&
   echo "Using preinstalled Playwright browsers at $PW_PREINSTALLED_DIR (PLAYWRIGHT_BROWSERS_PATH set)."
   echo "WARN: this PLAYWRIGHT_BROWSERS_PATH export covers only this bootstrap" >&2
   echo "WARN: subprocess (including the 'playwright install' verification below)." >&2
-  echo "WARN: claude-code-web-setup.sh has no shell-profile persistence mechanism" >&2
-  echo "WARN: (unlike codex-cloud-setup.sh's persist_user_path_entry for PATH), so a" >&2
+  echo "WARN: claude-code-web-setup.sh has no shell-profile persistence mechanism, so a" >&2
   echo "WARN: later 'test:browser' run in a fresh Bash tool shell will not inherit it." >&2
   echo "WARN: If that shell's default Playwright cache is empty, prefix the command with" >&2
   echo "WARN: PLAYWRIGHT_BROWSERS_PATH=$PW_PREINSTALLED_DIR, or set it as a persistent env" >&2

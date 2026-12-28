@@ -76,13 +76,12 @@ pnpm run test:cov
 
 ### Deploying Aegis
 
-There are three main components you have to think about:
+There are two main components you have to think about:
 
 1. The `aegis` service that polls view calls and exposes Prometheus metrics based on a `config.yaml` file.
 2. A service that ingests the metrics, this could be:
    a. The Grafana Alloy App Engine collector in `grafana-agent/`, which pushes the metrics to Grafana Cloud.
    b. A Prometheus server that ingests the metrics.
-3. (Optional) Helper smart contracts, which do any transformations needed to on-chain data for ingestion by `aegis.`
 
 Deploying `aegis` is done by running
 
