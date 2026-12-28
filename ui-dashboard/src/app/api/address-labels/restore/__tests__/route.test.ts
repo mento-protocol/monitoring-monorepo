@@ -892,6 +892,8 @@ describe("POST /api/address-labels/restore — v2 manifest", () => {
     ["tron", "0xcccccccccccccccccccccccccccccccccccccccc"],
     ["tron", "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLS"],
     ["bitcoin", "bc1<script>"],
+    ["dogecoin", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+    ["zcash", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
     ["solana", "So1111111111111111111111111111111111111111O"],
     ["a-chain-added-later", "<script>alert(1)</script>"],
     ["a-chain-added-later", "too-short"],

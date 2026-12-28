@@ -24,8 +24,13 @@ const NON_EVM_ADDRESS_RE: ReadonlyMap<string, RegExp> = new Map([
     "bitcoin",
     /^(?:[13][1-9A-HJ-NP-Za-km-z]{25,34}|bc1[02-9ac-hj-np-z]{11,87})$/,
   ],
+  ["dogecoin", /^[9AD][1-9A-HJ-NP-Za-km-z]{25,34}$/],
   ["solana", /^[1-9A-HJ-NP-Za-km-z]{32,44}$/],
   ["tron", /^T[1-9A-HJ-NP-Za-km-z]{33}$/],
+  [
+    "zcash",
+    /^(?:t[13][1-9A-HJ-NP-Za-km-z]{33}|(?:tex|u|zs)1[02-9ac-hj-np-z]{38,512})$/,
+  ],
 ]);
 
 // For a chain without a rule above: one bad guess here would block the whole
