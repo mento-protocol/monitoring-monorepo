@@ -948,6 +948,39 @@ describe("processEvents - events the budget leaves no time for", () => {
     ]);
   });
 
+  it("logs the budget skip when the fallback is the only event left and fails", async () => {
+    let sends = 0;
+    const pending = runWithBudget(
+      [
+        safeTx("0xtx1", "1"),
+        safeTx("0xtx2", "2"),
+        executionSuccess("0xtx1", "3"),
+      ],
+      async (signal) => {
+        sends += 1;
+        if (sends === 1) throw new Error("channel_not_found");
+        if (sends === 2) {
+          // Sent, but only as the budget runs out.
+          await untilAborted(signal).catch(() => undefined);
+          return;
+        }
+        await untilAborted(signal);
+      },
+    );
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect((await pending).result.skipped).toBe(1);
+    expect(deadLetteredEvents()).toEqual([
+      "ExecutionSuccess 0xtx1",
+      "SafeMultiSigTransaction 0xtx1",
+    ]);
+    const skips = loggerWarnMock.mock.calls.filter(
+      ([, details]) => details?.reason === "skipped_due_to_timeout",
+    );
+    expect(skips).toHaveLength(1);
+    expect(skips[0][1]).toMatchObject({ skipped: 1, fallbackPending: false });
+  });
+
   it("gives all leftover dead-letter writes one shared time limit", async () => {
     const signals: AbortSignal[] = [];
     writeDeadLetterMock.mockImplementation((async (

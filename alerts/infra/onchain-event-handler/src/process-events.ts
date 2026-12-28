@@ -173,9 +173,7 @@ export async function processEvents(
     clearTimeout(abortTimer);
   }
 
-  if (skipped > 0) {
-    // Logged before the work below, so the skip still alerts if that stalls.
-    // The caller logs the final totals, which include the fallback's outcome.
+  const logBudgetSkip = (): void => {
     logger.warn("Skipping remaining logs due to processing budget", {
       reason: "skipped_due_to_timeout",
       skipped,
@@ -184,6 +182,12 @@ export async function processEvents(
       elapsedMs: now() - startedAt,
       budgetMs,
     });
+  };
+  // Logged before the work below, so the skip still alerts if that stalls.
+  // The caller logs the final totals, which include the fallback's outcome.
+  const loggedBudgetSkip = skipped > 0;
+  if (loggedBudgetSkip) {
+    logBudgetSkip();
   }
 
   // Side by side, so that saving many logs does not add to the time the
@@ -197,6 +201,10 @@ export async function processEvents(
   }
   if (fallback?.failed) {
     skipped += 1;
+    fallbackLog = undefined;
+    if (!loggedBudgetSkip) {
+      logBudgetSkip();
+    }
   }
 
   return { processedEvents, skipped };
