@@ -210,13 +210,15 @@ function wrapEntityOperations(
 
 function instrumentContext<T extends AnyContext>(context: T): T {
   const entityProxyCache = new WeakMap<object, object>();
-  return new Proxy(context, {
-    get(target, prop, receiver) {
-      const value = Reflect.get(target, prop, receiver);
+  // Envio defines `effect` as non-configurable, and a proxy must return such a
+  // property unchanged. An empty target that inherits from the context lifts that.
+  return new Proxy(Object.create(context) as T, {
+    get(_target, prop) {
+      const value: unknown = Reflect.get(context, prop);
       if (prop === "effect" && typeof value === "function") {
         return (effect: unknown, input: unknown) => {
           getEffectStats(effectName(effect)).requests += 1;
-          return value.call(target, effect, input);
+          return value.call(context, effect, input);
         };
       }
       if (isEntityOperations(value)) {

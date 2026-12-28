@@ -69,7 +69,7 @@ describe("withInstrumentedHandler", () => {
     );
   });
 
-  it("registers a deployed pool through Envio with the profiler on", async () => {
+  it("registers and handles a pool deployment through Envio with the profiler on", async () => {
     const { createTestIndexer } = await import("envio");
     const { registerSimulateAddresses } =
       await import("./helpers/indexerTestHarness.js");
@@ -121,6 +121,26 @@ describe("withInstrumentedHandler", () => {
           contract === "VirtualPool" && address.toLowerCase() === pool,
       ),
     );
+  });
+
+  it("counts calls to an effect that Envio defines as non-configurable", async () => {
+    const { withInstrumentedHandler } = await import("../src/performance.ts");
+    const info = vi.fn<(message: string) => void>();
+    const context = Object.defineProperty({ log: { info } }, "effect", {
+      value: async (_effect: unknown, input: unknown) => input,
+    });
+
+    const result = await withInstrumentedHandler(
+      "event",
+      { context },
+      async (args) =>
+        (
+          args.context as { effect: (e: unknown, i: unknown) => unknown }
+        ).effect({ name: "readFees" }, "input"),
+    );
+
+    assert.equal(result, "input");
+    assert.match(info.mock.calls[0]?.[0] ?? "", /readFees req=1/);
   });
 
   it("does not throw after a successful handler when context.log is absent", async () => {
