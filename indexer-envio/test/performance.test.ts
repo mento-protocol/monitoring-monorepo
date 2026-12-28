@@ -12,6 +12,7 @@ describe("withInstrumentedHandler", () => {
   });
 
   afterEach(() => {
+    vi.doUnmock("envio");
     vi.resetModules();
     if (OLD_PERF === undefined) {
       delete process.env.INDEXER_PERF;
@@ -23,6 +24,42 @@ describe("withInstrumentedHandler", () => {
     } else {
       process.env.INDEXER_PERF_LOG_INTERVAL_EVENTS = OLD_INTERVAL;
     }
+  });
+
+  it("counts contract registrations without reading isPreload", async () => {
+    process.env.INDEXER_PERF = "1";
+    const register =
+      vi.fn<
+        (
+          config: unknown,
+          handler: (args: { context: unknown }) => unknown,
+        ) => void
+      >();
+    vi.doMock("envio", () => ({ indexer: { contractRegister: register } }));
+    const { indexer } = await import("../src/indexer.ts");
+    const handler = vi.fn(async () => {});
+    indexer.contractRegister(
+      { contract: "FPMMFactory", event: "FPMMDeployed" },
+      handler,
+    );
+    const wrapped = register.mock.calls[0]?.[1];
+    assert.ok(wrapped);
+    const info = vi.fn<(message: string) => void>();
+    await wrapped({
+      context: {
+        get isPreload(): never {
+          throw new Error("Invalid context access by 'isPreload' property");
+        },
+        log: { info },
+      },
+    });
+
+    assert.equal(handler.mock.calls.length, 1);
+    assert.equal(info.mock.calls.length, 1);
+    assert.match(
+      info.mock.calls[0]?.[0] ?? "",
+      /contractRegister:FPMMFactory\.FPMMDeployed n=1/,
+    );
   });
 
   it("does not throw after a successful handler when context.log is absent", async () => {

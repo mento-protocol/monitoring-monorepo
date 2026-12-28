@@ -235,13 +235,15 @@ export async function withInstrumentedHandler(
   name: string,
   args: { context?: unknown },
   handler: AnyHandler,
+  phase: "from-context" | "process" = "from-context",
 ): Promise<unknown> {
   if (!enabled || typeof args.context !== "object" || args.context === null) {
     return handler(args);
   }
 
   const context = args.context as AnyContext;
-  const isPreload = context.isPreload === true;
+  // Envio's contract registration context does not expose isPreload.
+  const isPreload = phase === "from-context" && context.isPreload === true;
   const instrumentedArgs = {
     ...args,
     context: instrumentContext(context),
