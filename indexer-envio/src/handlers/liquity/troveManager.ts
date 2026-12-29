@@ -281,6 +281,9 @@ indexer.onEvent(
       blockTimestamp,
       blockNumber,
     );
+    // Store the rollover before the params load: the instance is re-read after
+    // it, and the pre-flush row would flush the finished period a second time.
+    context.LiquityInstance.set(instance);
     let trove = await getOrCreateTrove(context, {
       chainId: event.chainId,
       collateralId,
@@ -503,6 +506,9 @@ indexer.onEvent(
       blockTimestamp,
       blockNumber,
     );
+    // Store the rollover before the params load: the instance is re-read after
+    // it, and the pre-flush row would flush the finished period a second time.
+    context.LiquityInstance.set(instance);
 
     const pendingRows = await context.PendingBatchedTroveUpdate.getWhere({
       txHash: { _eq: event.transaction.hash },
