@@ -51,7 +51,8 @@ function commentTimestamp(comment) {
 const REVIEWED_COMMIT_LINE =
   /^ {0,3}[*_]*reviewed[ \t]+(?:for\s+)?commit[:*`\s]+([0-9a-f]{7,40})\b/gim;
 // Fenced code, up to the end of the text when it is never closed.
-const FENCED_CODE = /^ {0,3}(```|~~~)[\s\S]*?(?:^ {0,3}\1|(?![\s\S]))/gm;
+const FENCED_CODE =
+  /^ {0,3}(`{3,}|~{3,})[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gm;
 const CODEX_STATE_MARKER = /^<!--\s*codex-review-state:v\d+\s.*?-->/gms;
 const MARKER_COMMIT = /"commit_sha"\s*:\s*"([0-9a-f]{40})"/gi;
 

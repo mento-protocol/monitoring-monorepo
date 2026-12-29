@@ -979,6 +979,11 @@ test("blocks on a finding that only links to or names another commit", () => {
   assertEqual(blockingCount(`\`\`\`text\n${quoted}\n\`\`\``), 1, "fence");
   assertEqual(blockingCount(`~~~\n${quoted}`), 1, "open fence");
   assertEqual(
+    blockingCount(`\`\`\`\`md\n\`\`\`\n${quoted}\n\`\`\`\n\`\`\`\``),
+    1,
+    "fence inside a longer fence",
+  );
+  assertEqual(
     blockingCount(`\`\`\`\ncode\n\`\`\`\n${quoted}`),
     0,
     "statement after a fence",
