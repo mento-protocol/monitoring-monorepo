@@ -200,8 +200,9 @@ is deployed:
 1. Add its `referenceRateFeedID`, in lower case, to `poolFeeds`.
 2. If the BreakerBox makes that feed depend on another feed that no pool uses,
    add the other feed to `breakerDependencyFeeds`.
-3. Deploy and promote the indexer. A new feed applies from the start block, so
-   this needs the full resync that every deployment does.
+3. Deploy the indexer, run the check below against the new deployment's endpoint,
+   then promote it. A new feed applies from the start block, so this needs the
+   full resync that every deployment does.
 
 If the step is missed, the daily `Integration Probes` workflow fails. For an
 FPMM pool, "Oracle Contract Down" or "Oracle Not Usable" can fire earlier.
