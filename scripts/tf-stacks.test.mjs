@@ -340,6 +340,16 @@ function runValidateFormatTest(tempDir) {
     "validate should format Git-visible sources before init and validate",
   );
 
+  const testedRoot = path.join(tempDir, "validate-with-tests");
+  mkdirSync(testedRoot);
+  const testedTools = makeFakeTools(testedRoot);
+  run(["validate", "alerts-delivery"], { env: testedTools.env });
+  assertTerraformCommands(
+    testedTools.terraformLog,
+    ["fmt", "init", "validate", "test"],
+    "validate should run the Terraform tests of a stack that has some",
+  );
+
   const [formatCall] = terraformCalls(fakeTools.terraformLog);
   assert(
     formatCall[0] === `-chdir=${path.join(repoRoot, "terraform")}`,

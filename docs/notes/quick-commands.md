@@ -161,7 +161,7 @@ pnpm aegis:tf:plan
 # on `main` behind `production-infra`; local apply needs clean current `main` or
 # deliberate `--force-local-apply`.
 pnpm tf list                  # Registered Terraform stacks from terraform.stacks.json
-pnpm tf validate <stack>      # fmt/init -backend=false/validate for one stack
+pnpm tf validate <stack>      # fmt/init -backend=false/validate, plus terraform test when the stack has tests
 pnpm infra:init               # Init providers (first time or after changes)
 pnpm infra:plan               # Plan a committed snapshot from clean current main
 pnpm infra:apply -- -auto-approve # Exact checked plan; explicit human approval required
