@@ -513,7 +513,13 @@ export async function handleStethLaunchBaseline({
     chainId: ETHEREUM_CHAIN_ID,
     blockNumber,
   });
-  if (sampledAtTimestamp === null || sampledAtTimestamp <= ZERO) return false;
+  // This block is the only chance to write the baselines, and every later
+  // snapshot needs them. Returning here would mark the block as done.
+  if (sampledAtTimestamp === null || sampledAtTimestamp <= ZERO) {
+    throw new Error(
+      `[stETH] launch block timestamp unavailable at block ${V3_REVENUE_LAUNCH_BLOCK}; failing the block so Envio retries it.`,
+    );
+  }
   return recordStethWalletLaunchBaselines(context, sampledAtTimestamp);
 }
 

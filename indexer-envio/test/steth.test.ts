@@ -18,6 +18,7 @@ import {
   V3_REVENUE_LAUNCH_TIMESTAMP,
 } from "../src/handlers/steth/shared.ts";
 import {
+  handleStethLaunchBaseline,
   handleStethYieldDailySnapshotHeartbeat,
   recordStethWalletLaunchBaselines,
   recordStethYieldDailySnapshots,
@@ -748,6 +749,17 @@ describeReserveYield("stETH reserve-yield ledger", () => {
     );
     assert.equal(mockDb.entities.StethWalletLaunchBaseline.getAll().length, 0);
     assert.equal(dailySnapshots(mockDb).length, 0);
+  });
+
+  it("fails the launch block when its timestamp read is unavailable", async () => {
+    const mockDb = MockDb.createMockDb();
+    await assert.rejects(
+      handleStethLaunchBaseline({
+        block: { number: V3_REVENUE_LAUNCH_BLOCK },
+        context: stethSnapshotContext(mockDb, {}, null),
+      }),
+      /launch block timestamp unavailable/,
+    );
   });
 
   it("does not backfill missing launch baselines from post-launch positions", async () => {
