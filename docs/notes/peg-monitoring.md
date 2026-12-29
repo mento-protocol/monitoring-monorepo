@@ -246,7 +246,6 @@ Run from the repository root:
 pnpm alerts:rules:lint:test
 pnpm alerts:rules:lint
 pnpm tf validate alerts-rules
-(cd alerts/rules && TF_DATA_DIR=.terraform-tf-wrapper terraform test -no-color)
 ```
 
 Treat these commands as satisfied. Then apply every other matching direct
@@ -255,7 +254,8 @@ author check from step 3 of the [PR operating card](pr-operating-card.md).
 The linter parses map-comprehension `format()` expressions, requires every
 `mento_peg_*` selector to bind one approved policy version, cross-checks metric
 names against the producer registry, and validates active/retained-previous
-rollover scope. Terraform validation proves configuration shape only.
+rollover scope. `pnpm tf validate` checks configuration shape, then runs the
+stack's Terraform tests against mock providers.
 
 The pull-request alert plan deliberately excludes rule groups with direct
 secret-backed contact-point dependencies. The first complete remote diff is

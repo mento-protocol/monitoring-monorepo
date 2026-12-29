@@ -51,7 +51,7 @@ run "deployed" {
   }
 }
 
-run "source_change_keeps_function_and_public_access" {
+run "source_object_change_keeps_function_url" {
   command = plan
 
   module {
@@ -68,6 +68,15 @@ run "source_change_keeps_function_and_public_access" {
   assert {
     condition     = output.function_url == run.deployed.function_url
     error_message = "A source change must keep the handler URL known and unchanged."
+  }
+
+  # The hashed object name is what makes new source reach the function.
+  assert {
+    condition = (
+      google_cloudfunctions2_function.onchain_event_handler.build_config[0].source[0].storage_source[0].object == google_storage_bucket_object.function_source.name
+      && can(regex("-[0-9a-f]{32}\\.zip$", google_storage_bucket_object.function_source.name))
+    )
+    error_message = "The handler must build from an object whose name contains the source hash."
   }
 }
 

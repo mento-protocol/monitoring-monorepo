@@ -350,13 +350,12 @@ resource "google_secret_manager_secret" "quicknode_signing_secret" {
   labels = var.common_labels
 }
 
-# Store the secret value
-# Include secret data in the version name to force Cloud Function redeploy when secret changes
+# Store the secret value. Functions reference the version number, so a rotation
+# rolls a revision. create_before_destroy keeps the old version until then.
 resource "google_secret_manager_secret_version" "quicknode_signing_secret" {
   secret      = google_secret_manager_secret.quicknode_signing_secret.id
   secret_data = var.quicknode_signing_secret
 
-  # Force Cloud Function to redeploy when secret changes by including secret hash in lifecycle
   lifecycle {
     create_before_destroy = true
   }

@@ -108,9 +108,10 @@ updates: a `replace_triggered_by` on the function also fires on in-place
 updates.
 
 A plan for a handler change must show `updated in-place` for both functions and
-no `onchain_event_listeners` changes. A new Safe, a removed Safe, or a rotated
-signing secret still replaces the affected webhooks, see the
-[listener runbook](../onchain-event-listeners/README.md#update-and-state-behavior).
+no `onchain_event_listeners` changes. Only a change to a webhook's own inputs,
+such as a new Safe or a regenerated `event-hashes.json`, still replaces webhooks;
+the [listener runbook](../onchain-event-listeners/README.md#update-and-state-behavior)
+lists them.
 Type declarations (`*.d.ts`) are not deployed, and changing only those plans no
 change. `pnpm tf validate alerts-delivery` runs
 [`../onchain-handler-rollout.tftest.hcl`](../onchain-handler-rollout.tftest.hcl),

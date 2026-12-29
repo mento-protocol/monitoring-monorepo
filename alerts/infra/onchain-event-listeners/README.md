@@ -59,9 +59,16 @@ but this module does not use it yet. Instead it:
 
 A webhook deleted this way misses the events until its replacement exists;
 QuickNode does not deliver them later. A deployment that changes only the
-handler keeps the endpoint and the hash, so it leaves the webhooks alone. A
-new or removed Safe replaces its chain's webhook, and a rotated signing secret
-replaces all of them.
+handler keeps the endpoint and the hash, so it leaves the webhooks alone. These
+changes still replace webhooks:
+
+- a new or removed Safe: its chain's webhook;
+- a changed set of watched pool addresses: the Polygon webhook;
+- a regenerated `event-hashes.json` or a rotated signing secret: all webhooks.
+
+Rotating the QuickNode API key pauses every live webhook without recreating it
+([#2768](https://github.com/mento-protocol/monitoring-monorepo/issues/2768)).
+Until that is fixed, resume them right after such an apply.
 
 `update_path` and `update_method` are deliberately absent. Do not add them: the
 REST provider would send its own update request, which this module has not been
