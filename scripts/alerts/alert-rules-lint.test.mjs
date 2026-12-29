@@ -1955,9 +1955,9 @@ test("CDP System Parameters Not Loaded keeps the approved warning contract", () 
     "the CDP readiness warning must require 10 minutes",
   );
   assert(
-    /\bno_data_state\s*=\s*"OK"/.test(rule) &&
+    /\bno_data_state\s*=\s*"KeepLast"/.test(rule) &&
       /\bexec_err_state\s*=\s*"OK"/.test(rule),
-    "the CDP readiness warning must treat missing data and evaluation errors as OK",
+    "the CDP readiness warning must hold its state through missing data and treat evaluation errors as OK",
   );
   assert(
     /evaluator\s*=\s*\{\s*params\s*=\s*\[0\.5\]\s*,\s*type\s*=\s*"lt"/.test(
@@ -1971,6 +1971,59 @@ test("CDP System Parameters Not Loaded keeps the approved warning contract", () 
       /\blocal\.notify_warning_cdps\.contact_point/.test(rule),
     "the CDP readiness warning must use service=cdps, warning severity, and notify_warning_cdps",
   );
+});
+
+// A state rule describes a market that stays unhealthy, so a data gap must not
+// close or restart its alert. An event rule looks back over a window of its own,
+// so holding it would report an event that has already left the window.
+test("CDP state alerts survive a data gap and event alerts do not outlive it", () => {
+  const source = stripComments(
+    readFileSync(path.resolve(repoRoot, "alerts/rules/rules-cdps.tf"), "utf8"),
+  );
+  const expected = {
+    "CDP System Shutdown": "KeepLast",
+    "CDP System Parameters Not Loaded": "KeepLast",
+    "CDP Stability Pool Below Floor": "KeepLast",
+    "CDP Stability Pool Thin": "KeepLast",
+    "CDP Liquidations Detected": "OK",
+    "CDP User Redemptions Detected": "OK",
+    "CDP Redemption Shortfall Subsidized": "OK",
+  };
+  const actual = {};
+  const expressions = {};
+  for (const rule of blocksFor(source, "rule {")) {
+    const [, name] = rule.match(/\bname\s*=\s*"([^"]+)"/);
+    [, actual[name]] = rule.match(/\bno_data_state\s*=\s*"([^"]+)"/);
+    [, expressions[name]] = rule.match(/\bexpr\s*=\s*"([^\n]+)"\n/);
+  }
+  assert(
+    JSON.stringify(actual) === JSON.stringify(expected),
+    `every CDP rule must choose how it treats missing data, got ${JSON.stringify(actual)}`,
+  );
+
+  // Under KeepLast an empty query freezes the rule. A comparison would drop the
+  // healthy markets and hold a recovered alert open for good. The freshness gate
+  // of the SystemParams rule is the one exception: it does not look at health.
+  for (const name of [
+    "CDP System Shutdown",
+    "CDP Stability Pool Below Floor",
+    "CDP Stability Pool Thin",
+  ]) {
+    assert(
+      !/[<>]|==|!=|\b(?:and|unless)\b/.test(expressions[name]),
+      `${name} must return a value for healthy markets, got ${expressions[name]}`,
+    );
+  }
+  for (const name of [
+    "CDP Liquidations Detected",
+    "CDP User Redemptions Detected",
+    "CDP Redemption Shortfall Subsidized",
+  ]) {
+    assert(
+      /^increase\(\w+\[\d+h\]\)$/.test(expressions[name]),
+      `${name} must bridge a short gap with its own window, got ${expressions[name]}`,
+    );
+  }
 });
 
 test("flap-prone criticals keep incidents open across short recoveries", () => {
