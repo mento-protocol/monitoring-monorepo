@@ -221,6 +221,7 @@ describe("isRateLimitError", () => {
     ["HTTP request failed.\nStatus: 429\nURL: https://forno.celo.org", true],
     ["HTTP/1.1 429", true],
     ['{"code":429,"message":"slow down"}', true],
+    ['{"statusCode":429}', true],
     // The CHFm token on Celo: viem names the contract in every read error.
     [
       'The contract function "decimals" returned no data ("0x").\naddress: 0x542191E79732A4498f263e793Cc47942956f33f7',

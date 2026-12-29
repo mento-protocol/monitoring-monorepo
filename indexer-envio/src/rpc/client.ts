@@ -495,7 +495,7 @@ export function fallbackLikelyHasBlock(
  * arguments and block number in the message, and any of them can contain the
  * digits. */
 const RATE_LIMIT_RE =
-  /rate limit|request limit reached|exceeds defined limit|too many requests|throttl|\b(?:http(?:\/[\d.]+)?(?:\s+status)?|status(?:\s+code)?|code|error)["']?\s*[:=]?\s*429\b/i;
+  /rate limit|request limit reached|exceeds defined limit|too many requests|throttl|\b(?:http(?:\/[\d.]+)?(?:\s+status)?|status(?:[\s_-]*code)?|code|error)["']?\s*[:=]?\s*429\b/i;
 
 /** Returns true if the error looks like a rate-limit / 429 response. */
 export function isRateLimitError(err: unknown): boolean {
