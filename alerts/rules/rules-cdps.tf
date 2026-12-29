@@ -11,31 +11,32 @@
 # Routing: criticals → #alerts-critical (notify_critical_cdps); warnings →
 # #alerts-cdps (notify_warning_cdps). See contact-points.tf.
 #
-# Missing data: the four STATE rules (shutdown, SystemParams, SP floor, SP thin)
-# use `no_data_state = "KeepLast"`. With `OK` a scrape gap of one minute, as
-# every bridge restart causes, closed a firing alert and made a pending one wait
-# its whole `for` again. With `KeepLast`:
-#   - a firing alert keeps firing for as long as the data is missing;
-#   - a pending alert keeps its clock and can fire inside the gap, once `for` has
-#     passed since the breach was first seen;
-#   - a healthy market stays Normal, so a missing gauge alone never pages.
-# This is only safe while every query returns a value for a healthy market.
-# Otherwise "all fine" reads as NoData and an open alert never closes, so never
-# filter these queries down to the breaching markets.
+# Missing data. A bridge restart leaves a gap of a minute or two. With a plain
+# `no_data_state = "OK"` that closed a firing alert and made a pending one wait
+# its whole `for` again, so each kind of rule bridges a short gap its own way:
 #
-# The three EVENT rules (liquidations, redemptions, shortfall) keep `OK`. Their
-# `increase()` windows of 1h and 6h bridge a short gap by themselves, and once a
-# whole window has no data the event is older than the alert claims.
+#   - Shutdown, SP floor and SP thin use `KeepLast`. A firing alert keeps firing
+#     for as long as the data is missing. A pending one keeps its clock and can
+#     fire inside the gap, once `for` has passed since the breach was first seen.
+#     A healthy market stays Normal, so a missing gauge alone never pages. This
+#     is only safe while the query returns a value for a healthy market:
+#     otherwise "all fine" reads as NoData and an open alert never closes.
+#   - SystemParams bridges at most 6 minutes in its query and keeps `OK`. It may
+#     only speak for a fresh CDP publication (ADR 0052), and `KeepLast` would let
+#     a pending alert fire on old data. It requires the unlabeled
+#     `mento_cdp_last_successful_poll` marker to have a non-negative age below 90
+#     seconds. The marker advances only after a successful CDP query and complete
+#     publication; it does not use the FPMM-owned bridge-last-poll gauge or poll
+#     error labels.
+#   - Liquidations, redemptions and shortfall keep `OK`. Their `increase()`
+#     windows of 1h and 6h bridge a short gap by themselves, and once a whole
+#     window has no data the event is older than the alert claims.
 #
 # The gap itself is reported elsewhere: `Metrics Bridge Not Reporting` when the
-# bridge or its scrape stops (all `mento_cdp_*` gauges come from the same
+# bridge or its scrape stops (every `mento_cdp_*` gauge comes from the same
 # process and scrape as its marker), `Metrics Bridge Poll Errors` when only the
-# CDP query or update fails. In that second case the gauges keep their last value
-# and only the SystemParams rule loses its data: it also requires the unlabeled
-# `mento_cdp_last_successful_poll` marker to have a non-negative age below 90
-# seconds. The marker advances only after a successful CDP query and complete
-# publication; it does not use the FPMM-owned bridge-last-poll gauge or poll
-# error labels.
+# CDP query or update fails. Then the gauges keep their last value and only the
+# SystemParams rule loses its data.
 #
 # `exec_err_state = "OK"` on every rule: a query that fails must not page here.
 #
@@ -141,7 +142,7 @@ resource "grafana_rule_group" "cdps" {
     name           = "CDP System Parameters Not Loaded"
     condition      = "threshold"
     for            = "10m"
-    no_data_state  = "KeepLast"
+    no_data_state  = "OK"
     exec_err_state = "OK"
 
     annotations = {
@@ -163,7 +164,10 @@ resource "grafana_rule_group" "cdps" {
       model = jsonencode({
         refId   = "metric"
         instant = true
-        expr    = "mento_cdp_system_params_loaded and on() ((time() - mento_cdp_last_successful_poll >= 0) and (time() - mento_cdp_last_successful_poll < 90))"
+        # The last value seen under a fresh marker, for at most 6 minutes: one more
+        # than the longest gap in 90 days, and less than `for`, so one sighting
+        # before a long outage cannot fire.
+        expr = "last_over_time((mento_cdp_system_params_loaded and on() ((time() - mento_cdp_last_successful_poll >= 0) and (time() - mento_cdp_last_successful_poll < 90)))[6m:30s])"
       })
     }
     data {
