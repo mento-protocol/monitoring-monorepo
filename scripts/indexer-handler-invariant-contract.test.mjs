@@ -104,7 +104,7 @@ const focusedExternalIndexerInputs = [
 
 test("every focused external input has an explicit contract owner", () => {
   const paths = focusedExternalIndexerInputs;
-  assert.equal(paths.length, 45, "focused external-input inventory changed");
+  assert.equal(paths.length, 46, "focused external-input inventory changed");
   const decisions = getIndexerHandlerInvariantChecklistDecisions(paths);
   for (const decision of decisions) {
     assert.notEqual(
@@ -173,8 +173,8 @@ test("focused external inputs and exact owners cannot drift", () => {
 
 test("the live indexer module inventory keeps its routing totals", () => {
   for (const [label, paths, routed, excluded] of [
-    ["source", currentIndexerSources, 131, 5],
-    ["test", currentIndexerTests, 89, 7],
+    ["source", currentIndexerSources, 132, 5],
+    ["test", currentIndexerTests, 90, 7],
   ]) {
     const decisions = getIndexerHandlerInvariantChecklistDecisions(paths);
     assert.equal(decisions.length, paths.length, `${label} decision count`);
@@ -208,10 +208,10 @@ test("the live indexer module inventory keeps its routing totals", () => {
   }
   assert.equal(
     currentIndexerSources.length,
-    136,
+    137,
     "current source module inventory",
   );
-  assert.equal(currentIndexerTests.length, 96, "current test module inventory");
+  assert.equal(currentIndexerTests.length, 97, "current test module inventory");
   assert.doesNotThrow(
     () =>
       getIndexerHandlerInvariantChecklistDecisions([
