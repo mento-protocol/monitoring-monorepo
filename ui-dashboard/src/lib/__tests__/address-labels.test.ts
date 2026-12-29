@@ -29,6 +29,7 @@ import {
   deleteLabel,
   importArkhamRefreshLabelsIfUnchanged,
   importLabels,
+  createEntry,
   importLabelsIfAbsent,
   upgradeEntry,
 } from "@/lib/address-labels";
@@ -250,6 +251,20 @@ describe("importLabels", () => {
 
   it("is a no-op when the batch is empty", async () => {
     await importLabels({});
+    expect(mocks.hset).not.toHaveBeenCalled();
+  });
+});
+
+describe("createEntry", () => {
+  const entry = { name: "New", tags: [], isPublic: false };
+
+  it.each([
+    [1, true],
+    [0, false],
+  ])("maps %i written rows to %s", async (written, created) => {
+    mocks.evalMock.mockResolvedValue(written);
+    await expect(createEntry("0xAAA", entry)).resolves.toBe(created);
+    expect(mocks.evalMock.mock.calls[0]?.[2]?.[0]).toBe("0xaaa");
     expect(mocks.hset).not.toHaveBeenCalled();
   });
 });

@@ -111,6 +111,19 @@ export async function upsertEntry(
   await redis.hset(LABELS_KEY, { [lower]: JSON.stringify(value) });
 }
 
+/** Like `upsertEntry`, but writes nothing and returns false when the address
+ * already has an entry. The check and the write are one Redis script. */
+export async function createEntry(
+  address: string,
+  entry: Omit<AddressEntry, "updatedAt" | "createdAt">,
+): Promise<boolean> {
+  const now = new Date().toISOString();
+  const written = await importLabelsIfAbsent({
+    [address]: { ...entry, createdAt: now, updatedAt: now },
+  });
+  return written === 1;
+}
+
 export async function deleteLabel(address: string): Promise<void> {
   const redis = getRedis();
   const lower = address.toLowerCase();

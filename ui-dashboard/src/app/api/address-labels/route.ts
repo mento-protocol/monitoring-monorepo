@@ -4,6 +4,7 @@ import { getAuthSession } from "@/auth";
 import {
   ARKHAM_TAG,
   MINIPAY_SOURCE,
+  createEntry,
   derivePreservedSource,
   deleteLabel,
   getLabel,
@@ -26,6 +27,7 @@ type PutLabelInput = {
   tags: string[];
   notes: string | undefined;
   isPublic: boolean;
+  createOnly: boolean;
 };
 
 export async function GET(): Promise<NextResponse> {
@@ -64,6 +66,8 @@ export async function PUT(req: NextRequest): Promise<NextResponse> {
   if (input instanceof NextResponse) return input;
 
   try {
+    if (input.createOnly) return await createLabel(input);
+
     // Read only the prior entry, not the entire hash — `getLabel` does an
     // HGET vs HGETALL. Source is preserved across edits so user changes
     // don't silently demote an Arkham/MiniPay entry to `custom` and drop
@@ -87,10 +91,27 @@ export async function PUT(req: NextRequest): Promise<NextResponse> {
   }
 }
 
+async function createLabel(input: PutLabelInput): Promise<NextResponse> {
+  const created = await createEntry(input.address, {
+    name: input.name,
+    tags: input.tags,
+    notes: input.notes,
+    isPublic: input.isPublic,
+  });
+  if (created) return NextResponse.json({ ok: true });
+  return NextResponse.json(
+    {
+      error:
+        "This address already has a label. Close this dialog and edit the existing entry.",
+    },
+    { status: 409 },
+  );
+}
+
 function normalizePutInput(
   payload: Record<string, unknown>,
 ): PutLabelInput | NextResponse {
-  const { address, name, tags, notes, isPublic } = payload;
+  const { address, name, tags, notes, isPublic, createOnly } = payload;
 
   if (typeof address !== "string" || !isValidAddress(address)) {
     return NextResponse.json({ error: "Invalid address" }, { status: 400 });
@@ -133,6 +154,7 @@ function normalizePutInput(
     tags: tagsResult.value,
     notes: trimmedNotes,
     isPublic: isPublic === true,
+    createOnly: createOnly === true,
   };
 }
 

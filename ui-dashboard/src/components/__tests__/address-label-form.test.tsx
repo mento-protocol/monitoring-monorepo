@@ -30,6 +30,7 @@ const mockUpsertEntry = vi.fn<
       tags: string[];
       notes?: string;
       isPublic?: boolean;
+      createOnly?: boolean;
     },
   ) => Promise<void>
 >(async () => undefined);
@@ -156,6 +157,29 @@ describe("AddressLabelForm — sanity", () => {
     const input = container.querySelector<HTMLInputElement>("#al-address");
     expect(input).not.toBeNull();
     expect(input?.tagName).toBe("INPUT");
+  });
+});
+
+describe("AddressLabelForm — adding a label for a labelled address", () => {
+  it("asks for a create-only save and shows the refusal", async () => {
+    mockUpsertEntry.mockRejectedValueOnce(
+      new Error("This address already has a label."),
+    );
+    render({ address: "" });
+    setInputValue("al-address", VALID_ADDR);
+    setInputValue("al-name", "New name");
+    await submit();
+    expect(mockUpsertEntry.mock.calls[0]?.[1].createOnly).toBe(true);
+    expect(container.querySelector("[role=alert]")?.textContent).toMatch(
+      /already has a label/,
+    );
+  });
+
+  it("lets an edit replace the entry", async () => {
+    render({ address: VALID_ADDR });
+    setInputValue("al-name", "New name");
+    await submit();
+    expect(mockUpsertEntry.mock.calls[0]?.[1].createOnly).toBe(false);
   });
 });
 

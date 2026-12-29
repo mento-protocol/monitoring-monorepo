@@ -225,8 +225,7 @@ export function AddressLabelForm(props: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const tagSuggestions = useMemo(() => {
-    const used = getUsedTags(customEntries);
-    const all = new Set([...SUGGESTED_TAGS, ...used]);
+    const all = new Set([...SUGGESTED_TAGS, ...getUsedTags(customEntries)]);
     return sortedCopy(Array.from(all), (a, b) => a.localeCompare(b));
   }, [customEntries]);
 
@@ -273,6 +272,8 @@ export function AddressLabelForm(props: Props) {
         tags,
         notes: notes.trim() || undefined,
         isPublic,
+        // This form never showed what an existing entry holds.
+        createOnly: isNewAddress,
       });
       onSaved?.();
     } catch (err) {
