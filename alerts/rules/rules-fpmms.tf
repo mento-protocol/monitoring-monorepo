@@ -1340,13 +1340,14 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
     name      = "No Rebalance on Chain"
     condition = "threshold"
     for       = "5m"
-    # `KeepLast`: only a rebalance, or pools returning to range, ends this alert.
-    # A data gap freezes it, and `Metrics Bridge Not Reporting` covers the gap.
-    # A chain that disappears while others still report takes Grafana's
-    # missing-series path instead, held here for 60 evaluations, one hour. No
-    # `keep_firing_for`: a rebalance resets the clock to zero, so there is
-    # nothing to flap.
-    missing_series_evals_to_resolve = 60
+    # A rebalance, or pools returning to range, ends this alert; lost data should
+    # not. `KeepLast` holds a firing alert while a query is empty, and `Metrics
+    # Bridge Not Reporting` reports that gap. Failing queries, or a chain that
+    # drops out while others report, take Grafana's missing-series path instead:
+    # held for a day (1440 evaluations of 60s). Every chain always has a value, so
+    # that path never delays a real recovery. No `keep_firing_for`: a rebalance
+    # resets the clock to zero, so there is nothing to flap.
+    missing_series_evals_to_resolve = 1440
     exec_err_state                  = "Error"
     no_data_state                   = "KeepLast"
 
@@ -1356,7 +1357,7 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
       description      = "One alert for the whole chain. Check first that the rebalancer runs and its wallet is funded, then the single pools."
       last_rebalance   = "{{ if and $values.IdleAge $values.LastRebalancedAt (gt $values.LastRebalancedAt.Value 0.0) }}{{ humanizeDuration $values.IdleAge.Value }} ago{{ else if and $values.LastRebalancedAt (eq $values.LastRebalancedAt.Value 0.0) }}Never{{ end }}"
       resolved_title   = "Rebalance Alert Stopped on {{ $labels.chain_name | title }}"
-      resolved_summary = "A pool on this chain was rebalanced, or the pools that waited are back in range."
+      resolved_summary = "A pool on this chain was rebalanced, the waiting pools are back in range, or the chain's data was missing for a day."
     }
 
     labels = {

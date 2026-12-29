@@ -2566,8 +2566,15 @@ test("a stalled chain stays open through a data gap", () => {
     "a data gap must not resolve a stalled chain",
   );
   assert(
-    /\bmissing_series_evals_to_resolve\s*=\s*60\b/.test(rule),
-    "a chain that disappears from the data must be held for an hour",
+    /\bmissing_series_evals_to_resolve\s*=\s*1440\b/.test(rule),
+    "a chain that disappears from the data must be held for a day",
+  );
+  // The promtool test covers the expression; this ties the rule to it.
+  assert(
+    /\bexpr\s*=\s*local\.chain_rebalance_stall_promql\b/.test(rule) &&
+      /\bparams\s*=\s*\[1\],\s*type\s*=\s*"gt"/.test(rule) &&
+      /\bfor\s*=\s*"5m"/.test(rule),
+    "the rule must fire when the stall ratio passes 1 for 5m",
   );
 
   // Under KeepLast an empty query freezes the rule, so every query needs a

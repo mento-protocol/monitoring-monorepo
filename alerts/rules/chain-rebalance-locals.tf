@@ -16,7 +16,7 @@ locals {
   # Hours a needed rebalance may take before the chain counts as stalled.
   # Derived from `mento_pool_last_rebalanced_at` and
   # `mento_pool_deviation_breach_start`, 2026-08-31 to 2026-12-29, 5m steps:
-  #   celo (42220)   860 waits, p98  8h, p99 18h, 4 above 24h
+  #   celo (42220)   860 waits, p98  8h, p99 18h, 5 above 24h
   #   monad (143)    379 waits, p98 34h, p99 49h, 7 above 36h
   #   polygon (137)   37 waits, too few for percentiles, 4 above 72h
   # Replayed over the last 60 of those days this fires 9 times in total (4 Celo,
