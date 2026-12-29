@@ -22,7 +22,7 @@ const script = fileURLToPath(
   new URL("./tier2-light-forensic.mjs", import.meta.url),
 );
 
-function runOffline(scenario, { args = [], failedBefore } = {}) {
+function runOffline(scenario, { args = [], failedBefore, exitCode = 0 } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), "tier2-offline-"));
   try {
     const file = join(cwd, "state.json");
@@ -57,7 +57,7 @@ function runOffline(scenario, { args = [], failedBefore } = {}) {
         },
       },
     );
-    expect(run.status, run.stderr).toBe(0);
+    expect(run.status, run.stderr).toBe(exitCode);
     return {
       ...JSON.parse(readFileSync(file, "utf8")),
       failed: existsSync(failedFile)
@@ -76,6 +76,13 @@ const arkhamLabel = {
   source: "arkham",
   updatedAt: "2026-01-01T00:00:00Z",
 };
+const refreshed = {
+  ...arkhamLabel,
+  name: "Refreshed",
+  tags: ["exchange"],
+  notes: "From the refresh",
+  updatedAt: "2026-02-02T00:00:00Z",
+};
 const humanLabel = {
   name: "Human name",
   tags: ["vip"],
@@ -86,11 +93,12 @@ const humanLabel = {
 
 describe("tier2-light-forensic", () => {
   it("leaves an address open when its counterparties cannot be fetched", () => {
-    const { intel_deep, stdout } = runOffline({
+    const { intel_deep, failed, stdout } = runOffline({
       labels: { [ADDRESS]: arkhamLabel },
       counterpartiesStatus: 500,
     });
     expect(intel_deep).toEqual({});
+    expect(failed.sort()).toEqual([ADDRESS, CLUSTER_DEPLOYER]);
     expect(stdout).toMatch(/errors:\s+[1-9]/);
   });
 
@@ -135,13 +143,6 @@ describe("tier2-light-forensic", () => {
   });
 
   it("merges its tags when another refresh changed the label during the run", () => {
-    const refreshed = {
-      ...arkhamLabel,
-      name: "Refreshed",
-      tags: ["exchange"],
-      notes: "From the refresh",
-      updatedAt: "2026-02-02T00:00:00Z",
-    };
     const { labels } = runOffline({
       labels: { [ADDRESS]: arkhamLabel },
       editedMeanwhile: { [ADDRESS]: refreshed },
@@ -150,8 +151,20 @@ describe("tier2-light-forensic", () => {
       name: "Refreshed",
       notes: "From the refresh",
     });
-    expect(labels[ADDRESS].tags).toContain("exchange");
+    expect(labels[ADDRESS].tags).toEqual(["exchange", "derived-tag"]);
     expect(labels[ADDRESS].updatedAt).not.toBe(refreshed.updatedAt);
+  });
+
+  it("starts an address over when the run dies before its tags are merged", () => {
+    const { intel_deep } = runOffline(
+      {
+        labels: { [ADDRESS]: arkhamLabel },
+        editedMeanwhile: { [ADDRESS]: refreshed },
+        failLabelReread: true,
+      },
+      { exitCode: 1 },
+    );
+    expect(intel_deep[ADDRESS]).toBeUndefined();
   });
 
   it("queues an address that failed before behind the untried ones", () => {

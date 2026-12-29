@@ -21,6 +21,7 @@ function run([command, ...args]) {
   }
   const [key, field, value] = args;
   if (command === "HGET") {
+    if (state.failLabelReread) throw new Error("connection reset");
     const row = state[key][field];
     return row ? JSON.stringify(row) : null;
   }
@@ -60,7 +61,12 @@ globalThis.fetch = async (url, init) => {
     return status === 200 ? respond({ ethereum: [] }) : respond({}, status);
   }
   if (target.startsWith("https://api.arkm.com/intelligence/address_enriched/"))
-    return respond({ ethereum: { arkhamLabel: { name: "Arkham name" } } });
+    return respond({
+      ethereum: {
+        arkhamLabel: { name: "Arkham name" },
+        populatedTags: [{ id: "derived-tag" }],
+      },
+    });
   if (target.startsWith("https://api.arkm.com/intelligence/"))
     return respond({}, 404);
   throw new Error(`Unexpected offline request ${target}`);

@@ -34,11 +34,12 @@ export function mergeTier2Label(derived, existing, now = () => new Date()) {
 }
 
 /**
- * Store the deep record and merge this pass's tags into the label. `existing`
+ * Merge this pass's tags into the label, then store the deep record. `existing`
  * dates from the start of the run: a label someone added or edited since then
  * is never replaced. If the row changed but is still Arkham's (another refresh
- * ran), merge into the new version once, because the deep record already marks
- * the address as done. Returns the written label, or null when it was kept.
+ * ran), merge into the new version instead. The deep record marks the address
+ * as done, so it comes last: a run that dies earlier starts this address over.
+ * Returns the written label, or null when it was kept.
  */
 export async function writeTier2Result({
   pipeline,
@@ -47,22 +48,23 @@ export async function writeTier2Result({
   existing,
   deepJson,
 }) {
-  const saveDeep = ["HSET", "intel_deep", address, deepJson];
-  const entry = mergeTier2Label(derived, existing);
-  if (!entry) {
-    await pipeline([saveDeep]);
-    return null;
+  let written = null;
+  let current = existing;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const entry = mergeTier2Label(derived, current);
+    if (!entry) break;
+    const [reply] = await pipeline([
+      guardedLabelWrite(address, entry, current),
+    ]);
+    if (labelWasWritten(reply)) {
+      written = entry;
+      break;
+    }
+    const [row] = await pipeline([["HGET", "labels", address]]);
+    current = row?.result ? JSON.parse(row.result) : null;
+    // Deleted during the run: that was a person's decision too.
+    if (!current) break;
   }
-  const [reply] = await pipeline([
-    guardedLabelWrite(address, entry, existing),
-    saveDeep,
-  ]);
-  if (labelWasWritten(reply)) return entry;
-
-  const [row] = await pipeline([["HGET", "labels", address]]);
-  const latest = row?.result ? JSON.parse(row.result) : null;
-  if (!isArkhamSourced(latest)) return null;
-  const retried = mergeTier2Label(derived, latest);
-  const [retry] = await pipeline([guardedLabelWrite(address, retried, latest)]);
-  return labelWasWritten(retry) ? retried : null;
+  await pipeline([["HSET", "intel_deep", address, deepJson]]);
+  return written;
 }
