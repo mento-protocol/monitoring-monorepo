@@ -1,0 +1,24 @@
+{
+  "poolFeeds": {
+    "0x0196d1f4fda21fa442e53eaf18bf31282f6139f1": "COP/USD",
+    "0x0f61ba9c30ef7caee7e5cc1f96bffcb0f52ccd64": "CHF/USD",
+    "0x17ef04af0c52465694a841552fc2415169b1114c": "ZAR/USD",
+    "0x20869cf54ead821c45dfb2ab0c23d2e10fbb65a4": "CAD/USD",
+    "0x26076b9702885d475ac8c3db3bd9f250dc5a318b": "EUROC/EUR",
+    "0x43620310c2feadbfecfd71b5a93e6e28946d64a5": "XOF/USD",
+    "0x44d99a013a0dadbb4c06f9cc9397bfd3ac12b017": "GHS/USD",
+    "0x646bd504c3864ea5b8a6b6d25743721f61864a07": "AUD/USD",
+    "0x9db83be97c82912cb342407dd7b880983052b9c1": "BRL/USD",
+    "0xa1a8003936862e7a15092a91898d69fa8bce290c": "USDC/USD",
+    "0xab921d6ab1057601a9ae19879b111fc381a2a8e9": "PHP/USD",
+    "0xbacee37d31b9f022ef5d232b9fd53f05a531c169": "KES/USD",
+    "0xc13d42556f1baeab4a8600c735afcd5344048d3c": "NGN/USD",
+    "0xe06c10c63377cd098b589c0b90314bfb55751558": "USDT/USD",
+    "0xf4f9bbda9cd6841fcb9b1510f9269e2db42a6e3a": "EUR/USD",
+    "0xf590b62f9cfcc6409075b1ecac8176fe25744b88": "GBP/USD",
+    "0xfde35b45cbd2504fb5dc514f007bc2de27034274": "JPY/USD"
+  },
+  "breakerDependencyFeeds": {
+    "0x40dc8528167557353fdcd98548ab2139a670dd0b": "EUR/XOF"
+  }
+}

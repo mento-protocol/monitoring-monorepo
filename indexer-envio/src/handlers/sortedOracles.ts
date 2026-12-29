@@ -4,6 +4,7 @@
 
 import type { EvmOnEventContext, OracleSnapshot, Pool } from "envio";
 import { indexer } from "../indexer.js";
+import { medianUpdatedWhere, oracleReportedWhere } from "../celoRateFeeds.js";
 import { eventId, asAddress, asBigInt, isVirtualPool } from "../helpers.js";
 import {
   computePriceDifference,
@@ -366,7 +367,11 @@ async function processOracleReportedPool(
 // ---------------------------------------------------------------------------
 
 indexer.onEvent(
-  { contract: "SortedOracles", event: "OracleReported" },
+  {
+    contract: "SortedOracles",
+    event: "OracleReported",
+    where: oracleReportedWhere,
+  },
   async ({ event, context }) => {
     const rateFeedID = asAddress(event.params.token);
     const blockNumber = asBigInt(event.block.number);
@@ -523,7 +528,11 @@ indexer.onEvent(
 // ---------------------------------------------------------------------------
 
 indexer.onEvent(
-  { contract: "SortedOracles", event: "MedianUpdated" },
+  {
+    contract: "SortedOracles",
+    event: "MedianUpdated",
+    where: medianUpdatedWhere,
+  },
   // eslint-disable-next-line max-lines-per-function -- Existing median handler coordinates pool fan-out and breaker mirrors.
   async ({ event, context }) => {
     const rateFeedID = asAddress(event.params.token);

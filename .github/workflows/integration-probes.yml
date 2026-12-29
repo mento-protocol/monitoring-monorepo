@@ -40,3 +40,14 @@ jobs:
           name: integration-probes
           path: reports/integration-probes/latest.json
           if-no-files-found: ignore
+
+  pool-rate-feeds:
+    name: Check that every Celo pool has an indexed rate feed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NEXT_PUBLIC_HASURA_URL: ${{ vars.NEXT_PUBLIC_HASURA_URL }}
+      INTEGRATION_PROBES_HASURA_URL: ${{ secrets.INTEGRATION_PROBES_HASURA_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node indexer-envio/scripts/checkPoolRateFeeds.mjs
