@@ -21,13 +21,13 @@
 #     A healthy market stays Normal, so a missing gauge alone never pages. This
 #     is only safe while the query returns a value for a healthy market:
 #     otherwise "all fine" reads as NoData and an open alert never closes.
-#   - SystemParams bridges at most 6 minutes in its query and keeps `OK`. It may
-#     only speak for a fresh CDP publication (ADR 0052), and `KeepLast` would let
-#     a pending alert fire on old data. It requires the unlabeled
-#     `mento_cdp_last_successful_poll` marker to have a non-negative age below 90
-#     seconds. The marker advances only after a successful CDP query and complete
-#     publication; it does not use the FPMM-owned bridge-last-poll gauge or poll
-#     error labels.
+#   - SystemParams carries its last value for 6 minutes in the query and keeps
+#     `OK`. A sample counts only under a fresh CDP publication (ADR 0052): the
+#     unlabeled `mento_cdp_last_successful_poll` marker must have a non-negative
+#     age below 90 seconds. So the alert can rest on a poll about 7.5 minutes
+#     old, then it closes. `KeepLast` would have no such limit. The marker
+#     advances only after a successful CDP query and complete publication; it
+#     does not use the FPMM-owned bridge-last-poll gauge or poll error labels.
 #   - Liquidations, redemptions and shortfall keep `OK`. Their `increase()`
 #     windows of 1h and 6h bridge a short gap by themselves, and once a whole
 #     window has no data the event is older than the alert claims.
