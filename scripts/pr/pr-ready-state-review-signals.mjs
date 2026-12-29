@@ -56,6 +56,13 @@ export function isReviewBotLogin(login) {
   return REVIEW_BOT_LOGINS.has(String(login ?? "").toLowerCase());
 }
 
+export function isBotAuthor(author) {
+  const login = String(author?.login ?? "");
+  return (
+    author?.type === "Bot" || login.endsWith("[bot]") || isReviewBotLogin(login)
+  );
+}
+
 function isBotApproverLogin(login) {
   return login === BOT_APPROVER || login === BOT_APPROVER_LOGIN;
 }
