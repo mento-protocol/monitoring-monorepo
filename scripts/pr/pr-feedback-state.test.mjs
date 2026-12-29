@@ -974,6 +974,15 @@ test("blocks on a finding that only links to or names another commit", () => {
     blockingCount(`Broken since the last reviewed commit ${other}`),
     1,
   );
+  const quoted = `Reviewed commit ${other.slice(0, 7)}`;
+  assertEqual(blockingCount(`> ${quoted}`), 1, "block quote");
+  assertEqual(blockingCount(`\`\`\`text\n${quoted}\n\`\`\``), 1, "fence");
+  assertEqual(blockingCount(`~~~\n${quoted}`), 1, "open fence");
+  assertEqual(
+    blockingCount(`\`\`\`\ncode\n\`\`\`\n${quoted}`),
+    0,
+    "statement after a fence",
+  );
   const codex = { author: "chatgpt-codex-connector[bot]" };
   const marker = (code, security) =>
     `<!-- codex-review-state:v1 {"code_review":{"commit_sha":"${code}"},"security_review":{"commit_sha":"${security}"}} -->`;

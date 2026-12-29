@@ -49,12 +49,14 @@ function commentTimestamp(comment) {
 // marker. A commit that a finding only links to or mentions says nothing about
 // which head the review is for.
 const REVIEWED_COMMIT_LINE =
-  /^[\s>*_-]*reviewed\s+(?:for\s+)?commit[:*`\s]+([0-9a-f]{7,40})\b/gim;
+  /^ {0,3}[*_]*reviewed[ \t]+(?:for\s+)?commit[:*`\s]+([0-9a-f]{7,40})\b/gim;
+// Fenced code, up to the end of the text when it is never closed.
+const FENCED_CODE = /^ {0,3}(```|~~~)[\s\S]*?(?:^ {0,3}\1|(?![\s\S]))/gm;
 const CODEX_STATE_MARKER = /^<!--\s*codex-review-state:v\d+\s.*?-->/gms;
 const MARKER_COMMIT = /"commit_sha"\s*:\s*"([0-9a-f]{40})"/gi;
 
 function reviewedCommitShas(comment) {
-  const body = String(comment.body ?? "");
+  const body = String(comment.body ?? "").replace(FENCED_CODE, "");
   const markers = isCodexLogin(comment.author)
     ? (body.match(CODEX_STATE_MARKER) ?? []).join("\n")
     : "";
