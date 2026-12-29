@@ -160,12 +160,13 @@ function classifyStalledRuns({
         continue;
       }
 
-      const createdAt = new Date(run.created_at);
-      if (Number.isNaN(createdAt.getTime())) {
+      // A re-run keeps created_at; run_started_at is when it was queued again.
+      const queuedAt = new Date(run.run_started_at ?? run.created_at);
+      if (Number.isNaN(queuedAt.getTime())) {
         continue;
       }
 
-      const ageMs = now.getTime() - createdAt.getTime();
+      const ageMs = now.getTime() - queuedAt.getTime();
       if (ageMs < staleMs) {
         continue;
       }

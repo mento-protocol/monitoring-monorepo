@@ -113,12 +113,20 @@ const runsByWorkflow = new Map([
         status: "waiting",
         created_at: "2026-07-07T09:00:00Z",
       },
+      {
+        // An old run that someone re-ran a moment ago is not stuck.
+        ...staleQueuedRun,
+        id: 104,
+        run_number: 45,
+        run_started_at: "2026-07-07T11:59:00Z",
+      },
     ],
   ],
 ]);
 const jobsByRun = new Map([
   [101, []],
   [102, []],
+  [104, []],
   [103, [{ id: 1, status: "in_progress", started_at: "2026-07-07T09:05:00Z" }]],
 ]);
 
