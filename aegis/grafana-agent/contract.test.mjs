@@ -1663,15 +1663,52 @@ test('immutable verifier must prove the retired seed path is absent', () => {
   expectFailure(files, /immutable verifier must fail closed while proving/u);
 });
 
-test('Alloy may listen on loopback only', () => {
-  for (const [from, to] of [
-    ['ALLOY_ADDR="127.0.0.1:12345"', 'ALLOY_ADDR="0.0.0.0:12345"'],
-    ['listen-addr="${ALLOY_ADDR}"', 'listen-addr="0.0.0.0:${PORT}"'],
-    ['    --server.http.listen-addr="${ALLOY_ADDR}" \\\n', ''],
-  ]) {
+function expectEntrypointFailure(edits, pattern) {
+  for (const [from, to] of edits) {
     const files = sourceFiles();
     assert.ok(files.entrypoint.includes(from), from);
     files.entrypoint = files.entrypoint.replace(from, () => to);
-    expectFailure(files, /Alloy must listen on loopback only/u);
+    expectFailure(files, pattern);
   }
+}
+
+test('Alloy may listen on loopback only', () => {
+  const address = 'ALLOY_ADDR="127.0.0.1:12345"';
+  const flag = '    --server.http.listen-addr="${ALLOY_ADDR}" \\\n';
+  expectEntrypointFailure(
+    [
+      [address, 'ALLOY_ADDR="0.0.0.0:12345"'],
+      [address, `${address}\nALLOY_ADDR="0.0.0.0:12345"`],
+      [flag, '    --server.http.listen-addr="0.0.0.0:${PORT}" \\\n'],
+      [flag, `${flag}    --server.http.listen-addr 0.0.0.0:9999 \\\n`],
+      [flag, ''],
+    ],
+    /Alloy must listen on loopback only/u,
+  );
+});
+
+test('the public listener may only run the health handler', () => {
+  const handler = 'SYSTEM:/usr/local/bin/passive-health.sh &\n';
+  expectEntrypointFailure(
+    [
+      [handler, '"TCP:${ALLOY_ADDR}" &\n'],
+      [handler, 'SYSTEM:/usr/local/bin/missing.sh &\n'],
+      [
+        handler,
+        `${handler}  socat TCP-LISTEN:8081,fork "TCP:\${ALLOY_ADDR}" &\n`,
+      ],
+      ['reuseaddr,fork,', 'reuseaddr,'],
+    ],
+    /public listener must hand every request to the health handler/u,
+  );
+});
+
+test('Alloy receives every Grafana Cloud credential', () => {
+  expectEntrypointFailure(
+    ['ENDPOINT', 'USERNAME', 'PASSWORD'].map((name) => [
+      `GRAFANA_AGENT_${name}="\${GRAFANA_AGENT_${name}}" \\\n    `,
+      '',
+    ]),
+    /Alloy must receive all three Grafana Cloud credentials/u,
+  );
 });

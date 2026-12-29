@@ -116,7 +116,8 @@ test('activation requires an exhaustive inventory with every peer stopped', () =
 
 // Runs the real supervisor loop with one answer per poll: "ok", "fail" (the
 // API cannot be read), "garbled", the same for one request only, "peer" (another version serves) or "moved"
-// (the traffic went to another version). Returns what the loop did, in order.
+// (the traffic went to another version). "+crash" after an answer ends the
+// listener during that poll. Returns what the loop did, in order.
 function superviseThrough(polls) {
   const run = spawnSync(
     'sh',
@@ -135,8 +136,12 @@ curl() {
     *) printf '%s' '{"split":{"allocations":{"target":1}}}' ;;
   esac
 }
-serve_health() { health_target=$1; }
-start_alloy() { alloy_pid=$$; echo "start@$poll"; }
+serve_health() {
+  [ "$health_target:$health_pid" = "$1:up" ] || echo "serve\${1:+ alloy}@$poll"
+  health_target=$1
+  health_pid=up
+}
+start_alloy() { alloy_pid=$$; echo "start@$poll"; serve_health "$ALLOY_ADDR"; }
 stop_alloy() { [ -z "$alloy_pid" ] || echo "stop@$poll"; alloy_pid=""; }
 poll=1
 answers="$*"
@@ -144,6 +149,7 @@ answer="$1"
 sleep() {
   answers="\${answers#* }"
   answer="\${answers%% *}"
+  case "$answer" in *+crash) health_pid=""; answer="\${answer%+crash}" ;; esac
   [ "$answer" != end ] || { trap - EXIT; exit 0; }
   poll=$((poll + 1))
 }
@@ -162,33 +168,41 @@ main`,
 test('a running collector survives an unreadable activation state', () => {
   assert.deepEqual(
     superviseThrough(['ok', 'ok', 'ok', 'fail', 'garbled', 'fail', 'ok']),
-    ['start@3'],
+    ['serve@1', 'start@3', 'serve alloy@3'],
   );
 });
 
 for (const answer of ['token-fail', 'versions-fail', 'versions-garbled']) {
   test(`a running collector survives ${answer}`, () => {
     assert.deepEqual(superviseThrough(['ok', 'ok', 'ok', answer, 'ok']), [
+      'serve@1',
       'start@3',
+      'serve alloy@3',
     ]);
   });
 }
 
 test('a running collector stops at once when it may no longer collect', () => {
   assert.deepEqual(superviseThrough(['ok', 'ok', 'ok', 'moved']), [
+    'serve@1',
     'start@3',
+    'serve alloy@3',
     'stop@4',
+    'serve@4',
   ]);
   assert.deepEqual(superviseThrough(['ok', 'ok', 'ok', 'fail', 'peer']), [
+    'serve@1',
     'start@3',
+    'serve alloy@3',
     'stop@5',
+    'serve@5',
   ]);
 });
 
 test('starting still needs three readable answers in a row', () => {
   assert.deepEqual(
     superviseThrough(['ok', 'ok', 'fail', 'ok', 'ok', 'ok', 'ok']),
-    ['start@6'],
+    ['serve@1', 'start@6', 'serve alloy@6'],
   );
 });
 
@@ -200,6 +214,21 @@ test('passive mode satisfies container health but exposes an inactive sentinel',
   assert.equal(passive.status, 0, passive.stderr);
   assert.match(passive.stdout, /HTTP\/1\.1 200 OK/u);
   assert.match(passive.stdout, /collector-passive$/u);
+});
+
+test('the supervisor restarts a listener that died', () => {
+  assert.deepEqual(
+    superviseThrough(['ok+crash', 'ok+crash', 'ok', 'ok+crash']),
+    ['serve@1', 'serve@2', 'start@3', 'serve alloy@3', 'serve alloy@4'],
+  );
+});
+
+test('the handler reads all request headers and nothing after them', () => {
+  const run = spawnSync('sh', ['-c', 'sh "$1"; cat', 'sh', passiveHealth], {
+    encoding: 'utf8',
+    input: 'GET /-/healthy HTTP/1.1\r\nHost: localhost\r\nA: b\r\n\r\nrest',
+  });
+  assert.match(run.stdout, /collector-passiverest$/u);
 });
 
 // Answers one request like the public listener does while Alloy runs. The
