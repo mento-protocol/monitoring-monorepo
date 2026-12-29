@@ -6,8 +6,16 @@
 # root policy and sends straight to the Slack contact points defined in
 # contact-points.tf.
 #
-# `no_data_state = "OK"` on every rule: absence of data shouldn't fire here,
-# that's what the separate metrics-bridge rule group is for.
+# `no_data_state = "OK"` unless a rule says otherwise: absence of data shouldn't
+# fire here, that's what the separate metrics-bridge rule group is for.
+#
+# `Deviation Breach` and `Rebalancer Stale` use `KeepLast` instead. Their open
+# alerts describe a pool that stays out of range for days, and with `OK` any
+# data gap longer than the recovery hold closed them as if the pool had
+# recovered. `KeepLast` freezes the rule for the length of the gap: an open alert
+# stays open and `Metrics Bridge Not Reporting` reports the outage itself. It is
+# only safe while every query of the rule returns a series for a healthy pool.
+# Otherwise "all pools are fine" reads as NoData too and the alert never closes.
 #
 # ALERT THRESHOLD MIRRORS — the bare `1.05` (deviation alert line), `0.2` (pool
 # depletion critical side share) and `0.1` (pool depletion page side share)
@@ -493,10 +501,10 @@ resource "grafana_rule_group" "fpmms_deviation" {
   # KPI 2 warn: more than 5% past the rebalance boundary, sustained for
   # > 15 min. The 15m hold smooths weekend flicker on FX pools.
   #
-  # `keep_firing_for = "30m"` holds an open breach across a short gap in the
-  # ratio series. Without it a gap of a few minutes resolved the alert ("Alert
-  # Stopped") and the next sample opened a fresh one 15 minutes later, so one
-  # breach posted as several. A pool that genuinely recovers still resolves,
+  # A gap that empties a whole query holds the alert for as long as it lasts
+  # (`KeepLast`, see the file header). `keep_firing_for = "30m"` covers a ratio
+  # that dips under the line and comes back. Without it one breach posted as
+  # several. A pool that genuinely recovers still resolves,
   # 30 minutes late. A labelled series that vanishes entirely is resolved by
   # Grafana's separate missing-series counter, which bypasses
   # `keep_firing_for` (ADR 0097), so pin that counter to 30 evaluations of the
@@ -508,7 +516,7 @@ resource "grafana_rule_group" "fpmms_deviation" {
     keep_firing_for                 = "30m"
     missing_series_evals_to_resolve = 30
     exec_err_state                  = "Error"
-    no_data_state                   = "OK"
+    no_data_state                   = "KeepLast"
 
     annotations = {
       summary          = local.deviation_warning_summary_annotation
@@ -549,7 +557,7 @@ resource "grafana_rule_group" "fpmms_deviation" {
       }
       model = jsonencode({
         refId   = "BreachAge"
-        expr    = "(time() - mento_pool_deviation_breach_start) and on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start > 0)"
+        expr    = local.deviation_breach_age_promql
         instant = true
       })
     }
@@ -1194,15 +1202,19 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
     # A rebalancer that acts once and stalls again flips this rule in and out of
     # Alerting, and each flip re-notifies #alerts-critical. Hold the incident
     # open for an hour so one stalled rebalancer reads as one incident.
-    keep_firing_for = "1h"
-    exec_err_state  = "Error"
-    no_data_state   = "OK"
+    # A pool that disappears from the data while others still report takes
+    # Grafana's missing-series path, which bypasses `keep_firing_for` (ADR 0097).
+    # 60 evaluations of the 60s group interval give it the same hour.
+    keep_firing_for                 = "1h"
+    missing_series_evals_to_resolve = 60
+    exec_err_state                  = "Error"
+    no_data_state                   = "KeepLast"
 
     annotations = {
-      summary          = "Rebalancer hasn't acted{{ if $values.BreachAge }} despite {{ humanizeDuration $values.BreachAge.Value }} of ongoing threshold breach{{ else }} despite ongoing threshold breach{{ end }}."
+      summary          = "Rebalancer hasn't acted{{ if and $values.BreachAge (gt $values.BreachAge.Value 0.0) }} despite {{ humanizeDuration $values.BreachAge.Value }} of ongoing threshold breach{{ else }} despite ongoing threshold breach{{ end }}."
       resolved_title   = "Rebalancer healthy again"
       resolved_summary = "The pool was rebalanced or the breach cleared."
-      last_rebalance   = "{{ if and $values.A $values.LastRebalancedAt (gt $values.LastRebalancedAt.Value 0.0) }}{{ humanizeDuration $values.A.Value }} ago{{ else if and $values.LastRebalancedAt (eq $values.LastRebalancedAt.Value 0.0) }}Never{{ end }}"
+      last_rebalance   = "{{ if and $values.IdleAge $values.LastRebalancedAt (gt $values.LastRebalancedAt.Value 0.0) }}{{ humanizeDuration $values.IdleAge.Value }} ago{{ else if and $values.LastRebalancedAt (eq $values.LastRebalancedAt.Value 0.0) }}Never{{ end }}"
       root_cause       = local.deviation_rebalance_reason_annotation
     }
 
@@ -1213,7 +1225,9 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
 
     # A = seconds since last rebalance, filtered to only the pools where all
     # four fire conditions hold (breach active, breach > 24h, idle > 24h).
-    # This is the threshold driver — `gt 0` means "any series returned".
+    # Every other pool reads 0. This is the threshold driver — `gt 0` means "the
+    # conditions hold". The 0 matters: without it the query is empty when no pool
+    # is stale, and `KeepLast` would then hold a recovered alert open forever.
     #
     # No `last_rebalanced_at > 0` guard on purpose: a pool that has NEVER
     # been rebalanced while sitting in an active breach is the strongest
@@ -1231,7 +1245,7 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
       model = jsonencode({
         refId = "A"
         expr = format(
-          "%s unless (%s)",
+          "(%s unless (%s)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start * 0)",
           join(" and ", [
             "(time() - mento_pool_last_rebalanced_at)",
             "(mento_pool_deviation_breach_start > 0)",
@@ -1242,6 +1256,22 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
           ]),
           local.fx_rebalancer_stale_suppressed_breach_start_promql,
         )
+        instant = true
+      })
+    }
+
+    # IdleAge = seconds since the last rebalance for every pool, for the Last
+    # Rebalance row. A carries the same number only while the conditions hold.
+    data {
+      ref_id         = "IdleAge"
+      datasource_uid = var.prometheus_datasource_uid
+      relative_time_range {
+        from = local.instant_query_range_seconds
+        to   = 0
+      }
+      model = jsonencode({
+        refId   = "IdleAge"
+        expr    = "time() - mento_pool_last_rebalanced_at"
         instant = true
       })
     }
@@ -1259,7 +1289,7 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
       }
       model = jsonencode({
         refId   = "BreachAge"
-        expr    = "(time() - mento_pool_deviation_breach_start) and on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start > 0)"
+        expr    = local.deviation_breach_age_promql
         instant = true
       })
     }
