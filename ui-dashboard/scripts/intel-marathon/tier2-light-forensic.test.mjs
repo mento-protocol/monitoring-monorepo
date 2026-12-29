@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,10 +22,15 @@ const script = fileURLToPath(
   new URL("./tier2-light-forensic.mjs", import.meta.url),
 );
 
-function runOffline(scenario) {
+function runOffline(scenario, { args = [], failedBefore } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), "tier2-offline-"));
   try {
     const file = join(cwd, "state.json");
+    const failedFile = join(cwd, ".intel-marathon/tier2-failed.json");
+    if (failedBefore) {
+      mkdirSync(join(cwd, ".intel-marathon"));
+      writeFileSync(failedFile, JSON.stringify(failedBefore));
+    }
     writeFileSync(
       file,
       JSON.stringify({
@@ -31,7 +43,7 @@ function runOffline(scenario) {
     );
     const run = spawnSync(
       process.execPath,
-      ["--import", offlinePreload, script],
+      ["--import", offlinePreload, script, ...args],
       {
         cwd,
         encoding: "utf8",
@@ -46,7 +58,13 @@ function runOffline(scenario) {
       },
     );
     expect(run.status, run.stderr).toBe(0);
-    return { ...JSON.parse(readFileSync(file, "utf8")), stdout: run.stdout };
+    return {
+      ...JSON.parse(readFileSync(file, "utf8")),
+      failed: existsSync(failedFile)
+        ? JSON.parse(readFileSync(failedFile, "utf8"))
+        : [],
+      stdout: run.stdout,
+    };
   } finally {
     rmSync(cwd, { recursive: true });
   }
@@ -114,5 +132,46 @@ describe("tier2-light-forensic", () => {
       editedMeanwhile: { [CLUSTER_DEPLOYER]: humanLabel },
     });
     expect(labels[CLUSTER_DEPLOYER]).toEqual(humanLabel);
+  });
+
+  it("merges its tags when another refresh changed the label during the run", () => {
+    const refreshed = {
+      ...arkhamLabel,
+      name: "Refreshed",
+      tags: ["exchange"],
+      notes: "From the refresh",
+      updatedAt: "2026-02-02T00:00:00Z",
+    };
+    const { labels } = runOffline({
+      labels: { [ADDRESS]: arkhamLabel },
+      editedMeanwhile: { [ADDRESS]: refreshed },
+    });
+    expect(labels[ADDRESS]).toMatchObject({
+      name: "Refreshed",
+      notes: "From the refresh",
+    });
+    expect(labels[ADDRESS].tags).toContain("exchange");
+    expect(labels[ADDRESS].updatedAt).not.toBe(refreshed.updatedAt);
+  });
+
+  it("queues an address that failed before behind the untried ones", () => {
+    // The deployer ranks first, so without the list it takes the only slot.
+    const { intel_deep, failed } = runOffline(
+      {
+        labels: { [ADDRESS]: arkhamLabel },
+        failing: CLUSTER_DEPLOYER,
+        counterpartiesStatus: 500,
+      },
+      { args: ["--limit", "1"], failedBefore: [CLUSTER_DEPLOYER] },
+    );
+    expect(Object.keys(intel_deep)).toEqual([ADDRESS]);
+    expect(failed).toEqual([CLUSTER_DEPLOYER]);
+  });
+
+  it("retries a failed address that is no longer a candidate, then forgets it", () => {
+    const gone = `0x${"2".repeat(40)}`;
+    const { intel_deep, failed } = runOffline({}, { failedBefore: [gone] });
+    expect(intel_deep[gone]).toBeDefined();
+    expect(failed).toEqual([]);
   });
 });

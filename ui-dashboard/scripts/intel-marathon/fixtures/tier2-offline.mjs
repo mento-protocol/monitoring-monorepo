@@ -20,6 +20,10 @@ function run([command, ...args]) {
     return unchanged ? [] : [field];
   }
   const [key, field, value] = args;
+  if (command === "HGET") {
+    const row = state[key][field];
+    return row ? JSON.stringify(row) : null;
+  }
   if (command === "HSETNX" && state[key][field]) return 0;
   state[key][field] = JSON.parse(value);
   return 1;
@@ -49,9 +53,11 @@ globalThis.fetch = async (url, init) => {
     return respond(JSON.parse(init.body).map((c) => ({ result: run(c) })));
   if (target.startsWith("https://api.arkm.com/counterparties/")) {
     Object.assign(state.labels, state.editedMeanwhile);
-    return state.counterpartiesStatus === 200
-      ? respond({ ethereum: [] })
-      : respond({}, state.counterpartiesStatus);
+    const status =
+      state.failing && !target.includes(state.failing)
+        ? 200
+        : state.counterpartiesStatus;
+    return status === 200 ? respond({ ethereum: [] }) : respond({}, status);
   }
   if (target.startsWith("https://api.arkm.com/intelligence/address_enriched/"))
     return respond({ ethereum: { arkhamLabel: { name: "Arkham name" } } });

@@ -1,4 +1,8 @@
-import { isArkhamSourced } from "./tier1-writes.mjs";
+import {
+  guardedLabelWrite,
+  isArkhamSourced,
+  labelWasWritten,
+} from "./tier1-writes.mjs";
 
 /** The label row for a Tier 2 result, or null when `existing` is a manual
  * label, which this pass must not touch. */
@@ -27,4 +31,38 @@ export function mergeTier2Label(derived, existing, now = () => new Date()) {
     createdAt: existing?.createdAt ?? timestamp,
     updatedAt: timestamp,
   };
+}
+
+/**
+ * Store the deep record and merge this pass's tags into the label. `existing`
+ * dates from the start of the run: a label someone added or edited since then
+ * is never replaced. If the row changed but is still Arkham's (another refresh
+ * ran), merge into the new version once, because the deep record already marks
+ * the address as done. Returns the written label, or null when it was kept.
+ */
+export async function writeTier2Result({
+  pipeline,
+  address,
+  derived,
+  existing,
+  deepJson,
+}) {
+  const saveDeep = ["HSET", "intel_deep", address, deepJson];
+  const entry = mergeTier2Label(derived, existing);
+  if (!entry) {
+    await pipeline([saveDeep]);
+    return null;
+  }
+  const [reply] = await pipeline([
+    guardedLabelWrite(address, entry, existing),
+    saveDeep,
+  ]);
+  if (labelWasWritten(reply)) return entry;
+
+  const [row] = await pipeline([["HGET", "labels", address]]);
+  const latest = row?.result ? JSON.parse(row.result) : null;
+  if (!isArkhamSourced(latest)) return null;
+  const retried = mergeTier2Label(derived, latest);
+  const [retry] = await pipeline([guardedLabelWrite(address, retried, latest)]);
+  return labelWasWritten(retry) ? retried : null;
 }

@@ -26,9 +26,12 @@ import {
   existsSync,
   readFileSync,
 } from "node:fs";
-import { guardedLabelWrite, labelWasWritten } from "./tier1-writes.mjs";
-import { mergeTier2Label } from "./tier2-labels.mjs";
-import { selectTier2Queue } from "./tier2-queue.mjs";
+import { writeTier2Result } from "./tier2-labels.mjs";
+import {
+  openFailureList,
+  orderByEarlierFailure,
+  selectTier2Queue,
+} from "./tier2-queue.mjs";
 
 const ARKHAM_BASE = "https://api.arkm.com";
 const HASURA_URL = "https://indexer.hyperindex.xyz/2f3dd15/v1/graphql";
@@ -523,7 +526,11 @@ async function main() {
   const progressFile = `${OUT_DIR}/tier2-progress.jsonl`;
 
   // Resume: skip addresses already in intel_deep.
-  const ranked = await buildCandidateSet();
+  const failures = openFailureList(`${OUT_DIR}/tier2-failed.json`);
+  const ranked = orderByEarlierFailure(
+    await buildCandidateSet(),
+    failures.failed,
+  );
   writeFileSync(
     `${OUT_DIR}/tier2-candidates.json`,
     JSON.stringify(ranked, null, 2),
@@ -549,7 +556,7 @@ async function main() {
   let attested = 0;
   let nullCount = 0;
   let errorCount = 0;
-  let labelSkipped = 0;
+  let labelKept = 0;
   let skipResume = prefilteredResume;
 
   for (const candidate of queue) {
@@ -591,6 +598,7 @@ async function main() {
     // unknown must stay out of intel_deep for the next run to retry it.
     if (cpError) {
       errorCount++;
+      failures.add(address);
       console.warn(`  ⚠ ${address} not saved: ${cpError}`);
       await sleep(HEAVY_SPACING_MS);
       continue;
@@ -681,27 +689,18 @@ async function main() {
       derived.tags.length > 0 ||
       derived.arkhamTags.length > 0
     ) {
-      const existingEntry = existingLabels[address];
-      const newEntry = mergeTier2Label(derived, existingEntry);
-      if (newEntry) {
-        // `existingLabels` dates from the start of the run: a label someone
-        // added or edited since then wins.
-        const [labelReply] = await pipeline([
-          guardedLabelWrite(address.toLowerCase(), newEntry, existingEntry),
-          ["HSET", "intel_deep", address.toLowerCase(), deepJson],
-        ]);
-        if (labelWasWritten(labelReply)) {
-          existingLabels[address] = newEntry;
-          if (derived.name) attested++;
-        } else {
-          labelSkipped++;
-          console.warn(`  ⚠ ${address} label changed during the run, kept`);
-        }
+      const written = await writeTier2Result({
+        pipeline,
+        address: address.toLowerCase(),
+        derived,
+        existing: existingLabels[address],
+        deepJson,
+      });
+      if (written) {
+        existingLabels[address] = written;
+        if (derived.name) attested++;
       } else {
-        // Manual label — don't touch labels, but store deep data.
-        await pipeline([
-          ["HSET", "intel_deep", address.toLowerCase(), deepJson],
-        ]);
+        labelKept++;
       }
     } else {
       // No derived attribution — still store deep for completeness.
@@ -719,6 +718,7 @@ async function main() {
       }) + "\n",
     );
 
+    failures.remove(address);
     processed++;
     if (processed % 10 === 0) {
       const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
@@ -738,7 +738,9 @@ async function main() {
   console.log(`  attested:     ${attested}`);
   console.log(`  null:         ${nullCount}`);
   console.log(`  errors:       ${errorCount} (not saved, retried next run)`);
-  console.log(`  label kept:   ${labelSkipped} (changed during the run)`);
+  console.log(
+    `  label kept:   ${labelKept} (manual, or changed during the run)`,
+  );
   console.log(`  skipResume:   ${skipResume}`);
   console.log(`  raw:          ${rawFile}`);
 }
