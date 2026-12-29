@@ -53,7 +53,8 @@ but this module does not use it yet. Instead it:
 
 1. hashes the name, network, lowercased addresses, normalized endpoint, signing
    secret, compression, and Safe plus extra event hashes;
-2. pauses and deletes the old webhook when that hash changes;
+2. deletes the old webhook when that hash changes, with a script that pauses and
+   deletes it as a fallback when it is still in Terraform state;
 3. removes only the matching chain instance from Terraform state; and
 4. creates a replacement through the `evmContractEvents` template.
 
@@ -66,9 +67,8 @@ changes still replace webhooks:
 - a changed set of watched pool addresses: the Polygon webhook;
 - a regenerated `event-hashes.json` or a rotated signing secret: all webhooks.
 
-Rotating the QuickNode API key pauses every live webhook without recreating it
-([#2768](https://github.com/mento-protocol/monitoring-monorepo/issues/2768)).
-Until that is fixed, resume them right after such an apply.
+Rotating the QuickNode API key leaves every webhook alone: the key is only the
+credential for calls to QuickNode, so do not make it a resource trigger.
 
 `update_path` and `update_method` are deliberately absent. Do not add them: the
 REST provider would send its own update request, which this module has not been

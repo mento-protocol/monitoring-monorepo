@@ -6,7 +6,6 @@ import { validateTerraformSourceSurfaces } from "./surfaces.mjs";
 const EXECUTION_BLOCK_SHAPE_SPECIFICATIONS = [
   "alerts/infra/onchain-event-handler/local-dotenv-file.tf:terraform_data.env_file|22f732bd0222adbcdc2ede7f02062c342ac8e5702f9384f4550cef142848d0fd",
   "alerts/infra/onchain-event-listeners/main.tf:null_resource.pause_webhook_before_update|f5b86ba2e2be2c7f0460380e0c91a0e2d48e7876c3355ab212211b4ad68b3975",
-  "alerts/infra/onchain-event-listeners/main.tf:null_resource.pause_webhook_on_destroy|7caa7afc423d30f0342b969884e7bf486046ae0cdd7b2c3a37ff777c9f5ace24",
 ];
 
 const EXECUTION_FILE_SHAPE_SPECIFICATIONS = [
@@ -22,10 +21,6 @@ const EXECUTION_FILES_BY_BLOCK = new Map([
       "alerts/infra/scripts/manage-quicknode-webhook.sh",
     ],
   ],
-  [
-    "alerts/infra/onchain-event-listeners/main.tf:null_resource.pause_webhook_on_destroy",
-    ["alerts/infra/scripts/manage-quicknode-webhook.sh"],
-  ],
 ]);
 
 const ARBITRARY_HTTP_BLOCK_SHAPE_SPECIFICATIONS = [
@@ -40,7 +35,7 @@ const ARBITRARY_HTTP_BLOCK_SHAPE_SPECIFICATIONS = [
   "alerts/infra/ci-failures-channel.tf:restapi_object.ci_failures_channel|29d4af38f3fc629a2bb7e67aee05c62332beedfada399138cb3eb5cf2e28172b",
   "alerts/infra/ci-failures-channel.tf:restapi_object.ci_failures_channel_member|4f118c11ae6a5c173a43a020782ae490c2685f38b15ae41f225ecdc9d04cacff",
   "alerts/infra/ci-failures-channel.tf:restapi_object.ci_failures_invite_eng|e601b9798eeac0d0f56529c4d03d93d395784fb0361525887d09ecccbb1aedb6",
-  "alerts/infra/onchain-event-listeners/main.tf:restapi_object.multisig_webhook|be692b66ee68810af11c8133aeefb1d9f1f446d829a77965fb4cf78ab3101d6a",
+  "alerts/infra/onchain-event-listeners/main.tf:restapi_object.multisig_webhook|545d596a41e1dfa3a1de69e3930cf8b2972a40cfaac464f71b589a6db703b50b",
   "alerts/infra/providers.tf:provider.restapi.quicknode|90ac712a36e6674df8c8362fde76c2e36a2eeee3ed9af2a6cd1b8e38bc3a7f4b",
   "alerts/infra/providers.tf:provider.restapi.slack|8b4bc87d91939de3aab9a7286ca993d5bf86856916c5452737b1ef97483853ee",
   "governance-watchdog/infra/quicknode.tf:restapi_object.quicknode_webhook_governor|386d22a3358f747734e05a5e222b775f126892b4f2054a35be92f04c55195c48",

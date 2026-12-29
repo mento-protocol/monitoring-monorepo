@@ -1,6 +1,6 @@
 terraform {
-  # replace_triggered_by requires Terraform >= 1.2.0
-  required_version = ">= 1.2.0"
+  # `removed` blocks require Terraform >= 1.7.0
+  required_version = ">= 1.7.0"
   required_providers {
     restapi = {
       source                = "mastercard/restapi"

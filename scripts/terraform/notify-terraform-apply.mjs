@@ -9,13 +9,21 @@ const MAX_RESOURCE_LINES = 10;
 const MAX_TYPE_LINES = 8;
 const USER_AGENT = "mento-monitoring-terraform-apply-notifier";
 
-const ACTION_ORDER = ["destroy", "replace", "update", "create", "import"];
+const ACTION_ORDER = [
+  "destroy",
+  "replace",
+  "update",
+  "create",
+  "import",
+  "forget",
+];
 const ACTION_PHRASES = [
   ["will be destroyed", "destroy"],
   ["must be replaced", "replace"],
   ["will be updated in-place", "update"],
   ["will be created", "create"],
   ["will be imported", "import"],
+  ["will no longer be managed by Terraform", "forget"],
   ["will be read during apply", "read"],
 ];
 
@@ -70,7 +78,9 @@ function parseTerraformPlan(terraformPlan) {
   const resourceActions = [];
 
   for (const line of terraformPlan.split(/\r?\n/)) {
-    const match = line.match(/^\s*#\s+(.+?)\s+((?:will|must) be .+?)\s*$/);
+    const match = line.match(
+      /^\s*#\s+(.+?)\s+((?:will|must|will no longer) be .+?)\s*$/,
+    );
     if (!match) {
       continue;
     }
@@ -97,7 +107,13 @@ function parseTerraformPlan(terraformPlan) {
 
 function formatPlanCounts(counts, resourceActions) {
   if (counts) {
-    return `${counts.add} add, ${counts.change} change, ${counts.destroy} destroy`;
+    // Terraform's own counts leave out resources that it only forgets.
+    const forgotten = resourceActions.filter(
+      ({ action }) => action === "forget",
+    ).length;
+    return `${counts.add} add, ${counts.change} change, ${counts.destroy} destroy${
+      forgotten > 0 ? `, ${forgotten} forget` : ""
+    }`;
   }
 
   if (resourceActions.length > 0) {

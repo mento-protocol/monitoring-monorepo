@@ -37,6 +37,28 @@ Plan: 2 to add, 1 to change, 1 to destroy.
 
 const parsed = parseTerraformPlan(samplePlan);
 
+// Terraform's header for a `removed` block with `destroy = false`.
+const forgetPlan = parseTerraformPlan(`
+ # module.listeners["celo"].null_resource.helper will no longer be managed by Terraform, but will not be destroyed
+ # (destroy = false is set in the configuration)
+
+Plan: 0 to add, 0 to change, 0 to destroy.
+`);
+assert.deepEqual(forgetPlan.resourceActions, [
+  {
+    action: "forget",
+    address: 'module.listeners["celo"].null_resource.helper',
+    type: "null_resource",
+  },
+]);
+assert.match(
+  buildSlackPayload({
+    stackName: "alerts/infra",
+    parsedPlan: forgetPlan,
+  }).text,
+  /0 add, 0 change, 0 destroy, 1 forget/,
+);
+
 assert.deepEqual(parsed.counts, {
   add: 2,
   change: 1,
