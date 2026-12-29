@@ -18,7 +18,13 @@ function shippedRule(name) {
   return {
     expr: JSON.parse(block.match(/\bexpr\s*=\s*("[^\n]*")\n/)[1]),
     wait: block.match(/\bfor\s*=\s*"([^"]+)"/)[1],
-    below: Number(block.match(/params = \[([\d.]+)\], type = "lt"/)?.[1]),
+    threshold: block
+      .match(/params = \[([\d.]+)\], type = "(lt|gt)"/)
+      .slice(1)
+      .reverse()
+      .join(" ")
+      .replace("lt", "<")
+      .replace("gt", ">"),
   };
 }
 
@@ -76,7 +82,9 @@ function runPromtool(tests, groups) {
 }
 
 test("CDP System Parameters Not Loaded bridges a short gap and no more", () => {
-  const { expr, wait, below } = shippedRule("CDP System Parameters Not Loaded");
+  const { expr, wait, threshold } = shippedRule(
+    "CDP System Parameters Not Loaded",
+  );
   const alert = "SystemParams";
   const never = () => 0;
   const scenario = (name, input, expected) => ({
@@ -97,7 +105,7 @@ test("CDP System Parameters Not Loaded bridges a short gap and no more", () => {
         { 9: false, 10: true },
       ),
       scenario(
-        "five minutes without a successful poll do not restart the wait",
+        "five evaluations without a fresh poll do not restart the wait",
         { loaded: never, noPoll: [[3.5, 10]] },
         { 9: false, 10: true },
       ),
@@ -135,7 +143,7 @@ test("CDP System Parameters Not Loaded bridges a short gap and no more", () => {
     [
       {
         name: "cdps",
-        rules: [{ alert, expr: `(${expr}) < ${below}`, for: wait }],
+        rules: [{ alert, expr: `(${expr}) ${threshold}`, for: wait }],
       },
     ],
   );
@@ -161,9 +169,10 @@ test("CDP event queries bridge a short gap with their own window", () => {
     promql_expr_test: [
       ["32m", 1],
       ["34m", 1],
+      ["75m", 1],
       ["10h", 0],
     ].map(([eval_time, samples]) => ({
-      expr: `count(${shippedRule(name).expr} > 0)`,
+      expr: `count(${shippedRule(name).expr} ${shippedRule(name).threshold})`,
       eval_time,
       exp_samples: samples ? [{ labels: "{}", value: samples }] : [],
     })),

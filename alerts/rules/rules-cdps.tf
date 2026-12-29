@@ -15,12 +15,14 @@
 # `no_data_state = "OK"` that closed a firing alert and made a pending one wait
 # its whole `for` again, so each kind of rule bridges a short gap its own way:
 #
-#   - Shutdown, SP floor and SP thin use `KeepLast`. A firing alert keeps firing
-#     for as long as the data is missing. A pending one keeps its clock and can
-#     fire inside the gap, once `for` has passed since the breach was first seen.
-#     A healthy market stays Normal, so a missing gauge alone never pages. This
-#     is only safe while the query returns a value for a healthy market:
-#     otherwise "all fine" reads as NoData and an open alert never closes.
+#   - Shutdown, SP floor and SP thin use `KeepLast`. While the query returns
+#     nothing at all, a firing alert keeps firing without a time limit, and a
+#     pending one keeps its clock and fires once `for` has passed since the
+#     breach was first seen. So one sighting before an outage longer than `for`
+#     does fire. A healthy market stays Normal. If only one market's series
+#     disappears, Grafana closes that market's alert after its missing-series
+#     limit instead. `KeepLast` needs a query that returns a value for a healthy
+#     market: otherwise "all fine" reads as NoData and an alert never closes.
 #   - SystemParams carries its last value for 6 minutes in the query and keeps
 #     `OK`. A sample counts only under a fresh CDP publication (ADR 0052): the
 #     unlabeled `mento_cdp_last_successful_poll` marker must have a non-negative
@@ -32,13 +34,14 @@
 #     windows of 1h and 6h bridge a short gap by themselves, and once a whole
 #     window has no data the event is older than the alert claims.
 #
-# The gap itself is reported elsewhere: `Metrics Bridge Not Reporting` when the
+# A long gap is reported elsewhere: `Metrics Bridge Not Reporting` when the
 # bridge or its scrape stops (every `mento_cdp_*` gauge comes from the same
 # process and scrape as its marker), `Metrics Bridge Poll Errors` when only the
-# CDP query or update fails. Then the gauges keep their last value and only the
-# SystemParams rule loses its data.
+# CDP query or update keeps failing. Then the gauges keep their last value until
+# the bridge restarts. Nothing reports a successful CDP query without markets.
 #
 # `exec_err_state = "OK"` on every rule: a query that fails must not page here.
+# It still closes a firing alert and restarts a pending one.
 #
 # NOT covered here (deliberate): TCR / ICR rules. `LiquityInstance.tcrBps`,
 # `icrP1Bps`, and `icrFracBelowMcrBps` are hardcoded −1 sentinels in the
