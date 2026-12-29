@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import type { Pool } from "envio";
 // @ts-expect-error -- ReScript output ships no type declarations, and envio
 // publishes no `exports` map, so the logger module is importable directly.
-import * as EnvioLogger from "envio/src/Logger.res.mjs";
+import * as EnvioLogger from "envio/src/utils/Logger.res.mjs";
 // @ts-expect-error -- as above; `createTestIndexer` from "envio" re-exports
 // this module's function, so both share its lazily built root logger.
-import * as EnvioTestIndexer from "envio/src/TestIndexer.res.mjs";
+import * as EnvioTestIndexer from "envio/src/testing/TestIndexer.res.mjs";
 import {
   indexerTestHelpers,
   processMockEvents,
@@ -107,7 +107,7 @@ function testIndexerRootLogger(): EnvioLoggerRecord {
  * logger (`Logger.makeInMemory`) for the duration of the run and restored
  * afterwards. The root otherwise runs at level `silent`, which would drop the
  * warnings. The runtime hands the preload pass `Logger.silentContextLog`
- * (`envio/src/UserContext.res`), so a token counted exactly once here also
+ * (`envio/src/processing/UserContext.res`), so a token counted exactly once here also
  * proves the preload pass stayed silent. */
 async function captureWarnings<T>(
   run: () => Promise<T>,

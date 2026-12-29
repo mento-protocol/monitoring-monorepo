@@ -5,7 +5,7 @@ import type { TestIndexer } from "envio";
 // @ts-expect-error -- ReScript output ships no type declarations.
 import * as EnvioConfig from "envio/src/Config.res.mjs";
 // @ts-expect-error -- ReScript output ships no type declarations.
-import * as EnvioChainMap from "envio/src/ChainMap.res.mjs";
+import * as EnvioChainMap from "envio/src/utils/ChainMap.res.mjs";
 
 import { waitForHttpTestRpc } from "../../src/rpc/http-test-mocks.js";
 // Register every handler once, through vitest's module graph, so `vi.mock` and
