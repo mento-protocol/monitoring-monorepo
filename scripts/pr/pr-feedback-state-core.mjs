@@ -41,11 +41,14 @@ function commentTimestamp(comment) {
   return Date.parse(comment.updatedAt ?? comment.createdAt ?? "");
 }
 
-function referencedCommitShas(comment) {
+// The commits a comment says it reviewed: "Reviewed for commit <sha>", or the
+// "commit_sha" field of Codex's state marker. A commit that a finding only
+// links to or mentions says nothing about which head the review is for.
+function reviewedCommitShas(comment) {
   const body = String(comment.body ?? "");
   const patterns = [
-    /\bcommit(?:\s+sha|sha|_sha|id|_id)?["':=\s-]+([0-9a-f]{40})\b/gi,
-    /\/(?:blob|commit|commits|tree)\/([0-9a-f]{40})\b/gi,
+    /\breviewed\s+(?:for\s+)?commit[:*`\s]+([0-9a-f]{40})\b/gi,
+    /"commit_(?:sha|id)"\s*:\s*"([0-9a-f]{40})"/gi,
   ];
   return patterns.flatMap((pattern) =>
     Array.from(body.matchAll(pattern), ([, sha]) => sha.toLowerCase()),
@@ -57,7 +60,7 @@ function isCurrentHeadComment(comment, pr) {
   const reviewCommitSha = String(comment.commitOid ?? "").toLowerCase();
   if (headSha && reviewCommitSha) return reviewCommitSha === headSha;
 
-  const commitShas = referencedCommitShas(comment);
+  const commitShas = reviewedCommitShas(comment);
   if (headSha && commitShas.length > 0) {
     return commitShas.includes(headSha);
   }

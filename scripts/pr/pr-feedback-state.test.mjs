@@ -941,6 +941,43 @@ test("does not block on bot comments tied to another head commit", () => {
   assertEqual(summary.counts.topLevelBotComments, 1);
 });
 
+test("blocks on a finding that only links to or names another commit", () => {
+  const head = "b".repeat(40);
+  const other = "a".repeat(40);
+  const blockingCount = (text) =>
+    summarizeFeedbackState({
+      ...readyState,
+      pr: {
+        ...readyState.pr,
+        headRefOid: head,
+        headUpdatedAt: "2026-06-05T16:30:00Z",
+      },
+      required: { ready: true, blockers: [] },
+      unresolvedReviewThreads: [],
+      unrepliedRootReviewComments: [],
+      topLevelBotComments: [
+        {
+          id: 456,
+          author: "claude[bot]",
+          updatedAt: "2026-06-05T16:31:00Z",
+          body: `[P1] Auth bypass\n${text}`,
+        },
+      ],
+    }).counts.blockingTopLevelBotComments;
+
+  const repo = "https://github.com/mento-protocol/monitoring-monorepo";
+  assertEqual(blockingCount(`See ${repo}/blob/${other}/src/a.ts#L1`), 1);
+  assertEqual(blockingCount(`Introduced in commit ${other}.`), 1);
+  // Statements about the reviewed commit still date the comment.
+  assertEqual(blockingCount(`**Reviewed commit:** \`${other}\``), 0);
+  assertEqual(
+    blockingCount(
+      `<!-- review-state:v1 {"code_review":{"commit_sha":"${other}"}} -->`,
+    ),
+    0,
+  );
+});
+
 test("reads a review body whose author gh returns without a bot marker", () => {
   const comments = findTopLevelBotReviewComments([
     {
