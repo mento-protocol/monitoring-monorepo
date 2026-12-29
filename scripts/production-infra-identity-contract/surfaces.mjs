@@ -8,7 +8,7 @@ const TERRAFORM_BLOCK_SHAPE_SPECIFICATIONS = [
   "alerts/infra/channels/slack-channels/versions.tf:terraform|4124607f33d23f2736bbb14138e7690325106f9932b21eb34b5437580e3950e6",
   "alerts/infra/oncall-announcer/versions.tf:terraform|2904de485bf612ec27792c520c10e52e155a1aa5d13bfeda5cd713e5ab7808ef",
   "alerts/infra/onchain-event-handler/versions.tf:terraform|4d5c657d6e411bc267e9cc798aeefd52012417d9d7145a7dd7569daab4575c1a",
-  "alerts/infra/onchain-event-listeners/versions.tf:terraform|639e43b0ef64ab9fd28776cb56f025901206283cc96b4426ed259a1c5261885d",
+  "alerts/infra/onchain-event-listeners/versions.tf:terraform|414e2a885651a0f10f0a312171ed0e867d808a30f256904f36a93afd13794dde",
   "alerts/infra/versions.tf:terraform|43068686a391cb1096f1dfea0e89c8797bcd6a4f7bdea7f8c6d72d5679b6918b",
   "alerts/peg-policy-publication/versions.tf:terraform|9e866e59018984202299064a496a9ce65e9e904fe44111e237add5020f017588",
   "alerts/rules/versions.tf:terraform|dc025ec58d779e88576b1e298ce04afe84e91147c73e0dbe1609763c5c836dfa",
