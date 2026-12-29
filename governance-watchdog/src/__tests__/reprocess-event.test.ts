@@ -62,4 +62,6 @@ it("stops without sending when a transaction of the block cannot be read", async
   expect(await exited).toBe(1);
   expect(processEvent).not.toHaveBeenCalled();
   expect(String(error.mock.calls[0]?.[1])).toMatch(/0xbad: 429/);
+  // Replaying only the unread one with --tx would lose the other event.
+  expect(String(error.mock.calls[0]?.[1])).toMatch(/not sent:\n0xgood/);
 });

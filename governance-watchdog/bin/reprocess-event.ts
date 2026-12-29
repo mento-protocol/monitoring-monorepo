@@ -310,9 +310,12 @@ async function fetchEventsByBlockHash(
   // Stop before any notification goes out, so that a second run of the block
   // does not send the others twice.
   if (failures.length > 0) {
+    const unsent = new Set(allEvents.map((event) => event.transactionHash));
     throw new Error(
       `Could not read ${String(failures.length)} of ${String(txCount)} transaction(s), so nothing was sent. ` +
-        `Run the block again, or replay single transactions with --tx.\n${failures.join("\n")}`,
+        `Run the block again. If that keeps failing, replay with --tx each transaction listed here.\n` +
+        `Not read:\n${failures.join("\n")}\n` +
+        `Read, but not sent:\n${[...unsent].join("\n") || "none"}`,
     );
   }
 
