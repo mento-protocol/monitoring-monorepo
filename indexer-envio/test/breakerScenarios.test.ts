@@ -319,6 +319,84 @@ describe("Issue #1052 scenario gap-closing", () => {
     );
   });
 
+  // On Celo a breaker enabled shortly after start_block gave twelve feeds one
+  // row each. That must not stand for the breakers configured before it.
+  it("loads the older breakers of a feed that an event already gave one row", async () => {
+    const OLD_BREAKER = "0x4dba4bea0ae04f1c4ed8ea2dd7ed6ccffa9cf1b9";
+    _setMockBreakerList(CHAIN_ID, [OLD_BREAKER, MD_BREAKER]);
+    _setMockBreakerKind(CHAIN_ID, OLD_BREAKER, "VALUE_DELTA");
+    _setMockBreakerDefaults(CHAIN_ID, OLD_BREAKER, {
+      activatesTradingMode: 3,
+      defaultCooldownTime: COOLDOWN,
+      defaultRateChangeThreshold: THRESHOLD,
+    });
+    _setMockBreakerFeedState(CHAIN_ID, OLD_BREAKER, FEED, {
+      enabled: true,
+      tradingMode: 0,
+      lastStatusUpdatedAt: 0n,
+      cooldownTime: 0n,
+      rateChangeThreshold: 0n,
+      smoothingFactor: null,
+      medianRatesEMA: null,
+      referenceValue: FIXED_1,
+    });
+    registerMockRateFeedDependenciesHttp(CHAIN_ID, FEED, []);
+    let mockDb = MockDb.createMockDb();
+    mockDb = mockDb.entities.Pool.set(
+      makePool({
+        id: makePoolId(CHAIN_ID, "0x000000000000000000000000000000000000d007"),
+        referenceRateFeedID: FEED,
+        invertRateFeedKnown: true,
+        tokenDecimalsKnown: true,
+        oracleExpiry: 100_000n,
+      }),
+    );
+    mockDb = mockDb.entities.OracleFeedState.set(
+      bootstrapOracleFeedState({
+        chainId: CHAIN_ID,
+        rateFeedID: FEED,
+        reporters: ["0x00000000000000000000000000000000000000aa"],
+        timestamps: [1_700_001_950n],
+        reportExpiry: 100_000n,
+        bootstrapThroughBlock: 299n,
+      }),
+    );
+    mockDb = await BreakerBox.BreakerStatusUpdated.processEvent({
+      event: BreakerBox.BreakerStatusUpdated.createMockEvent({
+        breaker: MD_BREAKER,
+        rateFeedID: FEED,
+        status: true,
+        mockEventData: {
+          chainId: CHAIN_ID,
+          logIndex: 0,
+          srcAddress: BREAKER_BOX_ADDR,
+          block: { number: 299, timestamp: 1_700_001_990 },
+        },
+      }),
+      mockDb,
+    });
+    assert.equal(mockDb.entities.BreakerConfig.getAll().length, 1);
+
+    mockDb = await SortedOracles.MedianUpdated.processEvent({
+      event: SortedOracles.MedianUpdated.createMockEvent({
+        token: FEED,
+        value: FIXED_1,
+        mockEventData: {
+          chainId: CHAIN_ID,
+          logIndex: 5,
+          srcAddress: "0xefb84935239dacdecf7c5ba76d8de40b077b7b33",
+          block: { number: 300, timestamp: 1_700_002_000 },
+        },
+      }),
+      mockDb,
+    });
+    assert.ok(
+      mockDb.entities.BreakerConfig.get(
+        makeBreakerConfigId(CHAIN_ID, OLD_BREAKER, FEED),
+      ),
+    );
+  });
+
   // One breaker's read can fail while another's succeeds. The saved row must
   // not end the retries: the missing breaker may already be TRIPPED.
   it.each(["MedianUpdated", "OracleReported"] as const)(
