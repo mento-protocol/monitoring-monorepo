@@ -8,7 +8,12 @@ import { describe, expect, it } from "vitest";
 const ADDRESS = `0x${"1".repeat(40)}`;
 // Always queued by the script (CLUSTER_7DC0_DEPLOYER).
 const CANDIDATE_WITHOUT_LABEL = "0x7dc08ec28f299c062d2941de1f9cfb741df8f022";
-const path = (name) => fileURLToPath(new URL(name, import.meta.url));
+const offlinePreload = fileURLToPath(
+  new URL("./fixtures/tier2-offline.mjs", import.meta.url),
+);
+const script = fileURLToPath(
+  new URL("./tier2-light-forensic.mjs", import.meta.url),
+);
 
 function runOffline(scenario) {
   const cwd = mkdtempSync(join(tmpdir(), "tier2-offline-"));
@@ -26,11 +31,7 @@ function runOffline(scenario) {
     );
     const run = spawnSync(
       process.execPath,
-      [
-        "--import",
-        path("./fixtures/tier2-offline.mjs"),
-        path("./tier2-light-forensic.mjs"),
-      ],
+      ["--import", offlinePreload, script],
       {
         cwd,
         encoding: "utf8",
