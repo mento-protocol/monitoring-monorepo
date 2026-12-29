@@ -26,6 +26,7 @@ import {
   existsSync,
   readFileSync,
 } from "node:fs";
+import { guardedLabelWrite, labelWasWritten } from "./tier1-writes.mjs";
 import { selectTier2Queue } from "./tier2-queue.mjs";
 
 const ARKHAM_BASE = "https://api.arkm.com";
@@ -547,6 +548,7 @@ async function main() {
   let attested = 0;
   let nullCount = 0;
   let errorCount = 0;
+  let labelSkipped = 0;
   let skipResume = prefilteredResume;
 
   for (const candidate of queue) {
@@ -711,12 +713,19 @@ async function main() {
           createdAt: existingEntry?.createdAt ?? new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
-        await pipeline([
-          ["HSET", "labels", address.toLowerCase(), JSON.stringify(newEntry)],
+        // `existingLabels` dates from the start of the run: a label someone
+        // added or edited since then wins.
+        const [labelReply] = await pipeline([
+          guardedLabelWrite(address.toLowerCase(), newEntry, existingEntry),
           ["HSET", "intel_deep", address.toLowerCase(), deepJson],
         ]);
-        existingLabels[address] = newEntry;
-        if (derived.name) attested++;
+        if (labelWasWritten(labelReply)) {
+          existingLabels[address] = newEntry;
+          if (derived.name) attested++;
+        } else {
+          labelSkipped++;
+          console.warn(`  ⚠ ${address} label changed during the run, kept`);
+        }
       } else {
         // Manual label — don't touch labels, but store deep data.
         await pipeline([
@@ -758,6 +767,7 @@ async function main() {
   console.log(`  attested:     ${attested}`);
   console.log(`  null:         ${nullCount}`);
   console.log(`  errors:       ${errorCount} (not saved, retried next run)`);
+  console.log(`  label kept:   ${labelSkipped} (changed during the run)`);
   console.log(`  skipResume:   ${skipResume}`);
   console.log(`  raw:          ${rawFile}`);
 }

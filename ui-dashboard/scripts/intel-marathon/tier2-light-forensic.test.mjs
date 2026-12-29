@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const ADDRESS = `0x${"1".repeat(40)}`;
+// Always queued by the script (CLUSTER_7DC0_DEPLOYER).
+const CANDIDATE_WITHOUT_LABEL = "0x7dc08ec28f299c062d2941de1f9cfb741df8f022";
 const path = (name) => fileURLToPath(new URL(name, import.meta.url));
 
 function runOffline(scenario) {
@@ -55,6 +57,14 @@ const arkhamLabel = {
   source: "arkham",
   updatedAt: "2026-01-01T00:00:00Z",
 };
+const humanLabel = {
+  name: "Human name",
+  tags: ["vip"],
+  notes: "Checked by hand",
+  isPublic: true,
+  updatedAt: "2026-02-02T00:00:00Z",
+};
+
 describe("tier2-light-forensic", () => {
   it("leaves an address open when its counterparties cannot be fetched", () => {
     const { intel_deep, stdout } = runOffline({
@@ -79,5 +89,21 @@ describe("tier2-light-forensic", () => {
     });
     expect(labels[ADDRESS].updatedAt).not.toBe(arkhamLabel.updatedAt);
     expect(intel_deep[ADDRESS]).toBeDefined();
+  });
+
+  it("keeps a label that a person edits during the run", () => {
+    const { labels, intel_deep } = runOffline({
+      labels: { [ADDRESS]: arkhamLabel },
+      editedMeanwhile: { [ADDRESS]: humanLabel },
+    });
+    expect(labels[ADDRESS]).toEqual(humanLabel);
+    expect(intel_deep[ADDRESS]).toBeDefined();
+  });
+
+  it("keeps a label that a person adds during the run", () => {
+    const { labels } = runOffline({
+      editedMeanwhile: { [CANDIDATE_WITHOUT_LABEL]: humanLabel },
+    });
+    expect(labels[CANDIDATE_WITHOUT_LABEL]).toEqual(humanLabel);
   });
 });
