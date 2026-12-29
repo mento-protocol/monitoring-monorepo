@@ -218,6 +218,27 @@ export async function bootstrapFeedBreakerConfigs(
   blockNumber: bigint,
   blockTimestamp: bigint,
 ): Promise<boolean> {
+  return bootstrapFeedBreakers({
+    context,
+    chainId,
+    rateFeedID,
+    blockNumber,
+    blockTimestamp,
+    feedStateBlock: blockNumber,
+  });
+}
+
+async function bootstrapFeedBreakers(args: {
+  context: EvmOnEventContext;
+  chainId: number;
+  rateFeedID: string;
+  blockNumber: bigint;
+  blockTimestamp: bigint;
+  /** Block to read the per-feed state at. The breaker list and defaults always
+   * come from `blockNumber`. */
+  feedStateBlock: bigint;
+}): Promise<boolean> {
+  const { context, chainId, rateFeedID, blockNumber, blockTimestamp } = args;
   const cacheKey = `${chainId}:${rateFeedID.toLowerCase()}`;
   if (_bootstrapAttempted.has(cacheKey)) return true;
   // Skip retry while inside the negative-cache TTL window.
@@ -270,7 +291,7 @@ export async function bootstrapFeedBreakerConfigs(
       chainId,
       breaker,
       rateFeedID,
-      blockNumber,
+      args.feedStateBlock,
     );
     if (!cfg) allSucceeded = false;
   }
@@ -950,16 +971,24 @@ export async function loadFeedDependencies(args: {
   // silently drop an already-tripped dependency's halt. Bounded + cached.
   let allHydrated = true;
   for (const dep of deps) {
-    if (
-      !(await bootstrapFeedBreakerConfigs(
-        context,
-        chainId,
-        dep,
-        blockNumber,
-        blockTimestamp,
-      ))
-    ) {
-      allHydrated = false;
+    const rowCount = () =>
+      context.BreakerConfig.getWhere({
+        chainId: { _eq: chainId },
+        rateFeedID: { _eq: dep },
+      }).then((rows) => rows.length);
+    const before = await rowCount();
+    const hydrated = await bootstrapFeedBreakerConfigs(
+      context,
+      chainId,
+      dep,
+      blockNumber,
+      blockTimestamp,
+    );
+    if (!hydrated) allHydrated = false;
+    // The caller re-syncs only the dependent's pools, and the dependency's own
+    // next event no longer sees these rows as new.
+    if ((await rowCount()) > before) {
+      await syncPoolsBreakerHalt(context, chainId, dep);
     }
   }
   if (allHydrated) {
@@ -1013,8 +1042,8 @@ export async function syncDependencyHaltOnColdStart(args: {
 /** Give `rateFeedID` a BreakerConfig row for every registered breaker and
  * return the feed's rows. Oracle events call this every time: the bootstrap is
  * cached per feed once complete, and backs off after a failed read. Do not
- * gate it on "the feed has no rows" — one breaker's read can fail while
- * another's succeeds, and the saved row would end the retries for good.
+ * gate it on "the feed has no rows": an event for one breaker saves a row while
+ * the others, configured before start_block, are still missing.
  * `added` tells the caller to recompute the halt: a new row can already be
  * TRIPPED without any BreakerBox event in our range. */
 export async function hydrateFeedBreakerConfigs(args: {
@@ -1024,7 +1053,7 @@ export async function hydrateFeedBreakerConfigs(args: {
   blockNumber: bigint;
   blockTimestamp: bigint;
 }): Promise<{ configs: BreakerConfig[]; added: boolean }> {
-  const { context, chainId, rateFeedID, blockNumber, blockTimestamp } = args;
+  const { context, chainId, rateFeedID, blockNumber } = args;
   const readConfigs = () =>
     context.BreakerConfig.getWhere({
       chainId: { _eq: chainId },
@@ -1035,15 +1064,10 @@ export async function hydrateFeedBreakerConfigs(args: {
     return { configs: await readConfigs(), added: false };
   }
   const before = await readConfigs();
-  // Read the state before this block: at its close the EMA already contains
-  // this block's median, which the MedianUpdated handler then blends in again.
-  await bootstrapFeedBreakerConfigs(
-    context,
-    chainId,
-    rateFeedID,
-    blockNumber - 1n,
-    blockTimestamp,
-  );
+  // Read the feed's state before this block: at its close the EMA already
+  // contains this block's median, which the MedianUpdated handler then blends
+  // in again.
+  await bootstrapFeedBreakers({ ...args, feedStateBlock: blockNumber - 1n });
   const configs = await readConfigs();
   return { configs, added: configs.length > before.length };
 }

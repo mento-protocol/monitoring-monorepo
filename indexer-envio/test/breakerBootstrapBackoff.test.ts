@@ -257,7 +257,8 @@ describe("hydrateFeedBreakerConfigs", () => {
     });
     assert.equal(added, true);
     assert.deepEqual(reads, [
-      [breakerListEffect, 499n],
+      // A breaker removed earlier in this block must not come back.
+      [breakerListEffect, 500n],
       [breakerFeedStateEffect, 499n],
     ]);
   });
