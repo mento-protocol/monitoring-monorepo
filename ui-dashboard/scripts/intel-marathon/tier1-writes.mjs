@@ -47,6 +47,33 @@ end
 return skipped
 `;
 
+/**
+ * One pipeline command that writes a label only if the row is still what the
+ * run read: absent when `expected` is undefined, otherwise unchanged since.
+ * Pass its reply to `labelWasWritten`.
+ */
+export function guardedLabelWrite(address, entry, expected) {
+  const value = JSON.stringify(entry);
+  return expected === undefined
+    ? ["HSETNX", "labels", address, value]
+    : [
+        "EVAL",
+        REFRESH_IF_UNCHANGED_SCRIPT,
+        "1",
+        "labels",
+        address,
+        expected.updatedAt ?? "",
+        value,
+      ];
+}
+
+export function labelWasWritten(reply) {
+  // HSETNX answers 1 or 0; the script answers with the skipped fields.
+  return Array.isArray(reply?.result)
+    ? reply.result.length === 0
+    : Number(reply?.result) === 1;
+}
+
 const ARKHAM_TAG = "arkham";
 
 // Mirrors isArkhamSourced() in ui-dashboard/src/lib/address-labels-shared.ts:

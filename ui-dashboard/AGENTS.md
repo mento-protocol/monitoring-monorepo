@@ -104,7 +104,7 @@ threshold-derived history uses the threshold captured at event time.
   carry the directive themselves.
 - Source files have a soft cap of 600 effective lines and a lint cap of 1,000
   effective lines. The package `max-lines` rule skips blank lines and comments.
-  The tier-1 enrichment entry point and extracted modules use the same rule
+  The tier-1 enrichment entry point, its modules and `tier2-labels` use the same rule
   in `scripts/intel-marathon/tier1-size.test.mjs`, because package ESLint
   excludes `.mjs` files.
   Generated files under `src/lib/__generated__/`, tests, and `src/lib/types.ts`

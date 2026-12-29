@@ -13,13 +13,17 @@ const config = {
   },
 };
 
-it.each(["bulk-enrich", "discovery", "quota", "writes", "progress"])(
-  "keeps tier1-%s below the 1,000 effective-line cap",
-  (name) => {
-    const source = readFileSync(
-      new URL(`./tier1-${name}.mjs`, import.meta.url),
-      "utf8",
-    );
-    expect(linter.verify(source, config)).toEqual([]);
-  },
-);
+it.each([
+  "tier1-bulk-enrich",
+  "tier1-discovery",
+  "tier1-quota",
+  "tier1-writes",
+  "tier1-progress",
+  "tier2-labels",
+])("keeps %s below the 1,000 effective-line cap", (name) => {
+  const source = readFileSync(
+    new URL(`./${name}.mjs`, import.meta.url),
+    "utf8",
+  );
+  expect(linter.verify(source, config)).toEqual([]);
+});

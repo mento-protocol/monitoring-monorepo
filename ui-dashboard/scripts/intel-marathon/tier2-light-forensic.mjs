@@ -26,7 +26,12 @@ import {
   existsSync,
   readFileSync,
 } from "node:fs";
-import { selectTier2Queue } from "./tier2-queue.mjs";
+import { writeTier2Result } from "./tier2-labels.mjs";
+import {
+  openFailureList,
+  orderByEarlierFailure,
+  selectTier2Queue,
+} from "./tier2-queue.mjs";
 
 const ARKHAM_BASE = "https://api.arkm.com";
 const HASURA_URL = "https://indexer.hyperindex.xyz/2f3dd15/v1/graphql";
@@ -511,7 +516,8 @@ async function buildCandidateSet() {
     });
 
   console.log(`  TOTAL deduped: ${ranked.length}`);
-  return ranked;
+  // The label writes compare with these rows, so they must be the ones read here.
+  return { ranked, labels };
 }
 
 async function main() {
@@ -521,7 +527,10 @@ async function main() {
   const progressFile = `${OUT_DIR}/tier2-progress.jsonl`;
 
   // Resume: skip addresses already in intel_deep.
-  const ranked = await buildCandidateSet();
+  const failures = openFailureList(`${OUT_DIR}/tier2-failed.json`);
+  const { ranked: candidates, labels: existingLabels } =
+    await buildCandidateSet();
+  const ranked = orderByEarlierFailure(candidates, failures.failed);
   writeFileSync(
     `${OUT_DIR}/tier2-candidates.json`,
     JSON.stringify(ranked, null, 2),
@@ -540,14 +549,19 @@ async function main() {
     console.log(`  skipped existing intel_deep records: ${prefilteredResume}`);
   }
 
-  // Load existing labels once for tag merge.
-  const existingLabels = await getLabels();
-
   let processed = 0;
   let attested = 0;
   let nullCount = 0;
   let errorCount = 0;
+  let labelKept = 0;
   let skipResume = prefilteredResume;
+
+  const leaveOpen = async (address, reason) => {
+    errorCount++;
+    failures.add(address);
+    console.warn(`  ⚠ ${address} not saved: ${reason}`);
+    await sleep(HEAVY_SPACING_MS);
+  };
 
   for (const candidate of queue) {
     const address = candidate.address;
@@ -582,6 +596,13 @@ async function main() {
       } else {
         cpError = err.message;
       }
+    }
+
+    // Any stored record counts as done, so an address whose counterparties are
+    // unknown must stay out of intel_deep for the next run to retry it.
+    if (cpError) {
+      await leaveOpen(address, cpError);
+      continue;
     }
 
     // Pull existing enriched from labels hash (Tier 1 output) for the address.
@@ -648,7 +669,7 @@ async function main() {
       counterparties: cpResult,
       entity: entityData,
       contract: contractData,
-      error: cpError,
+      error: null,
       version: 1,
     };
     let deepJson = JSON.stringify(deepRecord);
@@ -669,50 +690,22 @@ async function main() {
       derived.tags.length > 0 ||
       derived.arkhamTags.length > 0
     ) {
-      const existingEntry = existingLabels[address];
-      // Preserve manual entries (source !== arkham).
-      const isManual =
-        existingEntry &&
-        existingEntry.source !== "arkham" &&
-        !(
-          Array.isArray(existingEntry.tags) &&
-          existingEntry.tags.includes("arkham")
-        );
-      if (!isManual) {
-        // Cap precedence: this pass's forensic ctp:/type: tags, then the
-        // entry's existing tags (which may carry prior curated or forensic
-        // content), then the raw Arkham id dump last — so the 20-tag cap
-        // always drops raw ids before anything curated (mirrors the tier1
-        // buildWriteEntry ordering decision).
-        const mergedTags = new Set([
-          ...derived.tags,
-          ...(existingEntry?.tags ?? []),
-          ...(derived.arkhamTags ?? []),
-        ]);
-        const newEntry = {
-          // Tags-only entries keep an empty name (rendered as "—"); never
-          // stuff a junk "(unknown)" placeholder over the visible address.
-          name: existingEntry?.name || derived.name || "",
-          tags: Array.from(mergedTags)
-            .slice(0, 20)
-            .map((t) => String(t).slice(0, 50)),
-          notes: existingEntry?.notes ?? null,
-          isPublic: existingEntry?.isPublic ?? false,
-          source: "arkham",
-          createdAt: existingEntry?.createdAt ?? new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        await pipeline([
-          ["HSET", "labels", address.toLowerCase(), JSON.stringify(newEntry)],
-          ["HSET", "intel_deep", address.toLowerCase(), deepJson],
-        ]);
-        existingLabels[address] = newEntry;
+      const { done, label } = await writeTier2Result({
+        pipeline,
+        address: address.toLowerCase(),
+        derived,
+        existing: existingLabels[address],
+        deepJson,
+      });
+      if (!done) {
+        await leaveOpen(address, "its label kept changing");
+        continue;
+      }
+      if (label) {
+        existingLabels[address] = label;
         if (derived.name) attested++;
       } else {
-        // Manual label — don't touch labels, but store deep data.
-        await pipeline([
-          ["HSET", "intel_deep", address.toLowerCase(), deepJson],
-        ]);
+        labelKept++;
       }
     } else {
       // No derived attribution — still store deep for completeness.
@@ -730,6 +723,7 @@ async function main() {
       }) + "\n",
     );
 
+    failures.remove(address);
     processed++;
     if (processed % 10 === 0) {
       const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
@@ -748,7 +742,10 @@ async function main() {
   console.log(`  processed:    ${processed}`);
   console.log(`  attested:     ${attested}`);
   console.log(`  null:         ${nullCount}`);
-  console.log(`  errors:       ${errorCount}`);
+  console.log(`  errors:       ${errorCount} (not saved, retried next run)`);
+  console.log(
+    `  label kept:   ${labelKept} (manual, or changed during the run)`,
+  );
   console.log(`  skipResume:   ${skipResume}`);
   console.log(`  raw:          ${rawFile}`);
 }

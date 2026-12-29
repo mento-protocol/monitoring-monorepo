@@ -27,6 +27,12 @@ refresh rules. Retried lookups can spend additional Intel Label quota.
 bash ui-dashboard/scripts/intel-marathon/run.sh tier1-bulk-enrich --retry-errors
 ```
 
+`tier2-light-forensic.mjs` reuses the guarded label writes from
+`tier1-writes.mjs`. Its label merge is in `tier2-labels.mjs`, its queue in
+`tier2-queue.mjs`. Unlike Tier 1, it retries failed addresses by default: they
+are listed in `.intel-marathon/tier2-failed.json` and queued after the untried
+ones.
+
 Run the offline tests with:
 
 ```bash
