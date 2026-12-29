@@ -27,6 +27,7 @@ import {
   readFileSync,
 } from "node:fs";
 import { guardedLabelWrite, labelWasWritten } from "./tier1-writes.mjs";
+import { mergeTier2Label } from "./tier2-labels.mjs";
 import { selectTier2Queue } from "./tier2-queue.mjs";
 
 const ARKHAM_BASE = "https://api.arkm.com";
@@ -681,38 +682,8 @@ async function main() {
       derived.arkhamTags.length > 0
     ) {
       const existingEntry = existingLabels[address];
-      // Preserve manual entries (source !== arkham).
-      const isManual =
-        existingEntry &&
-        existingEntry.source !== "arkham" &&
-        !(
-          Array.isArray(existingEntry.tags) &&
-          existingEntry.tags.includes("arkham")
-        );
-      if (!isManual) {
-        // Cap precedence: this pass's forensic ctp:/type: tags, then the
-        // entry's existing tags (which may carry prior curated or forensic
-        // content), then the raw Arkham id dump last — so the 20-tag cap
-        // always drops raw ids before anything curated (mirrors the tier1
-        // buildWriteEntry ordering decision).
-        const mergedTags = new Set([
-          ...derived.tags,
-          ...(existingEntry?.tags ?? []),
-          ...(derived.arkhamTags ?? []),
-        ]);
-        const newEntry = {
-          // Tags-only entries keep an empty name (rendered as "—"); never
-          // stuff a junk "(unknown)" placeholder over the visible address.
-          name: existingEntry?.name || derived.name || "",
-          tags: Array.from(mergedTags)
-            .slice(0, 20)
-            .map((t) => String(t).slice(0, 50)),
-          notes: existingEntry?.notes ?? null,
-          isPublic: existingEntry?.isPublic ?? false,
-          source: "arkham",
-          createdAt: existingEntry?.createdAt ?? new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
+      const newEntry = mergeTier2Label(derived, existingEntry);
+      if (newEntry) {
         // `existingLabels` dates from the start of the run: a label someone
         // added or edited since then wins.
         const [labelReply] = await pipeline([

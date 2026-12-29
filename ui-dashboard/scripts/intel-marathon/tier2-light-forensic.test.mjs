@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const ADDRESS = `0x${"1".repeat(40)}`;
-// Always queued by the script (CLUSTER_7DC0_DEPLOYER).
-const CANDIDATE_WITHOUT_LABEL = "0x7dc08ec28f299c062d2941de1f9cfb741df8f022";
+// CLUSTER_7DC0_DEPLOYER, which the script always queues.
+const CLUSTER_DEPLOYER = "0x7dc08ec28f299c062d2941de1f9cfb741df8f022";
 const offlinePreload = fileURLToPath(
   new URL("./fixtures/tier2-offline.mjs", import.meta.url),
 );
@@ -101,10 +101,18 @@ describe("tier2-light-forensic", () => {
     expect(intel_deep[ADDRESS]).toBeDefined();
   });
 
+  it("leaves a manual label alone and still stores the record", () => {
+    const { labels, intel_deep } = runOffline({
+      labels: { [CLUSTER_DEPLOYER]: humanLabel },
+    });
+    expect(labels[CLUSTER_DEPLOYER]).toEqual(humanLabel);
+    expect(intel_deep[CLUSTER_DEPLOYER]).toBeDefined();
+  });
+
   it("keeps a label that a person adds during the run", () => {
     const { labels } = runOffline({
-      editedMeanwhile: { [CANDIDATE_WITHOUT_LABEL]: humanLabel },
+      editedMeanwhile: { [CLUSTER_DEPLOYER]: humanLabel },
     });
-    expect(labels[CANDIDATE_WITHOUT_LABEL]).toEqual(humanLabel);
+    expect(labels[CLUSTER_DEPLOYER]).toEqual(humanLabel);
   });
 });
