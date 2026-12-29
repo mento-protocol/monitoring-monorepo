@@ -319,6 +319,102 @@ describe("Issue #1052 scenario gap-closing", () => {
     );
   });
 
+  // One breaker's read can fail while another's succeeds. The saved row must
+  // not end the retries: the missing breaker may already be TRIPPED.
+  it.each(["MedianUpdated", "OracleReported"] as const)(
+    "SortedOracles.%s retries a breaker whose first read failed and halts the pool",
+    async (eventName) => {
+      const VD_BREAKER = "0x4dba4bea0ae04f1c4ed8ea2dd7ed6ccffa9cf1b9";
+      const START = 1_700_002_000;
+      _setMockBreakerList(CHAIN_ID, [MD_BREAKER, VD_BREAKER]);
+      _setMockBreakerKind(CHAIN_ID, VD_BREAKER, "VALUE_DELTA");
+      _setMockBreakerDefaults(CHAIN_ID, VD_BREAKER, {
+        activatesTradingMode: 3,
+        defaultCooldownTime: COOLDOWN,
+        defaultRateChangeThreshold: THRESHOLD,
+      });
+      _setMockBreakerFeedState(CHAIN_ID, VD_BREAKER, FEED, null);
+      registerMockRateFeedDependenciesHttp(CHAIN_ID, FEED, []);
+
+      let mockDb = MockDb.createMockDb();
+      const poolId = makePoolId(
+        CHAIN_ID,
+        "0x000000000000000000000000000000000000d006",
+      );
+      mockDb = mockDb.entities.Pool.set(
+        makePool({
+          id: poolId,
+          referenceRateFeedID: FEED,
+          breakerTripped: false,
+          invertRateFeedKnown: true,
+          tokenDecimalsKnown: true,
+          oracleExpiry: 100_000n,
+        }),
+      );
+      const reporter = "0x00000000000000000000000000000000000000aa";
+      mockDb = mockDb.entities.OracleFeedState.set(
+        bootstrapOracleFeedState({
+          chainId: CHAIN_ID,
+          rateFeedID: FEED,
+          reporters: [reporter],
+          timestamps: [BigInt(START - 50)],
+          reportExpiry: 100_000n,
+          bootstrapThroughBlock: 299n,
+        }),
+      );
+      const send = async (block: number, timestamp: number) => {
+        const mockEventData = {
+          chainId: CHAIN_ID,
+          logIndex: 5,
+          srcAddress: "0xefb84935239dacdecf7c5ba76d8de40b077b7b33",
+          block: { number: block, timestamp },
+        };
+        const value = 1_180_000_000_000_000_000_000_000n;
+        mockDb =
+          eventName === "MedianUpdated"
+            ? await SortedOracles.MedianUpdated.processEvent({
+                event: SortedOracles.MedianUpdated.createMockEvent({
+                  token: FEED,
+                  value,
+                  mockEventData,
+                }),
+                mockDb,
+              })
+            : await SortedOracles.OracleReported.processEvent({
+                event: SortedOracles.OracleReported.createMockEvent({
+                  token: FEED,
+                  oracle: reporter,
+                  timestamp: BigInt(timestamp),
+                  value,
+                  mockEventData,
+                }),
+                mockDb,
+              });
+      };
+
+      await send(300, START);
+      assert.equal(mockDb.entities.BreakerConfig.getAll().length, 1);
+
+      _setMockBreakerFeedState(CHAIN_ID, VD_BREAKER, FEED, {
+        enabled: true,
+        tradingMode: 3,
+        lastStatusUpdatedAt: 1_700_000_000n,
+        cooldownTime: 0n,
+        rateChangeThreshold: 0n,
+        smoothingFactor: null,
+        medianRatesEMA: null,
+        referenceValue: FIXED_1,
+      });
+      await send(400, START + 301);
+      assert.equal(mockDb.entities.BreakerConfig.getAll().length, 2);
+      assert.equal(
+        (mockDb.entities.Pool.get(poolId) as { breakerTripped: boolean })
+          .breakerTripped,
+        true,
+      );
+    },
+  );
+
   // ---------------------------------------------------------------------
   // Scenario 7 — halt propagation fans out to (and back from) EVERY pool on
   // a shared feed, not just the first one. breakerHaltSync.test.ts proves

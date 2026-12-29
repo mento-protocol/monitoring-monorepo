@@ -36,8 +36,11 @@ import {
   pickActiveThreshold,
 } from "../../priceDifference.js";
 import { recordHealthSample } from "../../healthScore.js";
-import { bootstrapAndResolveBreakerSnapshotFields } from "../../breakers.js";
-import { getBreakerConfigsByFeed } from "../../rpc.js";
+import {
+  hydrateFeedBreakerConfigs,
+  resolveBreakerSnapshotFields,
+  syncHaltOnColdStart,
+} from "../../breakers.js";
 import { shouldPersistRawOracleSnapshot } from "../../oracleSnapshotRetention.js";
 import { syncPoolLiquidityStrategy } from "../../liquidityStrategies.js";
 import { resolveReferenceRateFeedForOracleRead } from "./oracle-recovery.js";
@@ -275,36 +278,6 @@ indexer.onEvent(
     ),
 );
 
-// Resolve per-snapshot breaker baseline+threshold for a feed at a specific
-// block, conditionally bootstrapping when the BreakerBox events predate
-// start_block. Mirrors the OracleReported / MedianUpdated pattern — without
-// the bootstrap the first RebalanceThresholdUpdated for a feed on a fresh
-// sync would persist null band fields forever.
-async function resolveBreakerFieldsForFeedAtBlock(
-  context: Parameters<
-    typeof bootstrapAndResolveBreakerSnapshotFields
-  >[0]["context"],
-  chainId: number,
-  rateFeedID: string,
-  blockNumber: bigint,
-  blockTimestamp: bigint,
-): ReturnType<typeof bootstrapAndResolveBreakerSnapshotFields> {
-  const knownConfigs = await getBreakerConfigsByFeed(
-    context,
-    chainId,
-    rateFeedID,
-  );
-  return bootstrapAndResolveBreakerSnapshotFields({
-    context,
-    chainId,
-    rateFeedID,
-    blockNumber,
-    blockTimestamp,
-    knownConfigsLength: knownConfigs.length,
-    poolsLength: 1,
-  });
-}
-
 // Build the `threshold_updated`-source `OracleSnapshot` row. Extracted so
 // the parent handler stays under the project's max-lines-per-function
 // budget without losing the per-field comments. Returns the constructed
@@ -330,7 +303,7 @@ function buildThresholdUpdatedSnapshot({
   pool: Pool;
   snapshotFields: ReturnType<typeof recordHealthSample>["snapshotFields"];
   breakerSnapshotFields: Awaited<
-    ReturnType<typeof bootstrapAndResolveBreakerSnapshotFields>
+    ReturnType<typeof resolveBreakerSnapshotFields>
   >;
 }): OracleSnapshot {
   return {
@@ -385,7 +358,7 @@ indexer.onEvent(
     // Preload-safe redesign is tracked in #1394.
     // preload-effect-helpers: selfHealInvertRateFeed, selfHealTokenDecimals
     // preload-effect-helpers: resolveThresholdRecompute, upsertPool
-    // preload-effect-helpers: resolveBreakerFieldsForFeedAtBlock
+    // preload-effect-helpers: hydrateFeedBreakerConfigs
     if (await maybePreloadPool(context, poolId)) return;
     const initial = await context.Pool.get(poolId);
     if (!initial) return;
@@ -526,6 +499,7 @@ indexer.onEvent(
     // appear to start from a phantom cursor advance and the chart-side
     // gap-detection would mis-attribute a discontinuity.
     let pool = upserted;
+    let breakerConfigsAdded = false;
     if (upserted.oracleOk) {
       const { snapshotFields, poolUpdate } = recordHealthSample(
         upserted,
@@ -556,13 +530,20 @@ indexer.onEvent(
       // may be 0 / stale, so the row would mix a fresh deviation with an
       // unrelated displayed oracle price.
       if (medianFresh) {
-        // Per-point band capture — see resolveBreakerFieldsForFeedAtBlock.
-        const breakerSnapshotFields = await resolveBreakerFieldsForFeedAtBlock(
+        // Per-point band capture. Hydrate first, like the oracle handlers: on
+        // a fresh sync this can be the feed's first event.
+        const rateFeedID = existing.referenceRateFeedID;
+        ({ added: breakerConfigsAdded } = await hydrateFeedBreakerConfigs({
           context,
-          event.chainId,
-          existing.referenceRateFeedID,
+          chainId: event.chainId,
+          rateFeedID,
           blockNumber,
           blockTimestamp,
+        }));
+        const breakerSnapshotFields = await resolveBreakerSnapshotFields(
+          context,
+          event.chainId,
+          rateFeedID,
         );
         const snapshot = buildThresholdUpdatedSnapshot({
           event,
@@ -584,5 +565,13 @@ indexer.onEvent(
       blockTimestamp,
       blockNumber,
     });
+    // The oracle handlers only recompute the halt for rows they add, so rows
+    // added here need their own recompute.
+    await syncHaltOnColdStart(
+      context,
+      event.chainId,
+      existing.referenceRateFeedID,
+      breakerConfigsAdded,
+    );
   },
 );
