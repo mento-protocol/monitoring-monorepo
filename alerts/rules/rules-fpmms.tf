@@ -1211,9 +1211,11 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
     no_data_state                   = "KeepLast"
 
     annotations = {
-      summary          = "Rebalancer hasn't acted{{ if and $values.BreachAge (gt $values.BreachAge.Value 0.0) }} despite {{ humanizeDuration $values.BreachAge.Value }} of ongoing threshold breach{{ else }} despite ongoing threshold breach{{ end }}."
-      resolved_title   = "Rebalancer healthy again"
-      resolved_summary = "The pool was rebalanced or the breach cleared."
+      summary = "Rebalancer hasn't acted{{ if and $values.BreachAge (gt $values.BreachAge.Value 0.0) }} despite {{ humanizeDuration $values.BreachAge.Value }} of ongoing threshold breach{{ else }} despite ongoing threshold breach{{ end }}."
+      # Neutral on purpose: the FX weekend gate also stops this alert, every
+      # Friday 21:00 UTC, while the pool is still out of range.
+      resolved_title   = "Rebalancer Alert Stopped"
+      resolved_summary = "The pool was rebalanced, its breach cleared, or the FX weekend paused this check."
       last_rebalance   = "{{ if and $values.IdleAge $values.LastRebalancedAt (gt $values.LastRebalancedAt.Value 0.0) }}{{ humanizeDuration $values.IdleAge.Value }} ago{{ else if and $values.LastRebalancedAt (eq $values.LastRebalancedAt.Value 0.0) }}Never{{ end }}"
       root_cause       = local.deviation_rebalance_reason_annotation
     }
