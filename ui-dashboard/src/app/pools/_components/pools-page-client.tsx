@@ -17,6 +17,7 @@ import { RECENT_SWAPS, POOL_SWAPS } from "@/lib/queries";
 import {
   truncateAddress,
   formatWei,
+  getSwapDirection,
   relativeTimeOrTimestamp,
   timestampOrUtc,
   formatBlock,
@@ -460,13 +461,13 @@ function swapAmounts(
 ): { sold: string; bought: string } {
   const sym0 = tokenSymbol(network, pool?.token0 ?? null);
   const sym1 = tokenSymbol(network, pool?.token1 ?? null);
-  const amount0 = (raw: string) =>
-    `${formatWei(raw, pool?.token0Decimals ?? 18)} ${sym0}`;
-  const amount1 = (raw: string) =>
-    `${formatWei(raw, pool?.token1Decimals ?? 18)} ${sym1}`;
-  return BigInt(swap.amount0In) > BigInt(0)
-    ? { sold: amount0(swap.amount0In), bought: amount1(swap.amount1Out) }
-    : { sold: amount1(swap.amount1In), bought: amount0(swap.amount0Out) };
+  const dec0 = pool?.token0Decimals ?? 18;
+  const dec1 = pool?.token1Decimals ?? 18;
+  const d = getSwapDirection(swap, sym0, sym1, dec0, dec1);
+  return {
+    sold: `${formatWei(d.soldAmt, d.soldDec)} ${d.soldSym}`,
+    bought: `${formatWei(d.boughtAmt, d.boughtDec)} ${d.boughtSym}`,
+  };
 }
 
 function SwapTable({
