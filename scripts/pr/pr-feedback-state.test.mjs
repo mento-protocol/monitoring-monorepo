@@ -968,6 +968,7 @@ test("blocks on a finding that only links to or names another commit", () => {
   const repo = "https://github.com/mento-protocol/monitoring-monorepo";
   assertEqual(blockingCount(`See ${repo}/blob/${other}/src/a.ts#L1`), 1);
   assertEqual(blockingCount(`Introduced in commit ${other}.`), 1);
+  assertEqual(blockingCount(`\`{"commit_sha": "${other}"}\` is accepted`), 1);
   // Statements about the reviewed commit still date the comment.
   assertEqual(blockingCount(`**Reviewed commit:** \`${other}\``), 0);
   assertEqual(

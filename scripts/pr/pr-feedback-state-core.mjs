@@ -48,7 +48,7 @@ function reviewedCommitShas(comment) {
   const body = String(comment.body ?? "");
   const patterns = [
     /\breviewed\s+(?:for\s+)?commit[:*`\s]+([0-9a-f]{40})\b/gi,
-    /"commit_(?:sha|id)"\s*:\s*"([0-9a-f]{40})"/gi,
+    /<!--[^>]*\breview-state:v\d+\s[^>]*?"commit_sha"\s*:\s*"([0-9a-f]{40})"/gi,
   ];
   return patterns.flatMap((pattern) =>
     Array.from(body.matchAll(pattern), ([, sha]) => sha.toLowerCase()),
