@@ -75,17 +75,20 @@ fetch_secret() {
   printf '%s' "${payload}" | base64 -d | tr -d '\n'
 }
 
+# Returns 0 when this version may collect, 1 when App Engine says it may not,
+# and 2 when the answer could not be read. `jq -e` exits 1 only for a readable
+# answer that fails the test.
 activation_is_safe() {
-  access_token=$(get_access_token) || return 1
+  access_token=$(get_access_token) || return 2
   service_metadata=$(curl -sfH "Authorization: Bearer ${access_token}" \
     --max-time "${HTTP_TIMEOUT}" \
     "https://appengine.googleapis.com/v1/apps/${GCP_PROJECT}/services/${SERVICE}") ||
-    return 1
+    return 2
 
   printf '%s' "${service_metadata}" |
     jq -e --arg version "${VERSION}" \
       '.split.allocations[$version] == 1' >/dev/null ||
-    return 1
+    return $(($? == 1 ? 1 : 2))
 
   page_token=""
   seen_page_tokens='[]'
@@ -96,37 +99,37 @@ activation_is_safe() {
     # above that quota but still fails closed if the API repeats page tokens.
     if [ "${page_count}" -gt 100 ]; then
       echo "entrypoint: version inventory exceeded 100 pages" >&2
-      return 1
+      return 2
     fi
 
     versions_url="https://appengine.googleapis.com/v1/apps/${GCP_PROJECT}/services/${SERVICE}/versions?view=BASIC&pageSize=200"
     if [ -n "${page_token}" ]; then
       encoded_page_token=$(printf '%s' "${page_token}" | jq -sRr @uri) ||
-        return 1
+        return 2
       versions_url="${versions_url}&pageToken=${encoded_page_token}"
     fi
     versions_metadata=$(curl -sfH "Authorization: Bearer ${access_token}" \
       --max-time "${HTTP_TIMEOUT}" "${versions_url}") ||
-      return 1
+      return 2
 
     printf '%s' "${versions_metadata}" |
       jq -e --arg version "${VERSION}" \
         '((.versions // []) | type) == "array" and ([.versions[]? | select(.id != $version and .servingStatus != "STOPPED")] | length == 0)' \
         >/dev/null ||
-      return 1
+      return $(($? == 1 ? 1 : 2))
     next_page_token=$(printf '%s' "${versions_metadata}" |
       jq -er '(.nextPageToken // "") | select(type == "string")') ||
-      return 1
+      return 2
     [ -z "${next_page_token}" ] && break
     if printf '%s' "${seen_page_tokens}" |
       jq -e --arg token "${next_page_token}" 'index($token) != null' \
         >/dev/null; then
       echo "entrypoint: version inventory repeated a page token" >&2
-      return 1
+      return 2
     fi
     seen_page_tokens=$(printf '%s' "${seen_page_tokens}" |
       jq -c --arg token "${next_page_token}" '. + [$token]') ||
-      return 1
+      return 2
     page_token="${next_page_token}"
   done
 }
@@ -202,6 +205,11 @@ main() {
           start_alloy
         fi
       fi
+    elif [ $? -eq 2 ] && [ -n "${alloy_pid}" ]; then
+      # A failed read says nothing about this version. Keeping the collector
+      # cannot cause a second writer: a peer starts only after App Engine
+      # reports this version STOPPED.
+      echo "entrypoint: activation state unreadable, collector keeps running" >&2
     else
       active_observations=0
       stop_alloy

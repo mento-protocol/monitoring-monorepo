@@ -69,18 +69,18 @@ test('activation requires an exhaustive inventory with every peer stopped', () =
   const missingPage = runActivationCheck(
     '{"versions":[{"id":"target","servingStatus":"SERVING"}],"nextPageToken":"page+2/="}',
   );
-  assert.notEqual(missingPage.status, 0);
+  assert.equal(missingPage.status, 2);
 
   const activePeerOnFirstPage = runActivationCheck(
     '{"versions":[{"id":"target","servingStatus":"SERVING"},{"id":"old","servingStatus":"SERVING"}]}',
   );
-  assert.notEqual(activePeerOnFirstPage.status, 0);
+  assert.equal(activePeerOnFirstPage.status, 1);
 
   const activePeerOnNextPage = runActivationCheck(
     '{"versions":[{"id":"target","servingStatus":"SERVING"}],"nextPageToken":"page+2/="}',
     '{"versions":[{"id":"old","servingStatus":"SERVING"}]}',
   );
-  assert.notEqual(activePeerOnNextPage.status, 0);
+  assert.equal(activePeerOnNextPage.status, 1);
 
   const threePages = runActivationCheck(
     '{"versions":[{"id":"target","servingStatus":"SERVING"}],"nextPageToken":"page+2/="}',
@@ -97,12 +97,90 @@ test('activation requires an exhaustive inventory with every peer stopped', () =
     '{"versions":[{"id":"target","servingStatus":"SERVING"}],"nextPageToken":"page+2/="}',
     '{"versions":[{"id":"old","servingStatus":"STOPPED"}],"nextPageToken":"page+2/="}',
   );
-  assert.notEqual(repeatedPageToken.status, 0);
+  assert.equal(repeatedPageToken.status, 2);
   assert.match(repeatedPageToken.stderr, /repeated a page token/u);
   assert.equal(
     repeatedPageToken.stderr.match(/entrypoint-test: versions-request/gu)
       ?.length,
     2,
+  );
+});
+
+// Runs the real supervisor loop with one answer per poll: "ok", "fail" (the
+// API cannot be read), "garbled", the same for one request only, "peer" (another version serves) or "moved"
+// (the traffic went to another version). Returns what the loop did, in order.
+function superviseThrough(polls) {
+  const run = spawnSync(
+    'sh',
+    [
+      '-c',
+      `ENTRYPOINT_SOURCE_ONLY=1 GAE_VERSION=target . "$1"
+shift
+get_access_token() { [ "$answer" != token-fail ] && printf '%s' token; }
+curl() {
+  case "$answer:$*" in
+    fail:*|versions-fail:*"/versions?"*) return 22 ;;
+    garbled:*|versions-garbled:*"/versions?"*) printf '%s' '<html>' ;;
+    peer:*"/versions?"*) printf '%s' '{"versions":[{"id":"old","servingStatus":"SERVING"}]}' ;;
+    *"/versions?"*) printf '%s' '{"versions":[{"id":"target","servingStatus":"SERVING"}]}' ;;
+    moved:*) printf '%s' '{"split":{"allocations":{"new":1}}}' ;;
+    *) printf '%s' '{"split":{"allocations":{"target":1}}}' ;;
+  esac
+}
+start_passive() { :; }
+start_alloy() { alloy_pid=$$; echo "start@$poll"; }
+stop_alloy() { [ -z "$alloy_pid" ] || echo "stop@$poll"; alloy_pid=""; }
+poll=1
+answers="$*"
+answer="$1"
+sleep() {
+  answers="\${answers#* }"
+  answer="\${answers%% *}"
+  [ "$answer" != end ] || { trap - EXIT; exit 0; }
+  poll=$((poll + 1))
+}
+main`,
+      'sh',
+      entrypoint,
+      ...polls,
+      'end',
+    ],
+    { encoding: 'utf8', timeout: 20_000 },
+  );
+  assert.equal(run.status, 0, run.stderr);
+  return run.stdout.trim().split('\n').filter(Boolean);
+}
+
+test('a running collector survives an unreadable activation state', () => {
+  assert.deepEqual(
+    superviseThrough(['ok', 'ok', 'ok', 'fail', 'garbled', 'fail', 'ok']),
+    ['start@3'],
+  );
+});
+
+for (const answer of ['token-fail', 'versions-fail', 'versions-garbled']) {
+  test(`a running collector survives ${answer}`, () => {
+    assert.deepEqual(superviseThrough(['ok', 'ok', 'ok', answer, 'ok']), [
+      'start@3',
+    ]);
+  });
+}
+
+test('a running collector stops at once when it may no longer collect', () => {
+  assert.deepEqual(superviseThrough(['ok', 'ok', 'ok', 'moved']), [
+    'start@3',
+    'stop@4',
+  ]);
+  assert.deepEqual(superviseThrough(['ok', 'ok', 'ok', 'fail', 'peer']), [
+    'start@3',
+    'stop@5',
+  ]);
+});
+
+test('starting still needs three readable answers in a row', () => {
+  assert.deepEqual(
+    superviseThrough(['ok', 'ok', 'fail', 'ok', 'ok', 'ok', 'ok']),
+    ['start@6'],
   );
 });
 

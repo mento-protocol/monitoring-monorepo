@@ -178,6 +178,32 @@ test('activation inventory must reject repeated App Engine page tokens', () => {
   expectFailure(files, /must reject repeated version page tokens/u);
 });
 
+for (const [name, from, to] of [
+  [
+    'stop on an unreadable state',
+    'elif [ $? -eq 2 ] && [ -n "${alloy_pid}" ]; then',
+    'elif false; then',
+  ],
+  [
+    'stop inside the unreadable branch',
+    'collector keeps running" >&2',
+    'x" >&2; stop_alloy',
+  ],
+  [
+    'keep running on a clear refusal',
+    'active_observations=0\n      stop_alloy',
+    'active_observations=0',
+  ],
+]) {
+  test(`the supervisor cannot ${name}`, () => {
+    const files = sourceFiles();
+    const changed = files.entrypoint.replace(from, to);
+    assert.notEqual(changed, files.entrypoint);
+    files.entrypoint = changed;
+    expectFailure(files, /supervisor must start Alloy only from/u);
+  });
+}
+
 test('the runtime account cannot gain another static secret grant', () => {
   const files = sourceFiles();
   files.bootstrap += `

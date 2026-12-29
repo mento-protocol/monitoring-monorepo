@@ -14,7 +14,10 @@ the legacy `grafana-agent` name so URLs and automation remain stable.
 - [`entrypoint.sh`](entrypoint.sh) obtains a metadata-server token, reads the
   App Engine traffic/version state, and starts Alloy only after the version has
   100% allocation and every peer version is stopped. It fetches the three
-  `grafana-agent-*` values only after that activation handshake.
+  `grafana-agent-*` values only after that activation handshake. A running
+  Alloy stops as soon as App Engine reports that the version may no longer
+  collect. It keeps running while that state cannot be read, because no peer
+  can activate before this version is stopped.
 - [`passive-health.sh`](passive-health.sh) keeps a zero-allocation manual
   version healthy while returning the `collector-passive` sentinel from
   `/-/healthy`; ignored collector routes stay unavailable.
