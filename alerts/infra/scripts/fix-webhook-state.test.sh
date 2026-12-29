@@ -127,6 +127,16 @@ run_repair() {
 # shellcheck disable=SC2016 # assertion intentionally matches literal HCL shell text
 grep -Fq 'terraform_state_resource_id "$STATE_PATH"' "${listener_main}" ||
 	fail "replacement provisioner does not use the shared state-ID parser"
+# A destroy-time step also runs when only its trigger changes; one that paused
+# webhooks switched every Safe alert off on an API key rotation.
+if grep -Eq 'when[[:space:]]*=[[:space:]]*destroy' "${listener_main}"; then
+	fail "a listener helper acts on the live webhook when it is destroyed"
+fi
+# The key may only be passed to the script that calls QuickNode.
+if grep -F 'var.quicknode_api_key' "${listener_main}" "${listener_main%/*}/locals.tf" |
+	grep -Fvq 'manage-quicknode-webhook.sh" pause-and-delete'; then
+	fail "the QuickNode API key can trigger a listener replacement"
+fi
 
 output=""
 if ! output=$(run_repair 200 2>&1); then

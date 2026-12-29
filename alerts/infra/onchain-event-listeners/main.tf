@@ -145,64 +145,16 @@ resource "restapi_object" "multisig_webhook" {
   }
 
   # Ensure pause/delete happens before Terraform tries to update
-  # Also ensure null_resource runs before this is destroyed (for pause on destroy)
   depends_on = [null_resource.pause_webhook_before_update]
 }
 
-# Ensure null_resource destroy provisioner runs before restapi_object is destroyed
-# This allows the webhook to be paused before deletion
-resource "null_resource" "pause_webhook_on_destroy" {
-  # destroy-time provisioners can only reference `self`, so the API key has
-  # to ride along in triggers — Terraform's `${var.foo}` interpolation isn't
-  # allowed inside `when = destroy`. Without this the destroy block fell
-  # through to the "QUICKNODE_API_KEY env var not set" skip branch on every
-  # workflow that uses tfvars instead of shell env (the documented setup).
-  triggers = {
-    webhook_id  = restapi_object.multisig_webhook.id
-    script_path = "${path.root}/scripts/manage-quicknode-webhook.sh"
-    api_key     = var.quicknode_api_key
-  }
+# The former helper paused its live webhook whenever it was destroyed, also when
+# only the QuickNode API key had changed. Drop it from state without a destroy.
+# QuickNode documents no pause before a deletion, so nothing replaces it.
+removed {
+  from = null_resource.pause_webhook_on_destroy
 
   lifecycle {
-    create_before_destroy = false
-  }
-
-  # This provisioner will run when the restapi_object is being destroyed
-  # It pauses the webhook before the restapi_object destroy provisioner runs
-  provisioner "local-exec" {
-    when        = destroy
-    interpreter = ["/bin/bash", "-c"]
-    command     = <<-EOT
-      set -euo pipefail
-
-      WEBHOOK_ID="${self.triggers.webhook_id}"
-      SCRIPT_PATH="${try(self.triggers.script_path, "")}"
-
-      if [ -z "$SCRIPT_PATH" ] || [ ! -f "$SCRIPT_PATH" ]; then
-        echo "Warning: Could not find manage-quicknode-webhook.sh script, skipping pause"
-        exit 0
-      fi
-      
-      if [ -n "$WEBHOOK_ID" ] && [ "$WEBHOOK_ID" != "" ] && [ "$WEBHOOK_ID" != "null" ]; then
-        echo "Pausing webhook $WEBHOOK_ID before deletion..."
-
-        # API key captured into triggers at plan time so we don't depend on
-        # the shell environment (which is empty under the normal tfvars
-        # workflow). `try(...)` defaults to empty when the old state didn't
-        # have the api_key trigger — a destroy provisioner reads triggers
-        # from the EXISTING state, not the new config, so resources created
-        # before this trigger was added need the safe fallback to skip pause
-        # gracefully instead of failing the destroy.
-        API_KEY="${try(self.triggers.api_key, "")}"
-        if [ -z "$API_KEY" ] || [ "$API_KEY" = "" ]; then
-          echo "Warning: QuickNode API key not configured in triggers, skipping pause"
-          exit 0
-        fi
-
-        "$SCRIPT_PATH" pause "$WEBHOOK_ID" "$API_KEY" || true
-      else
-        echo "Could not determine webhook ID, skipping pause"
-      fi
-    EOT
+    destroy = false
   }
 }
