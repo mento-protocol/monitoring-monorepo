@@ -38,3 +38,39 @@ describe.each(CASES)("%s message rendering", (eventType, fixture) => {
     ).toMatchSnapshot();
   });
 });
+
+describe("ProposalCreated titles chosen by the proposer", () => {
+  const config = EVENT_CONFIGS[EventType.ProposalCreated];
+  const render = (title: string) => {
+    const event = {
+      ...proposalCreated.result[0],
+      description: JSON.stringify({ title }),
+    } as never;
+    return {
+      // The builder throws on a title Discord would reject.
+      discord: config.getDiscordMessage(event).embed.toJSON().title ?? "",
+      telegram: config.getTelegramMessage(event).toHTML("Proposal Created"),
+    };
+  };
+
+  it("keeps a title of 256 characters", () => {
+    expect(render("x".repeat(256)).discord).toBe("x".repeat(256));
+  });
+
+  it.each([257, 5_000])("shortens a title of %i characters", (length) => {
+    const { discord, telegram } = render("&".repeat(length));
+    expect(discord).toBe(`${"&".repeat(255)}…`);
+    expect(telegram.length).toBeLessThanOrEqual(4_096);
+  });
+
+  it("does not cut an emoji in half", () => {
+    const { discord } = render("x".repeat(254) + "🙂🙂");
+    expect(discord).toBe(`${"x".repeat(254)}…`);
+  });
+
+  it.each(["", "   "])("uses the default for the empty title %j", (title) => {
+    const { discord, telegram } = render(title);
+    expect(discord).toBe("Proposal Created");
+    expect(telegram).toContain("Untitled Proposal");
+  });
+});

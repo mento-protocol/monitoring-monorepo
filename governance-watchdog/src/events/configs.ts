@@ -12,6 +12,7 @@ import {
   QuicknodeEvent,
 } from "./types.js";
 import { eventTypeToTitle } from "./utils/event-type-to-title.js";
+import { getProposalTitle } from "./utils/get-proposal-title.js";
 import getProposalTimelockId from "./utils/get-proposal-time-lock-id.js";
 
 /**
@@ -71,18 +72,10 @@ export const EVENT_CONFIGS = {
     getDiscordMessage: (event: QuicknodeEvent & ProposalCreatedEvent) => {
       const timelockId = getProposalTimelockId(event);
 
-      // Safely parse the description to extract title
-      let title: string = eventTypeToTitle(EventType.ProposalCreated);
-      if (event.description) {
-        try {
-          const parsed = JSON.parse(event.description) as { title?: string };
-          if (typeof parsed.title === "string") {
-            title = parsed.title;
-          }
-        } catch {
-          title = eventTypeToTitle(EventType.ProposalCreated);
-        }
-      }
+      const title = getProposalTitle(
+        event,
+        eventTypeToTitle(EventType.ProposalCreated),
+      );
 
       return new DiscordMessageBuilder({ color: 0xa6e5f6, title }, undefined)
         .addProposalLink(event.proposalId)
@@ -95,23 +88,10 @@ export const EVENT_CONFIGS = {
     getTelegramMessage: (event: QuicknodeEvent & ProposalCreatedEvent) => {
       const timelockId = getProposalTimelockId(event);
 
-      // Safely parse the description to extract title
-      let proposalTitle = "Untitled Proposal";
-      if (event.description) {
-        try {
-          const parsed = JSON.parse(event.description) as { title?: string };
-          if (typeof parsed.title === "string") {
-            proposalTitle = parsed.title;
-          }
-        } catch {
-          // Keep default title if parsing fails
-        }
-      }
-
       return new TelegramMessageBuilder(
         `Please review the proposal and check if anything looks off.`,
       )
-        .addTitle(proposalTitle)
+        .addTitle(getProposalTitle(event, "Untitled Proposal"))
         .addProposalLink(event.proposalId)
         .addTransactionLink(event.transactionHash, "Proposal")
         .addProposerLink(event.proposer)
