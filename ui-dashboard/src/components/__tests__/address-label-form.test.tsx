@@ -182,6 +182,16 @@ describe("AddressLabelForm — adding a label for a labelled address", () => {
     expect(mockUpsertEntry.mock.calls[0]?.[1].createOnly).toBe(true);
   });
 
+  it("stays create-only when a refresh delivers an entry while the form is open", async () => {
+    const entry = { name: "Contract", tags: [], updatedAt: "" };
+    render({ address: VALID_ADDR, initial: entry });
+    mockIsCustom.mockReturnValue(true);
+    render({ address: VALID_ADDR, initial: { ...entry, name: "Theirs" } });
+    setInputValue("al-name", "New name");
+    await submit();
+    expect(mockUpsertEntry.mock.calls[0]?.[1].createOnly).toBe(true);
+  });
+
   it("lets an edit replace the entry", async () => {
     mockIsCustom.mockReturnValue(true);
     render({
@@ -328,6 +338,9 @@ describe("AddressLabelForm — delete flow", () => {
     // (resolveIsContractRow returns true only when initial is set AND isCustom
     // is FALSE, so we need isCustom=true here to NOT be a contract row.)
     mockIsCustom.mockReturnValue(true);
+    // A fresh mount, as in the app: the detail page keys the form by entry.
+    act(() => root.unmount());
+    root = createRoot(container);
     render({
       address: VALID_ADDR,
       initial: {

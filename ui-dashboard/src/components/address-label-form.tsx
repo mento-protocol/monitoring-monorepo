@@ -237,7 +237,9 @@ export function AddressLabelForm(props: Props) {
     isCustom: isCustomLabel(address),
   });
 
-  const hasExistingCustomEntry = initial !== undefined && !isContractRow;
+  // Fixed at mount, like the fields above: a refresh can deliver an entry for
+  // this address later, but the fields still would not show it.
+  const [isEdit] = useState(initial !== undefined && !isContractRow);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -274,8 +276,7 @@ export function AddressLabelForm(props: Props) {
         tags,
         notes: notes.trim() || undefined,
         isPublic,
-        // Without a loaded entry the form cannot show what a save would drop.
-        createOnly: !hasExistingCustomEntry,
+        createOnly: !isEdit,
       });
       onSaved?.();
     } catch (err) {
@@ -457,7 +458,7 @@ export function AddressLabelForm(props: Props) {
 
         <div className="flex items-center justify-between border-t border-slate-800 px-5 py-4">
           <div>
-            {hasExistingCustomEntry && (
+            {isEdit && (
               <button
                 type="button"
                 onClick={handleDelete}
