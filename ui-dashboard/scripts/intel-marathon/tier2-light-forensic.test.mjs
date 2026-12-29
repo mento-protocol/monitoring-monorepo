@@ -155,6 +155,22 @@ describe("tier2-light-forensic", () => {
     expect(labels[ADDRESS].updatedAt).not.toBe(refreshed.updatedAt);
   });
 
+  it("only adds to an Arkham label that a person edits during the run", () => {
+    const tags = Array.from({ length: 19 }, (_, i) => `own-${i}`);
+    const edited = { ...refreshed, name: "", tags };
+    const run = (before) =>
+      runOffline({
+        labels: { [ADDRESS]: { ...arkhamLabel, tags: before } },
+        editedMeanwhile: { [ADDRESS]: edited },
+      }).labels[ADDRESS];
+    expect(run(["arkham"])).toMatchObject({
+      name: "",
+      tags: [...tags, "derived-tag"],
+    });
+    // The person removed the tag that this run derived again.
+    expect(run(["arkham", "derived-tag"]).tags).toEqual(tags);
+  });
+
   it("starts an address over when the run dies before its tags are merged", () => {
     const { intel_deep } = runOffline(
       {
@@ -190,6 +206,18 @@ describe("tier2-light-forensic", () => {
     );
     expect(Object.keys(intel_deep)).toEqual([ADDRESS]);
     expect(failed).toEqual([CLUSTER_DEPLOYER]);
+  });
+
+  it("takes turns between addresses that keep failing", () => {
+    // The deployer ranks first, but the other one waited longer.
+    const { failed } = runOffline(
+      { labels: { [ADDRESS]: arkhamLabel }, counterpartiesStatus: 500 },
+      {
+        args: ["--limit", "1"],
+        failedBefore: [ADDRESS, CLUSTER_DEPLOYER],
+      },
+    );
+    expect(failed).toEqual([CLUSTER_DEPLOYER, ADDRESS]);
   });
 
   it("retries a failed address that is no longer a candidate, then forgets it", () => {
