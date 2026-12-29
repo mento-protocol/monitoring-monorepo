@@ -4,7 +4,7 @@
 # This module creates a QuickNode webhook that monitors Safe multisig events
 # and sends them to the alert handler cloud function
 
-# Delete old webhook before recreation (QuickNode doesn't support PUT updates)
+# Delete old webhook before recreation: this module has no in-place update path
 # 
 # IMPORTANT: A remotely deleted webhook can make planning fail with 404. Stop
 # before applying and use `(cd alerts/infra && ./scripts/fix-webhook-state.sh)`
@@ -95,7 +95,8 @@ resource "restapi_object" "multisig_webhook" {
   path     = "/webhooks/rest/v1/webhooks/template/evmContractEvents"
 
   # Configure paths for reading and deleting webhooks
-  # Note: QuickNode doesn't support updates - we must recreate webhooks for any changes
+  # Note: any change recreates the webhook. QuickNode documents an update call
+  # for template webhooks (PATCH), but this module does not use it yet.
   read_path    = "/webhooks/rest/v1/webhooks/{id}"
   destroy_path = "/webhooks/rest/v1/webhooks/{id}"
 
@@ -126,7 +127,7 @@ resource "restapi_object" "multisig_webhook" {
   debug = var.debug_mode
 
   lifecycle {
-    # QuickNode doesn't support updates - force replacement for ANY change
+    # No in-place update path - force replacement for ANY change
     create_before_destroy = false # Delete old webhook before creating new one
 
     # Replace when configuration changes (via null_resource trigger)

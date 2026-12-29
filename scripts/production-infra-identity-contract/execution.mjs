@@ -40,7 +40,7 @@ const ARBITRARY_HTTP_BLOCK_SHAPE_SPECIFICATIONS = [
   "alerts/infra/ci-failures-channel.tf:restapi_object.ci_failures_channel|29d4af38f3fc629a2bb7e67aee05c62332beedfada399138cb3eb5cf2e28172b",
   "alerts/infra/ci-failures-channel.tf:restapi_object.ci_failures_channel_member|4f118c11ae6a5c173a43a020782ae490c2685f38b15ae41f225ecdc9d04cacff",
   "alerts/infra/ci-failures-channel.tf:restapi_object.ci_failures_invite_eng|e601b9798eeac0d0f56529c4d03d93d395784fb0361525887d09ecccbb1aedb6",
-  "alerts/infra/onchain-event-listeners/main.tf:restapi_object.multisig_webhook|bd85db33605fd51a6f269c80547daab7c1c010998c6529325f259df92fab49b0",
+  "alerts/infra/onchain-event-listeners/main.tf:restapi_object.multisig_webhook|be692b66ee68810af11c8133aeefb1d9f1f446d829a77965fb4cf78ab3101d6a",
   "alerts/infra/providers.tf:provider.restapi.quicknode|90ac712a36e6674df8c8362fde76c2e36a2eeee3ed9af2a6cd1b8e38bc3a7f4b",
   "alerts/infra/providers.tf:provider.restapi.slack|8b4bc87d91939de3aab9a7286ca993d5bf86856916c5452737b1ef97483853ee",
   "governance-watchdog/infra/quicknode.tf:restapi_object.quicknode_webhook_governor|386d22a3358f747734e05a5e222b775f126892b4f2054a35be92f04c55195c48",

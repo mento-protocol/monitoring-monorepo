@@ -271,8 +271,18 @@ multisigs = {
 }
 ```
 
-Run `pnpm alerts:infra:plan`, review the webhook replacement, and let the
-merged PR apply through the `production-infra` gate.
+Run `pnpm alerts:infra:plan` and review two things: the handler's
+`environment_variables` show the new Safe, and only that chain's webhook is
+replaced. Then let the merged PR apply through the `production-infra` gate. The
+chain's Safe events are not delivered while its webhook is being replaced.
+
+### Deploy a New Handler Version
+
+A handler change rolls a new revision in place. The function URL, its public
+invoker bindings, and the QuickNode webhooks stay as they are. Changed Slack
+channels and rotated bot tokens reach the function the same way. If the plan
+replaces the function or a webhook for such a change, stop and find out why; see
+the [handler runbook](onchain-event-handler/README.md#validate-and-deploy).
 
 ### View Logs
 

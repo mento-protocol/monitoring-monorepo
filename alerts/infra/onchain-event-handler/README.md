@@ -96,13 +96,25 @@ Never run a local production-stack apply. The targeted `generate:env`
 provisioner below is the sole documented local-development exception and still
 requires explicit approval.
 
-The private retry function rolls source, ordinary configuration, and numeric
-Slack-secret versions in place. Its `prevent_destroy` guard rejects a plan
-that would delete or replace it; do not remove the guard to clear a failed
+Both functions roll source, ordinary configuration, and numeric secret versions
+in place, behind the same URL. Their `prevent_destroy` guards reject a plan
+that would delete or replace them; do not remove a guard to clear a failed
 deployment. A required replacement needs a separate reviewed maintenance plan
-that pauses Scheduler, restores the endpoint and its invoker grants, verifies
-IAM propagation, and resumes Scheduler. Keep both invoker bindings attached
-during ordinary revision updates.
+that restores the endpoint and its invoker grants and verifies IAM propagation.
+For the retry function, it also pauses and resumes Scheduler. For the public
+function, it also recreates every QuickNode webhook and checks the gap for
+missed Safe events. Keep the invoker bindings attached during ordinary revision
+updates: a `replace_triggered_by` on the function also fires on in-place
+updates.
+
+A plan for a handler change must show `updated in-place` for both functions and
+no `onchain_event_listeners` changes. A new Safe, a removed Safe, or a rotated
+signing secret still replaces the affected webhooks, see the
+[listener runbook](../onchain-event-listeners/README.md#update-and-state-behavior).
+Type declarations (`*.d.ts`) are not deployed, and changing only those plans no
+change. `pnpm tf validate alerts-delivery` runs
+[`../onchain-handler-rollout.tftest.hcl`](../onchain-handler-rollout.tftest.hcl),
+which checks this behavior against mock providers.
 
 Terraform apply success alone does not prove retry delivery is healthy. After
 the gated apply, verify a naturally scheduled attempt **starting after apply
