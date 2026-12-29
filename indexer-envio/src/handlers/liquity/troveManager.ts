@@ -14,7 +14,11 @@ import {
   isLiquidityStrategyAddress,
   makeCollateralId,
 } from "./config.js";
-import { flushLiquitySnapshots, touchLiquityInstance } from "./instance.js";
+import {
+  flushLiquitySnapshots,
+  rollOverLiquityInstance,
+  touchLiquityInstance,
+} from "./instance.js";
 import { pendingTroveKey } from "./keys.js";
 import { computeTroveIcrBps } from "./math.js";
 import { loadLiquityPrice } from "./priceFeed.js";
@@ -275,15 +279,12 @@ indexer.onEvent(
       blockNumber,
       blockTimestamp,
     );
-    instance = await flushLiquitySnapshots(
+    instance = await rollOverLiquityInstance(
       context,
       instance,
       blockTimestamp,
       blockNumber,
     );
-    // Store the rollover before the params load: the instance is re-read after
-    // it, and the pre-flush row would flush the finished period a second time.
-    context.LiquityInstance.set(instance);
     let trove = await getOrCreateTrove(context, {
       chainId: event.chainId,
       collateralId,
@@ -500,15 +501,12 @@ indexer.onEvent(
       blockNumber,
       blockTimestamp,
     );
-    instance = await flushLiquitySnapshots(
+    instance = await rollOverLiquityInstance(
       context,
       instance,
       blockTimestamp,
       blockNumber,
     );
-    // Store the rollover before the params load: the instance is re-read after
-    // it, and the pre-flush row would flush the finished period a second time.
-    context.LiquityInstance.set(instance);
 
     const pendingRows = await context.PendingBatchedTroveUpdate.getWhere({
       txHash: { _eq: event.transaction.hash },
