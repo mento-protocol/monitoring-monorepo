@@ -69,18 +69,18 @@ test('activation requires an exhaustive inventory with every peer stopped', () =
   const missingPage = runActivationCheck(
     '{"versions":[{"id":"target","servingStatus":"SERVING"}],"nextPageToken":"page+2/="}',
   );
-  assert.notEqual(missingPage.status, 0);
+  assert.equal(missingPage.status, 2);
 
   const activePeerOnFirstPage = runActivationCheck(
     '{"versions":[{"id":"target","servingStatus":"SERVING"},{"id":"old","servingStatus":"SERVING"}]}',
   );
-  assert.notEqual(activePeerOnFirstPage.status, 0);
+  assert.equal(activePeerOnFirstPage.status, 1);
 
   const activePeerOnNextPage = runActivationCheck(
     '{"versions":[{"id":"target","servingStatus":"SERVING"}],"nextPageToken":"page+2/="}',
     '{"versions":[{"id":"old","servingStatus":"SERVING"}]}',
   );
-  assert.notEqual(activePeerOnNextPage.status, 0);
+  assert.equal(activePeerOnNextPage.status, 1);
 
   const threePages = runActivationCheck(
     '{"versions":[{"id":"target","servingStatus":"SERVING"}],"nextPageToken":"page+2/="}',
@@ -97,7 +97,7 @@ test('activation requires an exhaustive inventory with every peer stopped', () =
     '{"versions":[{"id":"target","servingStatus":"SERVING"}],"nextPageToken":"page+2/="}',
     '{"versions":[{"id":"old","servingStatus":"STOPPED"}],"nextPageToken":"page+2/="}',
   );
-  assert.notEqual(repeatedPageToken.status, 0);
+  assert.equal(repeatedPageToken.status, 2);
   assert.match(repeatedPageToken.stderr, /repeated a page token/u);
   assert.equal(
     repeatedPageToken.stderr.match(/entrypoint-test: versions-request/gu)
@@ -107,7 +107,7 @@ test('activation requires an exhaustive inventory with every peer stopped', () =
 });
 
 // Runs the real supervisor loop with one answer per poll: "ok", "fail" (the
-// API cannot be read), "garbled", "peer" (another version serves) or "moved"
+// API cannot be read), "garbled", the same for one request only, "peer" (another version serves) or "moved"
 // (the traffic went to another version). Returns what the loop did, in order.
 function superviseThrough(polls) {
   const run = spawnSync(
@@ -116,11 +116,11 @@ function superviseThrough(polls) {
       '-c',
       `ENTRYPOINT_SOURCE_ONLY=1 GAE_VERSION=target . "$1"
 shift
-get_access_token() { printf '%s' token; }
+get_access_token() { [ "$answer" != token-fail ] && printf '%s' token; }
 curl() {
   case "$answer:$*" in
-    fail:*) return 22 ;;
-    garbled:*) printf '%s' '<html>' ;;
+    fail:*|versions-fail:*"/versions?"*) return 22 ;;
+    garbled:*|versions-garbled:*"/versions?"*) printf '%s' '<html>' ;;
     peer:*"/versions?"*) printf '%s' '{"versions":[{"id":"old","servingStatus":"SERVING"}]}' ;;
     *"/versions?"*) printf '%s' '{"versions":[{"id":"target","servingStatus":"SERVING"}]}' ;;
     moved:*) printf '%s' '{"split":{"allocations":{"new":1}}}' ;;
@@ -157,6 +157,14 @@ test('a running collector survives an unreadable activation state', () => {
     ['start@3'],
   );
 });
+
+for (const answer of ['token-fail', 'versions-fail', 'versions-garbled']) {
+  test(`a running collector survives ${answer}`, () => {
+    assert.deepEqual(superviseThrough(['ok', 'ok', 'ok', answer, 'ok']), [
+      'start@3',
+    ]);
+  });
+}
 
 test('a running collector stops at once when it may no longer collect', () => {
   assert.deepEqual(superviseThrough(['ok', 'ok', 'ok', 'moved']), [
