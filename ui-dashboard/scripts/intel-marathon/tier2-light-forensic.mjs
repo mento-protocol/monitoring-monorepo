@@ -584,6 +584,15 @@ async function main() {
       }
     }
 
+    // Any stored record counts as done, so an address whose counterparties are
+    // unknown must stay out of intel_deep for the next run to retry it.
+    if (cpError) {
+      errorCount++;
+      console.warn(`  ⚠ ${address} not saved: ${cpError}`);
+      await sleep(HEAVY_SPACING_MS);
+      continue;
+    }
+
     // Pull existing enriched from labels hash (Tier 1 output) for the address.
     let enrichedFromTier1 = null;
     const existing = existingLabels[address];
@@ -648,7 +657,7 @@ async function main() {
       counterparties: cpResult,
       entity: entityData,
       contract: contractData,
-      error: cpError,
+      error: null,
       version: 1,
     };
     let deepJson = JSON.stringify(deepRecord);
@@ -748,7 +757,7 @@ async function main() {
   console.log(`  processed:    ${processed}`);
   console.log(`  attested:     ${attested}`);
   console.log(`  null:         ${nullCount}`);
-  console.log(`  errors:       ${errorCount}`);
+  console.log(`  errors:       ${errorCount} (not saved, retried next run)`);
   console.log(`  skipResume:   ${skipResume}`);
   console.log(`  raw:          ${rawFile}`);
 }
