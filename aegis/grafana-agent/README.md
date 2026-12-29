@@ -18,9 +18,11 @@ the legacy `grafana-agent` name so URLs and automation remain stable.
   Alloy stops as soon as App Engine reports that the version may no longer
   collect. It keeps running while that state cannot be read, because no peer
   can activate before this version is stopped.
-- [`passive-health.sh`](passive-health.sh) keeps a zero-allocation manual
-  version healthy while returning the `collector-passive` sentinel from
-  `/-/healthy`; ignored collector routes stay unavailable.
+- [`passive-health.sh`](passive-health.sh) answers every request on the public
+  port. A passive version returns the `collector-passive` sentinel from
+  `/-/healthy`. An active version returns 200 there while the local Alloy is
+  healthy and 503 otherwise. `/_ah/health` and `/_ah/warmup` always return 200;
+  every other path returns 404.
 - [`Dockerfile`](Dockerfile) uses the pinned official Alloy image, copies only
   the runtime configuration and entrypoint, and runs as a non-root user.
 - [`cloudbuild.yaml`](cloudbuild.yaml) deploys
@@ -33,9 +35,11 @@ the legacy `grafana-agent` name so URLs and automation remain stable.
   post-build gate from that committed verifier snapshot.
 
 The runtime fetch keeps credentials out of the App Engine source staging
-bucket, the container image, and the Cloud Build VM. Alloy listens on App
-Engine's required `0.0.0.0:8080`; pprof and support-bundle endpoints are
-disabled and the UI is mounted under `/-/alloy`.
+bucket, the container image, and the Cloud Build VM. Alloy listens on
+`127.0.0.1:12345` inside the container, so its UI, API, and own metrics are not
+public. App Engine's required port 8080 belongs to the health listener, which
+does not receive the credentials. Read collector problems from the App Engine
+logs and the metrics in Grafana Cloud.
 
 ## Secret and identity boundary
 

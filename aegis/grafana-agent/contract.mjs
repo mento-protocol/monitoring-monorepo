@@ -838,6 +838,36 @@ export function validateContract(files = readContractFiles()) {
     /if activation_is_safe; then[\s\S]*?active_observations[\s\S]*?start_alloy[\s\S]*?\n    elif \[ \$\? -eq 2 \] && \[ -n "\$\{alloy_pid\}" \]; then\n(?:(?!stop_alloy)[\s\S])*?\n    else\n\s*active_observations=0\n\s*stop_alloy/u,
     `${CONTRACT_FILES.entrypoint}: supervisor must start Alloy only from the fail-closed handshake, stop it on a clear refusal and keep it when the state is unreadable`,
   );
+  const alloyListenFlags = entrypoint.match(
+    /--server\.http\.listen-addr(?:=|\s+)\S+/gu,
+  );
+  if (
+    !/^ALLOY_ADDR="127\.0\.0\.1:\d+"$/mu.test(entrypoint) ||
+    entrypoint.match(/\bALLOY_ADDR=/gu)?.length !== 1 ||
+    alloyListenFlags?.length !== 1 ||
+    alloyListenFlags[0] !== '--server.http.listen-addr="${ALLOY_ADDR}"'
+  ) {
+    errors.push(
+      `${CONTRACT_FILES.entrypoint}: Alloy must listen on loopback only; the public port serves health paths`,
+    );
+  }
+  const publicListeners = entrypoint.match(/^[^#\n]*\bsocat\b/gmu);
+  if (
+    publicListeners?.length !== 1 ||
+    !/\bsocat -T 15 \\\n\s+"TCP-LISTEN:\$\{PORT\},reuseaddr,fork,max-children=32" \\\n\s+SYSTEM:\/usr\/local\/bin\/passive-health\.sh &\n/u.test(
+      entrypoint,
+    )
+  ) {
+    errors.push(
+      `${CONTRACT_FILES.entrypoint}: the public listener must hand every request to the health handler`,
+    );
+  }
+  requirePattern(
+    errors,
+    entrypoint,
+    /GRAFANA_AGENT_ENDPOINT="\$\{GRAFANA_AGENT_ENDPOINT\}" \\\n\s+GRAFANA_AGENT_USERNAME="\$\{GRAFANA_AGENT_USERNAME\}" \\\n\s+GRAFANA_AGENT_PASSWORD="\$\{GRAFANA_AGENT_PASSWORD\}" \\\n\s+\/bin\/alloy run/u,
+    `${CONTRACT_FILES.entrypoint}: Alloy must receive all three Grafana Cloud credentials`,
+  );
   requirePattern(
     errors,
     passiveHealth,

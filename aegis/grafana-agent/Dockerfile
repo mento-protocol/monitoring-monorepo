@@ -3,8 +3,8 @@
 FROM grafana/alloy:v1.16.1@sha256:51aeb9d829239345070619dad3edd6873186f913c84f45b365b74574fcb38ec0
 
 # Install jq + ensure curl is present so entrypoint.sh can call the GCE
-# metadata server, App Engine API, and Secret Manager. socat serves App
-# Engine health checks while a zero-allocation version stays passive.
+# metadata server, App Engine API, and Secret Manager. socat serves the
+# health checks on the public port, whether or not this version collects.
 # base64 ships in coreutils on Debian.
 USER root
 RUN apt-get update \
@@ -27,8 +27,8 @@ RUN mkdir -p /etc/alloy /var/lib/alloy/data && \
     chown -R agent:agent /etc/alloy /var/lib/alloy
 
 # config.alloy reads Grafana Cloud credentials with sys.env(). The entrypoint
-# script fetches the values from Secret Manager at container start and exports
-# them before exec'ing Alloy. Neither file contains secret material.
+# script fetches the values from Secret Manager on activation and passes them to
+# the Alloy process only. Neither file contains secret material.
 COPY --chown=agent:agent config.alloy /etc/alloy/config.alloy
 # `COPY --chmod=...` requires BuildKit, which Cloud Build's default Docker
 # driver doesn't enable. App Engine's source-based build runs the legacy

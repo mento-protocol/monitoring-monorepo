@@ -1,6 +1,6 @@
 #!/bin/sh
 # entrypoint.sh - fetch Grafana Cloud credentials from Secret Manager at
-# container activation, export them as env vars, and supervise Grafana Alloy.
+# container activation, pass them to Grafana Alloy as env vars, and supervise it.
 # A manual-scaling App Engine version runs even with zero HTTP traffic, so
 # traffic allocation is an explicit activation signal rather than a proxy for
 # process lifecycle.
@@ -36,8 +36,10 @@ ACTIVE_GRACE_POLLS=3
 SERVICE="${GAE_SERVICE:-grafana-agent}"
 VERSION="${GAE_VERSION:?entrypoint: GAE_VERSION is required}"
 PORT="${PORT:-8080}"
+ALLOY_ADDR="127.0.0.1:12345"
 alloy_pid=""
-passive_pid=""
+health_pid=""
+health_target=""
 active_observations=0
 
 get_access_token() {
@@ -134,21 +136,27 @@ activation_is_safe() {
   done
 }
 
-start_passive() {
-  if [ -n "${passive_pid}" ] && kill -0 "${passive_pid}" 2>/dev/null; then
+# Keep the public listener running for the given collector address. An empty
+# address means passive. The listener answers health paths only.
+serve_health() {
+  if [ "${health_target}" = "$1" ] && [ -n "${health_pid}" ] &&
+    kill -0 "${health_pid}" 2>/dev/null; then
     return
   fi
-  socat "TCP-LISTEN:${PORT},reuseaddr,fork" \
+  stop_health
+  health_target=$1
+  COLLECTOR_ADDR="${health_target}" socat -T 15 \
+    "TCP-LISTEN:${PORT},reuseaddr,fork,max-children=32" \
     SYSTEM:/usr/local/bin/passive-health.sh &
-  passive_pid=$!
-  echo "entrypoint: version ${VERSION} is passive"
+  health_pid=$!
+  echo "entrypoint: version ${VERSION} serves health for ${health_target:-no active collector}"
 }
 
-stop_passive() {
-  if [ -n "${passive_pid}" ]; then
-    kill "${passive_pid}" 2>/dev/null || true
-    wait "${passive_pid}" 2>/dev/null || true
-    passive_pid=""
+stop_health() {
+  if [ -n "${health_pid}" ]; then
+    kill "${health_pid}" 2>/dev/null || true
+    wait "${health_pid}" 2>/dev/null || true
+    health_pid=""
   fi
 }
 
@@ -157,19 +165,23 @@ start_alloy() {
   GRAFANA_AGENT_ENDPOINT=$(fetch_secret grafana-agent-endpoint "${access_token}")
   GRAFANA_AGENT_USERNAME=$(fetch_secret grafana-agent-username "${access_token}")
   GRAFANA_AGENT_PASSWORD=$(fetch_secret grafana-agent-password "${access_token}")
-  export GRAFANA_AGENT_ENDPOINT GRAFANA_AGENT_USERNAME GRAFANA_AGENT_PASSWORD
 
-  stop_passive
+  # Pass the credentials to Alloy only. Exporting them would also hand them to
+  # the public listener and its request handler.
   # Alloy v1.16.1 rejects the older-looking bare --disable-support-bundle flag;
   # use the namespaced server.http flag exposed by `alloy run --help`.
-  /bin/alloy run \
-    --server.http.listen-addr="0.0.0.0:${PORT}" \
+  GRAFANA_AGENT_ENDPOINT="${GRAFANA_AGENT_ENDPOINT}" \
+    GRAFANA_AGENT_USERNAME="${GRAFANA_AGENT_USERNAME}" \
+    GRAFANA_AGENT_PASSWORD="${GRAFANA_AGENT_PASSWORD}" \
+    /bin/alloy run \
+    --server.http.listen-addr="${ALLOY_ADDR}" \
     --server.http.enable-pprof=false \
     --server.http.disable-support-bundle=true \
     --server.http.ui-path-prefix=/-/alloy \
     --storage.path=/var/lib/alloy/data \
     /etc/alloy/config.alloy &
   alloy_pid=$!
+  serve_health "${ALLOY_ADDR}"
   echo "entrypoint: collector activated for version ${VERSION}"
 }
 
@@ -185,18 +197,20 @@ stop_alloy() {
 
 cleanup() {
   stop_alloy
-  stop_passive
+  stop_health
 }
 trap cleanup EXIT
 trap 'exit 143' TERM INT
 
 main() {
-  start_passive
+  serve_health ""
   while :; do
     if [ -n "${alloy_pid}" ] && ! kill -0 "${alloy_pid}" 2>/dev/null; then
       echo "entrypoint: Alloy exited unexpectedly" >&2
       exit 1
     fi
+    # Restart the listener if it died; a no-op while it runs.
+    serve_health "${health_target}"
 
     if activation_is_safe; then
       active_observations=$((active_observations + 1))
@@ -213,7 +227,7 @@ main() {
     else
       active_observations=0
       stop_alloy
-      start_passive
+      serve_health ""
     fi
     sleep "${POLL_SECONDS}"
   done
