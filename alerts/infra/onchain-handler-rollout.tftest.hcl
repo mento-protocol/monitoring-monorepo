@@ -84,7 +84,7 @@ run "source_object_change_keeps_function_url" {
         ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json"],
         [
           for f in fileset("onchain-event-handler", "src/**") : f
-          if !endswith(f, ".test.ts") && !endswith(f, ".d.ts") && f != "src/fixtures-pool-liquidity-withdrawal.json"
+          if !endswith(f, ".test.ts") && !endswith(f, ".test.js") && !endswith(f, ".d.ts") && f != "src/fixtures-pool-liquidity-withdrawal.json"
         ],
       )) : filemd5("onchain-event-handler/${f}")
     ])))
