@@ -63,7 +63,7 @@ export function isBotAuthor(author) {
   );
 }
 
-function isBotApproverLogin(login) {
+export function isCodexLogin(login) {
   return login === BOT_APPROVER || login === BOT_APPROVER_LOGIN;
 }
 
@@ -80,7 +80,7 @@ function hasCodexEyesReaction(comment, headUpdatedAt, fallbackCurrent = false) {
   return reactionNodes.some((reaction) => {
     if (
       commentReactionContent(reaction) !== "eyes" ||
-      !isBotApproverLogin(reaction?.user?.login)
+      !isCodexLogin(reaction?.user?.login)
     ) {
       return false;
     }
@@ -99,7 +99,7 @@ export function hasCodexApprovalReaction(reactions = [], headUpdatedAt = null) {
   return reactions.some(
     (reaction) =>
       reaction.content === "+1" &&
-      isBotApproverLogin(reaction.user?.login) &&
+      isCodexLogin(reaction.user?.login) &&
       parseTimestamp(reaction.created_at ?? reaction.createdAt) >=
         headUpdatedAt,
   );
@@ -109,7 +109,7 @@ export function hasCodexInFlightReaction(reactions = [], headUpdatedAt = null) {
   return reactions.some((reaction) => {
     if (
       commentReactionContent(reaction) !== "eyes" ||
-      !isBotApproverLogin(reaction.user?.login)
+      !isCodexLogin(reaction.user?.login)
     ) {
       return false;
     }
@@ -140,9 +140,9 @@ export function classifyCodexReviewSignal({
     const createdAt = comment.created_at ?? comment.createdAt;
     const isCurrent = isCurrentSignal(createdAt, headUpdatedAt);
 
-    if (isBotApproverLogin(author) && isCurrent) {
+    if (isCodexLogin(author) && isCurrent) {
       hasCurrentInFlightSignal = true;
-    } else if (isBotApproverLogin(author)) {
+    } else if (isCodexLogin(author)) {
       hasHistoricalSignal = true;
     }
 
@@ -163,7 +163,7 @@ export function classifyCodexReviewSignal({
 
   for (const review of reviews) {
     const author = review.author?.login ?? review.user?.login ?? null;
-    if (!isBotApproverLogin(author)) continue;
+    if (!isCodexLogin(author)) continue;
 
     if (isCurrentReviewSignal(review, currentHeadOid, headUpdatedAt)) {
       hasCurrentInFlightSignal = true;

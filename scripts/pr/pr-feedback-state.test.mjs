@@ -944,7 +944,7 @@ test("does not block on bot comments tied to another head commit", () => {
 test("blocks on a finding that only links to or names another commit", () => {
   const head = "b".repeat(40);
   const other = "a".repeat(40);
-  const blockingCount = (text) =>
+  const blockingCount = (text, comment = {}) =>
     summarizeFeedbackState({
       ...readyState,
       pr: {
@@ -961,6 +961,7 @@ test("blocks on a finding that only links to or names another commit", () => {
           author: "claude[bot]",
           updatedAt: "2026-06-05T16:31:00Z",
           body: `[P1] Auth bypass\n${text}`,
+          ...comment,
         },
       ],
     }).counts.blockingTopLevelBotComments;
@@ -969,14 +970,31 @@ test("blocks on a finding that only links to or names another commit", () => {
   assertEqual(blockingCount(`See ${repo}/blob/${other}/src/a.ts#L1`), 1);
   assertEqual(blockingCount(`Introduced in commit ${other}.`), 1);
   assertEqual(blockingCount(`\`{"commit_sha": "${other}"}\` is accepted`), 1);
-  // Statements about the reviewed commit still date the comment.
-  assertEqual(blockingCount(`**Reviewed commit:** \`${other}\``), 0);
   assertEqual(
-    blockingCount(
-      `<!-- review-state:v1 {"code_review":{"commit_sha":"${other}"}} -->`,
-    ),
+    blockingCount(`Broken since the last reviewed commit ${other}`),
+    1,
+  );
+  const codex = { author: "chatgpt-codex-connector[bot]" };
+  const marker = (code, security) =>
+    `<!-- codex-review-state:v1 {"code_review":{"commit_sha":"${code}"},"security_review":{"commit_sha":"${security}"}} -->`;
+  assertEqual(blockingCount(marker(other, other)), 1, "marker not by Codex");
+  assertEqual(blockingCount(marker(other, head), codex), 1, "second entry");
+
+  // Statements about the reviewed commit still date the comment.
+  assertEqual(blockingCount(`Reviewed for commit ${other}.`), 0);
+  assertEqual(
+    blockingCount(`**Reviewed commit:** \`${other.slice(0, 10)}\``, codex),
     0,
   );
+  assertEqual(
+    blockingCount(`**Reviewed commit:** \`${head.slice(0, 10)}\``, codex),
+    1,
+  );
+  assertEqual(blockingCount(marker(other, other), codex), 0);
+
+  const review = { commitOid: head };
+  assertEqual(blockingCount("", { ...review, state: "COMMENTED" }), 1);
+  assertEqual(blockingCount("", { ...review, state: "DISMISSED" }), 0);
 });
 
 test("reads a review body whose author gh returns without a bot marker", () => {

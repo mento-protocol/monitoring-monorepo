@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 import * as claudeReview from "./pr-feedback-state-claude.mjs";
-import { isReviewBotLogin } from "./pr-ready-state-review-signals.mjs";
+import {
+  isCodexLogin,
+  isReviewBotLogin,
+} from "./pr-ready-state-review-signals.mjs";
 
 const FINDING_EXCERPT_LENGTH = 240;
 const FAILURE_TERM = /\b(?:error|errors|fail|fails|failed|failure|failures)\b/i;
@@ -41,18 +44,24 @@ function commentTimestamp(comment) {
   return Date.parse(comment.updatedAt ?? comment.createdAt ?? "");
 }
 
-// The commits a comment says it reviewed: "Reviewed for commit <sha>", or the
-// "commit_sha" field of Codex's state marker. A commit that a finding only
-// links to or mentions says nothing about which head the review is for.
+// The commits a comment says it reviewed: a line of its own that starts with
+// "Reviewed commit" (Codex abbreviates the SHA), or the entries of Codex's state
+// marker. A commit that a finding only links to or mentions says nothing about
+// which head the review is for.
+const REVIEWED_COMMIT_LINE =
+  /^[\s>*_-]*reviewed\s+(?:for\s+)?commit[:*`\s]+([0-9a-f]{7,40})\b/gim;
+const CODEX_STATE_MARKER = /^<!--\s*codex-review-state:v\d+\s.*?-->/gms;
+const MARKER_COMMIT = /"commit_sha"\s*:\s*"([0-9a-f]{40})"/gi;
+
 function reviewedCommitShas(comment) {
   const body = String(comment.body ?? "");
-  const patterns = [
-    /\breviewed\s+(?:for\s+)?commit[:*`\s]+([0-9a-f]{40})\b/gi,
-    /<!--[^>]*\breview-state:v\d+\s[^>]*?"commit_sha"\s*:\s*"([0-9a-f]{40})"/gi,
-  ];
-  return patterns.flatMap((pattern) =>
-    Array.from(body.matchAll(pattern), ([, sha]) => sha.toLowerCase()),
-  );
+  const markers = isCodexLogin(comment.author)
+    ? (body.match(CODEX_STATE_MARKER) ?? []).join("\n")
+    : "";
+  return [
+    ...body.matchAll(REVIEWED_COMMIT_LINE),
+    ...markers.matchAll(MARKER_COMMIT),
+  ].map(([, sha]) => sha.toLowerCase());
 }
 
 function isCurrentHeadComment(comment, pr) {
@@ -62,7 +71,7 @@ function isCurrentHeadComment(comment, pr) {
 
   const commitShas = reviewedCommitShas(comment);
   if (headSha && commitShas.length > 0) {
-    return commitShas.includes(headSha);
+    return commitShas.some((sha) => headSha.startsWith(sha));
   }
 
   const headTimestamp = Date.parse(pr?.headUpdatedAt ?? "");
@@ -474,6 +483,7 @@ export function summarizeFeedbackState(readyState) {
   const topLevelBotComments = readyState.topLevelBotComments ?? [];
   const blockingTopLevelBotComments = topLevelBotComments.filter(
     (comment) =>
+      comment.state !== "DISMISSED" &&
       isCurrentHeadComment(comment, readyState.pr) &&
       isActionableReviewBotComment(comment, readyState.pr),
   );
