@@ -1030,6 +1030,10 @@ export async function hydrateFeedBreakerConfigs(args: {
       chainId: { _eq: chainId },
       rateFeedID: { _eq: rateFeedID },
     });
+  // Oracle events are the hottest path: skip the second read once complete.
+  if (_bootstrapAttempted.has(`${chainId}:${rateFeedID.toLowerCase()}`)) {
+    return { configs: await readConfigs(), added: false };
+  }
   const before = await readConfigs();
   await bootstrapFeedBreakerConfigs(
     context,
