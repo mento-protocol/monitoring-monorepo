@@ -7,8 +7,7 @@ import { indexer } from "../indexer.js";
 import { eventId, asAddress, asBigInt, makePoolId } from "../helpers.js";
 import {
   buildTradingLimitEntityFromRpc,
-  computeLimitPressures,
-  computeLimitStatus,
+  foldFpmmLimitFields,
   tradingLimitId,
 } from "../tradingLimits.js";
 import { poolTradingLimitsEffect } from "../rpc/effects.js";
@@ -173,46 +172,25 @@ indexer.onEvent(
         updateTradingLimitFromSwap(pool.token1, limits?.token1 ?? null),
       ];
 
-      let worstP0 = 0;
-      let worstP1 = 0;
-
-      if (limits0) {
-        const { p0, p1 } = computeLimitPressures(
-          limits0.netflow0,
-          limits0.netflow1,
-          limits0.limit0,
-          limits0.limit1,
-        );
-        worstP0 = Math.max(worstP0, p0, p1);
-      }
-
-      if (limits1) {
-        const { p0, p1 } = computeLimitPressures(
-          limits1.netflow0,
-          limits1.netflow1,
-          limits1.limit0,
-          limits1.limit1,
-        );
-        worstP1 = Math.max(worstP1, p0, p1);
-      }
-
       if (limits0 || limits1) {
-        // Partial state is usable. The missing row will retry RPC seed/recovery
-        // on the next Swap.
+        // One token's read can fail alone. Keep its last stored row in the
+        // fold, or a token at its limit would show as OK until the next Swap
+        // retries the read.
         if (!limits0 || !limits1) {
           context.log.warn(
             `[FPMM.Swap] Partial trading limit update for pool ${poolId}: ` +
               `limits0=${!!limits0} limits1=${!!limits1}. ` +
-              `limitStatus will reflect the available data only.`,
+              `limitStatus uses the last stored row for the missing token.`,
           );
         }
-        const overallWorst = Math.max(worstP0, worstP1);
-        const limitStatus = computeLimitStatus(overallWorst, 0);
+        const storedRow = (token: string) =>
+          context.TradingLimit.get(tradingLimitId(poolId, token));
         pool = {
           ...pool,
-          limitStatus,
-          limitPressure0: worstP0.toFixed(4),
-          limitPressure1: worstP1.toFixed(4),
+          ...foldFpmmLimitFields(
+            limits0 ?? (await storedRow(pool.token0)),
+            limits1 ?? (await storedRow(pool.token1)),
+          ),
         };
         context.Pool.set(pool);
       }

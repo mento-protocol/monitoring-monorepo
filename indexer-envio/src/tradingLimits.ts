@@ -2,7 +2,7 @@
 // Trading limit types and computation
 // ---------------------------------------------------------------------------
 
-import type { TradingLimit } from "envio";
+import type { Pool, TradingLimit } from "envio";
 
 /** TradingLimitsV2 stores all limit/netflow values in 15-decimal internal precision. */
 export const TRADING_LIMITS_INTERNAL_DECIMALS = 15;
@@ -126,6 +126,33 @@ export function computeLimitStatus(p0: number, p1: number): string {
   if (worst >= 1.0) return "CRITICAL";
   if (worst >= 0.8) return "WARN";
   return "OK";
+}
+
+/** Fold a pool's two per-token rows into the Pool limit fields. The pressure
+ * slots are per token (worst window each), not per window. A token without a
+ * row counts as unpressured. */
+export function foldFpmmLimitFields(
+  row0: TradingLimit | null | undefined,
+  row1: TradingLimit | null | undefined,
+): Pick<Pool, "limitStatus" | "limitPressure0" | "limitPressure1"> {
+  const worst0 = worstWindowPressure(row0);
+  const worst1 = worstWindowPressure(row1);
+  return {
+    limitStatus: computeLimitStatus(worst0, worst1),
+    limitPressure0: worst0.toFixed(4),
+    limitPressure1: worst1.toFixed(4),
+  };
+}
+
+function worstWindowPressure(row: TradingLimit | null | undefined): number {
+  if (!row) return 0;
+  const { p0, p1 } = computeLimitPressures(
+    row.netflow0,
+    row.netflow1,
+    row.limit0,
+    row.limit1,
+  );
+  return Math.max(p0, p1);
 }
 
 export function computeLimitPressures(

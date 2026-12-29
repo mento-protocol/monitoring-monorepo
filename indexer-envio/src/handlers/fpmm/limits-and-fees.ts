@@ -9,6 +9,7 @@ import { indexer } from "../../indexer.js";
 import { asAddress, asBigInt, eventId, makePoolId } from "../../helpers.js";
 import {
   buildTradingLimitEntity,
+  foldFpmmLimitFields,
   resetTradingLimitState,
   tradingLimitId,
   tradingLimitStateFromEntity,
@@ -174,14 +175,19 @@ indexer.onEvent(
     context.TradingLimit.set(tl);
 
     const pool = await context.Pool.get(poolId);
-    if (pool) {
-      context.Pool.set({
-        ...pool,
-        limitStatus: tl.limitStatus,
-        limitPressure0: tl.limitPressure0,
-        limitPressure1: tl.limitPressure1,
-      });
-    }
+    if (!pool?.token0 || !pool.token1) return;
+    // The event names one token; the pool fields cover both.
+    const rowFor = async (poolToken: string) =>
+      poolToken === token
+        ? tl
+        : context.TradingLimit.get(tradingLimitId(poolId, poolToken));
+    context.Pool.set({
+      ...pool,
+      ...foldFpmmLimitFields(
+        await rowFor(pool.token0),
+        await rowFor(pool.token1),
+      ),
+    });
   },
 );
 
