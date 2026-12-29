@@ -72,6 +72,15 @@ export function validateEntryForm(opts: {
   return null;
 }
 
+function useTagSuggestions(
+  customEntries: ReturnType<typeof useAddressLabels>["customEntries"],
+): string[] {
+  return useMemo(() => {
+    const all = new Set([...SUGGESTED_TAGS, ...getUsedTags(customEntries)]);
+    return sortedCopy(Array.from(all), (a, b) => a.localeCompare(b));
+  }, [customEntries]);
+}
+
 type Props = {
   /** Empty string allows the user to type a new address. Otherwise rendered as static text. */
   address: string;
@@ -117,7 +126,13 @@ type Props = {
    * the right address in the provider's ledger.
    */
   onSavingChange?:
-    | ((saving: boolean, formId: string, address: string) => void)
+    | ((
+        saving: boolean,
+        formId: string,
+        address: string,
+        /** The create failed: keep the form, so its text and error stay. */
+        refused?: boolean,
+      ) => void)
     | undefined;
   /**
    * Same as `onSavingChange` but for the delete flow. `deleteEntry`'s
@@ -224,11 +239,7 @@ export function AddressLabelForm(props: Props) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const tagSuggestions = useMemo(() => {
-    const used = getUsedTags(customEntries);
-    const all = new Set([...SUGGESTED_TAGS, ...used]);
-    return sortedCopy(Array.from(all), (a, b) => a.localeCompare(b));
-  }, [customEntries]);
+  const tagSuggestions = useTagSuggestions(customEntries);
 
   // When editing an existing contract row (not a new address, no custom label yet),
   // label is optional — empty means "keep the contract name".
@@ -237,6 +248,10 @@ export function AddressLabelForm(props: Props) {
     initial,
     isCustom: isCustomLabel(address),
   });
+
+  // Fixed at mount, like the fields above: a refresh can deliver an entry for
+  // this address later, but the fields still would not show it.
+  const [isEdit] = useState(initial !== undefined && !isContractRow);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -267,19 +282,23 @@ export function AddressLabelForm(props: Props) {
     setSaving(true);
     onSavingChange?.(true, formInstanceId, address);
     setError(null);
+    let refused = false;
     try {
       await upsertEntry(address, {
         name: effectiveName,
         tags,
         notes: notes.trim() || undefined,
         isPublic,
+        createOnly: !isEdit,
       });
       onSaved?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save label.");
+      refused = !isEdit;
+      const text = err instanceof Error ? err.message : "Failed to save label.";
+      setError(text);
     } finally {
       setSaving(false);
-      onSavingChange?.(false, formInstanceId, address);
+      onSavingChange?.(false, formInstanceId, address, refused);
       inFlightRef.current.saving = false;
     }
   }
@@ -304,8 +323,6 @@ export function AddressLabelForm(props: Props) {
       inFlightRef.current.deleting = false;
     }
   }
-
-  const hasExistingCustomEntry = initial !== undefined && !isContractRow;
 
   return (
     <form onSubmit={handleSave} noValidate>
@@ -456,7 +473,7 @@ export function AddressLabelForm(props: Props) {
 
         <div className="flex items-center justify-between border-t border-slate-800 px-5 py-4">
           <div>
-            {hasExistingCustomEntry && (
+            {isEdit && (
               <button
                 type="button"
                 onClick={handleDelete}

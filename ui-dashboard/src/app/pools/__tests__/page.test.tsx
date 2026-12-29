@@ -392,6 +392,34 @@ describe("PoolsPage multichain rendering", () => {
     expect(poolSwapsSeen).toEqual([{ poolId: celoPool.id, limit: 25 }]);
   });
 
+  it.each([
+    ["sold", { amount0In: "4000000", amount1Out: "5000000000000000000" }],
+    [
+      "bought",
+      {
+        amount0In: "0",
+        amount1In: "5000000000000000000",
+        amount0Out: "4000000",
+        amount1Out: "0",
+      },
+    ],
+  ])("scales a %s 6-decimal token in Recent Swaps", (_side, amounts) => {
+    const pool = { ...celoPool, token0Decimals: 6, token1Decimals: 18 };
+    vi.mocked(useAllNetworksData).mockReturnValue({
+      ...baseAllNetworksResult,
+      networkData: [makeNetworkData(celoNet, pool)],
+    });
+    vi.mocked(useGQL).mockReturnValue({
+      data: { SwapEvent: [{ ...recentSwap, ...amounts }] },
+      error: null,
+      isLoading: false,
+    } as SWRResponse);
+
+    const html = renderToStaticMarkup(<PoolsPage />);
+    expect(html).toContain(">4.00 ");
+    expect(html).toContain(">5.00 ");
+  });
+
   it("preloads the exact pool-detail key on Recent Swaps hover and focus", () => {
     vi.mocked(useGQL).mockReturnValue({
       data: { SwapEvent: [recentSwap] },

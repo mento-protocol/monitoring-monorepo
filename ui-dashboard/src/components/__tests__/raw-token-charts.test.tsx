@@ -29,7 +29,15 @@ vi.mock("next/dynamic", () => ({
 
 vi.mock("@/components/network-provider", () => ({
   useNetwork: () => ({
-    network: { id: "celo-mainnet", chainId: 42220, tokenSymbols: {} },
+    network: {
+      id: "celo-mainnet",
+      chainId: 42220,
+      tokenSymbols: {
+        "0xusdm": "USDm",
+        "0xeurm": "EURm",
+        "0xeuroc": "axlEUROC",
+      },
+    },
   }),
 }));
 
@@ -99,6 +107,39 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("reserve chart USD conversion", () => {
+  const renderPair = (token0: string, token1: string) => {
+    renderToStaticMarkup(
+      <ReserveChart
+        rows={[
+          {
+            id: "r1",
+            reserve0: "1000000000000000000000",
+            reserve1: "1000000000",
+            blockTimestamp: "1767225600",
+          },
+        ]}
+        token0={token0}
+        token1={token1}
+        pool={{ ...BASE_POOL, oraclePrice: "1170000000000000000000000" }}
+      />,
+    );
+    return capturedPlotProps[0]?.data as Array<{ name: string; y: number[] }>;
+  };
+
+  it("shows token amounts when neither token is USDm", () => {
+    const [first, second] = renderPair("0xeuroc", "0xeurm");
+    expect([first?.name, first?.y]).toEqual(["axlEUROC", [1000]]);
+    expect([second?.name, second?.y]).toEqual(["EURm", [1000]]);
+  });
+
+  it("converts the other token when one is USDm", () => {
+    const [first, second] = renderPair("0xeurm", "0xusdm");
+    expect([first?.name, first?.y]).toEqual(["EURm (USD)", [1170]]);
+    expect([second?.name, second?.y]).toEqual(["USDm (USD)", [1000]]);
+  });
 });
 
 describe("raw token charts", () => {

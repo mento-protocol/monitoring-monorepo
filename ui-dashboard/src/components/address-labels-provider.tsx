@@ -60,6 +60,8 @@ type AddressLabelsContextValue = {
       tags: string[];
       notes?: string | undefined;
       isPublic?: boolean | undefined;
+      /** Fail instead of replacing an entry that already exists. */
+      createOnly?: boolean | undefined;
     },
   ) => Promise<void>;
   /** Remove a custom entry. */
@@ -133,6 +135,11 @@ function networkForChainId(chainId: number): Network | null {
 
 function emptyState(): EntriesState {
   return {};
+}
+
+async function responseError(res: Response, fallback: string): Promise<Error> {
+  const body = (await res.json()) as { error?: string };
+  return new Error(body.error ?? fallback);
 }
 
 function useAddressLabelsValue(): AddressLabelsContextValue {
@@ -292,6 +299,7 @@ function useAddressLabelsValue(): AddressLabelsContextValue {
         tags: string[];
         notes?: string | undefined;
         isPublic?: boolean | undefined;
+        createOnly?: boolean | undefined;
       },
     ): Promise<void> => {
       const lower = address.toLowerCase();
@@ -323,19 +331,21 @@ function useAddressLabelsValue(): AddressLabelsContextValue {
               tags: entry.tags,
               notes: entry.notes,
               isPublic: entry.isPublic,
+              createOnly: entry.createOnly,
             }),
           });
-          if (!res.ok) {
-            const body = (await res.json()) as { error?: string };
-            throw new Error(body.error ?? "Failed to save entry");
-          }
+          if (!res.ok) throw await responseError(res, "Failed to save entry");
           return applyOptimistic(current, lower, buildOptimistic(current));
         },
-        {
-          optimisticData: (current: EntriesState = emptyState()) =>
-            applyOptimistic(current, lower, buildOptimistic(current)),
-          rollbackOnError: true,
-        },
+        // The server can refuse a create. Shown early, the entry would let a
+        // form opened meanwhile count as an edit of a colleague's label.
+        entry.createOnly
+          ? {}
+          : {
+              optimisticData: (current: EntriesState = emptyState()) =>
+                applyOptimistic(current, lower, buildOptimistic(current)),
+              rollbackOnError: true,
+            },
       );
     },
     [mutate],
@@ -354,8 +364,7 @@ function useAddressLabelsValue(): AddressLabelsContextValue {
             body: JSON.stringify({ address }),
           });
           if (!res.ok) {
-            const body = (await res.json()) as { error?: string };
-            throw new Error(body.error ?? "Failed to delete entry");
+            throw await responseError(res, "Failed to delete entry");
           }
           return applyOptimistic(current, lower, null);
         },

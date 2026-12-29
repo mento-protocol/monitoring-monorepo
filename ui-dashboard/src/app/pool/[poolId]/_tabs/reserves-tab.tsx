@@ -20,7 +20,7 @@ import { useGQL } from "@/lib/graphql";
 import { POOL_RESERVES } from "@/lib/queries";
 import { hasErrorWithoutData, isLoadingWithoutData } from "@/lib/swr-state";
 import { normalizeSearch } from "@/lib/table-search";
-import { tokenSymbol, USDM_SYMBOLS } from "@/lib/tokens";
+import { hasOneUsdmLeg, tokenSymbol, USDM_SYMBOLS } from "@/lib/tokens";
 import type { Pool, ReserveUpdate } from "@/lib/types";
 import { useMemo } from "react";
 import { matchesRowSearch } from "../_lib/helpers";
@@ -73,8 +73,7 @@ export function ReservesTab({
       ? Number(pool.oraclePrice) / 1e24
       : null;
   const usdmIsToken0 = USDM_SYMBOLS.has(sym0);
-  const usdmIsToken1 = USDM_SYMBOLS.has(sym1);
-  const showUsd = feedVal !== null && usdmIsToken0 !== usdmIsToken1;
+  const showUsd = feedVal !== null && hasOneUsdmLeg(sym0, sym1);
 
   const filteredRows = useMemo(() => {
     if (!query) return rows;

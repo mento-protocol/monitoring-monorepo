@@ -71,13 +71,24 @@ function zoomYAroundCursor(
   });
 }
 
+/**
+ * Epoch milliseconds of a Plotly date-axis value. Plotly means UTC but writes
+ * strings without a zone after a drag ("2026-07-01 10:00"), and `new Date()`
+ * would read those as local time.
+ */
+export function plotlyDateMs(value: string | number): number {
+  if (typeof value === "number") return value;
+  const zoneless = /^(\d{4}-\d{2}-\d{2})[ T]([\d:.]+)$/.exec(value);
+  return Date.parse(zoneless ? `${zoneless[1]}T${zoneless[2]}Z` : value);
+}
+
 function zoomXAroundCursor(
   ctx: ZoomContext,
   xRange: [string | number, string | number],
   xPos: number,
 ): void {
-  const xMin = new Date(xRange[0]).getTime();
-  const xMax = new Date(xRange[1]).getTime();
+  const xMin = plotlyDateMs(xRange[0]);
+  const xMax = plotlyDateMs(xRange[1]);
   if (!Number.isFinite(xMin) || !Number.isFinite(xMax)) return;
   const span = xMax - xMin;
   const frac = (xPos - ctx.area.plotL) / (ctx.area.plotR - ctx.area.plotL);

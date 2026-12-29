@@ -13,7 +13,7 @@ import {
   RANGE_SELECTOR_BUTTONS_DAILY,
   makeDateXAxis,
 } from "@/lib/plot";
-import { attachOracleWheelHandler } from "./oracle-chart-wheel";
+import { attachOracleWheelHandler, plotlyDateMs } from "./oracle-chart-wheel";
 import { formatOracleChartHoverText } from "./oracle-chart-hover";
 import { OracleChartLegend } from "./oracle-chart-legend";
 import {
@@ -64,10 +64,8 @@ export function readXRange(
   const lo = e["xaxis.range[0]"] ?? rangeArr?.[0];
   const hi = e["xaxis.range[1]"] ?? rangeArr?.[1];
   if (lo == null || hi == null) return null;
-  // Plotly date-axis range values are ISO-ish strings (or ms numbers from the
-  // wheel handler) — `new Date(...)` handles both; /1000 → unix seconds.
-  const L = new Date(lo as string | number).getTime() / 1000;
-  const R = new Date(hi as string | number).getTime() / 1000;
+  const L = plotlyDateMs(lo as string | number) / 1000;
+  const R = plotlyDateMs(hi as string | number) / 1000;
   return Number.isFinite(L) && Number.isFinite(R) && R > L ? [L, R] : null;
 }
 

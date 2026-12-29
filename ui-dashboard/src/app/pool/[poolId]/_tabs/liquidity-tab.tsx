@@ -113,6 +113,8 @@ export function LiquidityTab({
 
   const sym0 = tokenSymbol(network, pool?.token0 ?? null);
   const sym1 = tokenSymbol(network, pool?.token1 ?? null);
+  const dec0 = pool?.token0Decimals ?? 18;
+  const dec1 = pool?.token1Decimals ?? 18;
 
   const filteredRows = useMemo(() => {
     if (!query) return rows;
@@ -121,15 +123,15 @@ export function LiquidityTab({
         r.txHash,
         r.kind,
         ...addressSearchTerms(r.sender, getName, getTags),
-        formatWei(r.amount0),
-        formatWei(r.amount1),
+        formatWei(r.amount0, dec0),
+        formatWei(r.amount1, dec1),
         formatWei(r.liquidity),
         sym0,
         sym1,
         r.blockNumber,
       ]);
     });
-  }, [rows, query, getName, getTags, sym0, sym1]);
+  }, [rows, query, getName, getTags, sym0, sym1, dec0, dec1]);
 
   if (hasErrorWithoutData(error, data))
     return (
@@ -204,10 +206,10 @@ export function LiquidityTab({
                 <SenderCell address={r.sender} />
                 <TagsCell address={r.sender} className="hidden sm:table-cell" />
                 <Td mono small align="right">
-                  {formatWei(r.amount0)}
+                  {formatWei(r.amount0, dec0)}
                 </Td>
                 <Td mono small align="right">
-                  {formatWei(r.amount1)}
+                  {formatWei(r.amount1, dec1)}
                 </Td>
                 <Td mono small align="right">
                   {formatWei(r.liquidity)}

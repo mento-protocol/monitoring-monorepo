@@ -73,6 +73,30 @@ describe("attachOracleWheelHandler", () => {
     return { ev, preventSpy };
   }
 
+  describe("for a viewer outside UTC", () => {
+    beforeEach(() => vi.stubEnv("TZ", "Europe/Berlin"));
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("keeps the window in place after a drag", () => {
+      expect(new Date(2026, 6, 1).getTimezoneOffset()).toBe(-120);
+      // Plotly writes dragged ranges in UTC but without a zone.
+      (
+        graphDiv as unknown as {
+          _fullLayout: { xaxis: { range: [string, string] } };
+        }
+      )._fullLayout.xaxis.range = ["2026-07-01 10:00", "2026-07-01 14:00:00.5"];
+      fireWheel({ clientX: 420, clientY: 180, deltaY: 100 });
+      const update = relayoutSpy.mock.calls[0]?.[1] as {
+        "xaxis.range": [string, string];
+      };
+      // 4 h grows by 10 % around the middle: 12 min on each side.
+      expect(update["xaxis.range"].map((v) => v.slice(0, 16))).toEqual([
+        "2026-07-01T09:47",
+        "2026-07-01T14:12",
+      ]);
+    });
+  });
+
   it("zooms X (not Y) when cursor is over the plot area", () => {
     // Cursor at (400, 180) — inside [64, 776] × [8, 360].
     const { preventSpy } = fireWheel({

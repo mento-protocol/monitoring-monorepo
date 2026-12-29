@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { lookAheadTarget, readXRange, relayoutAction } from "../oracle-chart";
 
 // Plotly emits X range as ISO-ish strings; convert to unix seconds.
@@ -32,6 +32,20 @@ describe("readXRange", () => {
     expect(
       readXRange({ "yaxis.range[0]": 0.99, "yaxis.range[1]": 1.01 }),
     ).toBeNull();
+  });
+
+  it("reads a dragged range without a zone as UTC", () => {
+    vi.stubEnv("TZ", "Europe/Berlin");
+    try {
+      expect(
+        readXRange({
+          "xaxis.range[0]": "2026-07-01 10:00",
+          "xaxis.range[1]": "2026-07-02",
+        }),
+      ).toEqual([Date.UTC(2026, 6, 1, 10) / 1000, Date.UTC(2026, 6, 2) / 1000]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('returns null for an autorange reset ("All" / double-click)', () => {

@@ -30,6 +30,7 @@ const mockUpsertEntry = vi.fn<
       tags: string[];
       notes?: string;
       isPublic?: boolean;
+      createOnly?: boolean;
     },
   ) => Promise<void>
 >(async () => undefined);
@@ -156,6 +157,50 @@ describe("AddressLabelForm — sanity", () => {
     const input = container.querySelector<HTMLInputElement>("#al-address");
     expect(input).not.toBeNull();
     expect(input?.tagName).toBe("INPUT");
+  });
+});
+
+describe("AddressLabelForm — adding a label for a labelled address", () => {
+  it("asks for a create-only save and shows the refusal", async () => {
+    mockUpsertEntry.mockRejectedValueOnce(
+      new Error("This address already has a label."),
+    );
+    render({ address: "" });
+    setInputValue("al-address", VALID_ADDR);
+    setInputValue("al-name", "New name");
+    await submit();
+    expect(mockUpsertEntry.mock.calls[0]?.[1].createOnly).toBe(true);
+    expect(container.querySelector("[role=alert]")?.textContent).toMatch(
+      /already has a label/,
+    );
+  });
+
+  it("asks for a create-only save for a known address without a loaded entry", async () => {
+    render({ address: VALID_ADDR });
+    setInputValue("al-name", "New name");
+    await submit();
+    expect(mockUpsertEntry.mock.calls[0]?.[1].createOnly).toBe(true);
+  });
+
+  it("stays create-only when a refresh delivers an entry while the form is open", async () => {
+    const entry = { name: "Contract", tags: [], updatedAt: "" };
+    render({ address: VALID_ADDR, initial: entry });
+    mockIsCustom.mockReturnValue(true);
+    render({ address: VALID_ADDR, initial: { ...entry, name: "Theirs" } });
+    setInputValue("al-name", "New name");
+    await submit();
+    expect(mockUpsertEntry.mock.calls[0]?.[1].createOnly).toBe(true);
+  });
+
+  it("lets an edit replace the entry", async () => {
+    mockIsCustom.mockReturnValue(true);
+    render({
+      address: VALID_ADDR,
+      initial: { name: "Old", tags: [], updatedAt: "2026-01-01T00:00:00Z" },
+    });
+    setInputValue("al-name", "New name");
+    await submit();
+    expect(mockUpsertEntry.mock.calls[0]?.[1].createOnly).toBe(false);
   });
 });
 
@@ -293,6 +338,9 @@ describe("AddressLabelForm — delete flow", () => {
     // (resolveIsContractRow returns true only when initial is set AND isCustom
     // is FALSE, so we need isCustom=true here to NOT be a contract row.)
     mockIsCustom.mockReturnValue(true);
+    // A fresh mount, as in the app: the detail page keys the form by entry.
+    act(() => root.unmount());
+    root = createRoot(container);
     render({
       address: VALID_ADDR,
       initial: {

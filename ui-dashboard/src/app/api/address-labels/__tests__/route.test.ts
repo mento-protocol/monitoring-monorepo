@@ -14,6 +14,7 @@ vi.mock("@/lib/address-labels", async () => {
     ...shared,
     getLabels: vi.fn().mockResolvedValue({}),
     getLabel: vi.fn().mockResolvedValue(null),
+    createEntry: vi.fn().mockResolvedValue(true),
     upsertEntry: vi.fn().mockResolvedValue(undefined),
     deleteLabel: vi.fn().mockResolvedValue(undefined),
   };
@@ -21,6 +22,7 @@ vi.mock("@/lib/address-labels", async () => {
 
 import { getAuthSession } from "@/auth";
 import {
+  createEntry,
   deleteLabel,
   getLabel,
   getLabels,
@@ -113,6 +115,25 @@ describe("PUT /api/address-labels", () => {
     const res = await PUT(jsonReq({ address: VALID_ADDR, name: "Alice" }));
     expect(res.status).toBe(401);
     expect(upsertEntry).not.toHaveBeenCalled();
+  });
+
+  describe("with createOnly", () => {
+    const put = () =>
+      PUT(jsonReq({ address: VALID_ADDR, name: "New", createOnly: true }));
+
+    it("refuses when the address already has a label", async () => {
+      vi.mocked(createEntry).mockResolvedValue(false);
+      const res = await put();
+      expect(res.status).toBe(409);
+      expect(upsertEntry).not.toHaveBeenCalled();
+    });
+
+    it("saves an address without a label", async () => {
+      vi.mocked(createEntry).mockResolvedValue(true);
+      const res = await put();
+      expect(res.status).toBe(200);
+      expect(upsertEntry).not.toHaveBeenCalled();
+    });
   });
 
   it("rejects an invalid address", async () => {

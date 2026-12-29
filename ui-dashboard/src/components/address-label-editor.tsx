@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useReducer, useRef, useState } from "react";
-import {
-  AddressLabelForm,
-  resolveIsContractRow,
-} from "@/components/address-label-form";
+import { AddressLabelForm } from "@/components/address-label-form";
 import { AddressReportEditor } from "@/components/address-report-editor";
 import { useAddressLabels } from "@/components/address-labels-provider";
 import type { AddressEntry } from "@/lib/address-labels-shared";
@@ -205,18 +202,9 @@ export function AddressLabelEditor({
     // with a fresh inline arrow.
   }, []);
 
-  // Re-derive isContractRow at the editor level so the modal title stays
-  // accurate. The form computes its own copy too — both call sites must
-  // agree, but keeping the editor's check avoids exposing the form's
-  // internal state across the API boundary. Drives off `draftAddress` so
-  // the title flips correctly when a user types a known contract address
-  // in the new-address flow.
-  const isContractRow = resolveIsContractRow({
-    isNewAddress: draftAddress === "",
-    initial,
-    isCustom: isCustom(draftAddress),
-  });
-  const hasExistingCustomEntry = initial !== undefined && !isContractRow;
+  // Fixed at mount, like the form's own mode: a label that arrives later does
+  // not turn an open add form into an edit.
+  const [isEdit] = useState(initial !== undefined && isCustom(address));
 
   return (
     <dialog
@@ -231,7 +219,7 @@ export function AddressLabelEditor({
     >
       <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
         <h2 className="text-sm font-semibold text-white">
-          {hasExistingCustomEntry ? "Edit label" : "Add label"}
+          {isEdit ? "Edit label" : "Add label"}
         </h2>
         <button
           type="button"
