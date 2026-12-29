@@ -835,8 +835,8 @@ export function validateContract(files = readContractFiles()) {
   requirePattern(
     errors,
     entrypoint,
-    /if activation_is_safe; then[\s\S]*active_observations[\s\S]*start_alloy[\s\S]*else[\s\S]*active_observations=0[\s\S]*stop_alloy/su,
-    `${CONTRACT_FILES.entrypoint}: supervisor must activate and deactivate Alloy from the fail-closed handshake`,
+    /if activation_is_safe; then[\s\S]*?active_observations[\s\S]*?start_alloy[\s\S]*?\n    elif \[ \$\? -eq 2 \] && \[ -n "\$\{alloy_pid\}" \]; then\n(?:(?!stop_alloy)[\s\S])*?\n    else\n\s*active_observations=0\n\s*stop_alloy/u,
+    `${CONTRACT_FILES.entrypoint}: supervisor must start Alloy only from the fail-closed handshake, stop it on a clear refusal and keep it when the state is unreadable`,
   );
   requirePattern(
     errors,
