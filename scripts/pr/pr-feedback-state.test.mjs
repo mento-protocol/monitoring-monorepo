@@ -12,7 +12,10 @@ import {
   parseFeedbackArgs,
   renderFeedbackState,
 } from "./pr-feedback-state.mjs";
-import { summarizeReadyState } from "./pr-ready-state-core.mjs";
+import {
+  findTopLevelBotReviewComments,
+  summarizeReadyState,
+} from "./pr-ready-state-core.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -936,6 +939,19 @@ test("does not block on bot comments tied to another head commit", () => {
   assertEqual(summary.ready, true);
   assertEqual(summary.counts.blockingTopLevelBotComments, 0);
   assertEqual(summary.counts.topLevelBotComments, 1);
+});
+
+test("reads a review body whose author gh returns without a bot marker", () => {
+  const comments = findTopLevelBotReviewComments([
+    {
+      id: "R_1",
+      author: { login: "chatgpt-codex-connector" },
+      body: "[P1] Auth bypass",
+      commit: { oid: "b".repeat(40) },
+    },
+    { id: "R_2", author: { login: "octocat" }, body: "[P1] From a person" },
+  ]);
+  assertEqual(comments.map((comment) => comment.id).join(), "R_1");
 });
 
 test("does not treat contract-shaped hex tokens as commit references", () => {

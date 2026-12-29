@@ -3,6 +3,7 @@ import {
   classifyCodexReviewSignal,
   hasCodexApprovalReaction,
   hasCodexInFlightReaction,
+  isReviewBotLogin,
   parseTimestamp,
 } from "./pr-ready-state-review-signals.mjs";
 import {
@@ -290,7 +291,9 @@ export function findTopLevelBotReviewComments(reviews = []) {
       const author = review.author ?? {};
       const login = author.login ?? "";
       return (
-        (author.type === "Bot" || login.endsWith("[bot]")) &&
+        (author.type === "Bot" ||
+          login.endsWith("[bot]") ||
+          isReviewBotLogin(login)) &&
         String(review.body ?? "").trim() !== ""
       );
     })

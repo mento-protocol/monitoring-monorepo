@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import * as claudeReview from "./pr-feedback-state-claude.mjs";
+import { isReviewBotLogin } from "./pr-ready-state-review-signals.mjs";
 
 const FINDING_EXCERPT_LENGTH = 240;
 const FAILURE_TERM = /\b(?:error|errors|fail|fails|failed|failure|failures)\b/i;
@@ -67,14 +68,6 @@ function isCurrentHeadComment(comment, pr) {
   return Number.isFinite(timestamp) && timestamp >= headTimestamp;
 }
 
-function isReviewBotComment(comment) {
-  return [
-    "chatgpt-codex-connector",
-    "chatgpt-codex-connector[bot]",
-    "claude",
-    "claude[bot]",
-  ].includes(String(comment.author ?? "").toLowerCase());
-}
 function hasUnnegatedFailure(value) {
   const scrubbed = String(value ?? "").replace(NEGATED_FAILURE, "");
   return FAILURE_TERM.test(scrubbed);
@@ -159,7 +152,7 @@ function isExplicitlyCleanClaudeReview(comment, pr) {
   );
 }
 function isActionableReviewBotComment(comment, pr) {
-  if (!isReviewBotComment(comment)) return false;
+  if (!isReviewBotLogin(comment.author)) return false;
   if (
     claudeReview.matchesCleanReviewCompatibilityRegistry(
       comment,

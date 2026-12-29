@@ -43,6 +43,19 @@ export function isCodexReviewRequestBody(body) {
   return /(^|\s)@codex\s+review\b/i.test(String(body ?? ""));
 }
 
+// `gh pr view --json reviews` returns a bot's login without the "[bot]" suffix
+// and without a type; the REST API returns both. Accept either spelling.
+const REVIEW_BOT_LOGINS = new Set([
+  BOT_APPROVER,
+  BOT_APPROVER_LOGIN,
+  "claude[bot]",
+  "claude",
+]);
+
+export function isReviewBotLogin(login) {
+  return REVIEW_BOT_LOGINS.has(String(login ?? "").toLowerCase());
+}
+
 function isBotApproverLogin(login) {
   return login === BOT_APPROVER || login === BOT_APPROVER_LOGIN;
 }
