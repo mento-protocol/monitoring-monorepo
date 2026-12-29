@@ -48,12 +48,13 @@ resource "google_cloudfunctions2_function" "onchain_event_handler" {
     ingress_settings               = "ALLOW_ALL"
     all_traffic_on_latest_revision = true
 
-    # Reference secret from Secret Manager
+    # Pin both secrets to numeric versions: a rotation then rolls a revision.
+    # With "latest", running instances would keep the old value.
     secret_environment_variables {
       key        = "QUICKNODE_SIGNING_SECRET"
       project_id = var.project_id
       secret     = google_secret_manager_secret.quicknode_signing_secret.secret_id
-      version    = "latest"
+      version    = google_secret_manager_secret_version.quicknode_signing_secret.version
     }
 
     # Slack bot token is a credential: anyone with `gcloud functions describe`
@@ -64,11 +65,19 @@ resource "google_cloudfunctions2_function" "onchain_event_handler" {
       key        = "SLACK_BOT_TOKEN"
       project_id = var.project_id
       secret     = google_secret_manager_secret.slack_bot_token.secret_id
-      version    = "latest"
+      version    = google_secret_manager_secret_version.slack_bot_token.version
     }
   }
 
   lifecycle {
+    # QuickNode calls this endpoint continuously, and events sent while it is
+    # gone are lost. Source, environment, and secret-version changes must roll
+    # revisions in place: that keeps the URL known at plan time, so the webhook
+    # hash in onchain-event-listeners stays the same. Do not add
+    # replace_triggered_by, and do not ignore environment_variables: the
+    # environment diff is what delivers new Safes and channels.
+    prevent_destroy = true
+
     precondition {
       condition     = length(var.multisig_notifications) > 0
       error_message = "At least one multisig notification configuration must be provided."
@@ -77,16 +86,6 @@ resource "google_cloudfunctions2_function" "onchain_event_handler" {
     ignore_changes = [
       labels["deployment-tool"],
       labels["goog-terraform-provisioned"],
-      # Workaround for Google provider bug with sensitive env vars
-      # See: https://github.com/hashicorp/terraform-provider-google/issues/7467
-      service_config[0].environment_variables
-    ]
-
-    # Force redeploy when secret version changes or source code changes
-    replace_triggered_by = [
-      google_secret_manager_secret_version.quicknode_signing_secret,
-      google_secret_manager_secret_version.slack_bot_token,
-      google_storage_bucket_object.function_source
     ]
   }
 
@@ -231,6 +230,9 @@ data "archive_file" "function_source" {
     ".git",
     "**/*.test.ts",
     "**/*.test.js",
+    # Type declarations have no runtime effect. tsconfig.json excludes them
+    # too, so a local typecheck sees the same files as Cloud Build.
+    "**/*.d.ts",
     "src/fixtures-pool-liquidity-withdrawal.json",
     "main.tf",
     "local-dotenv-file.tf",
@@ -293,17 +295,10 @@ resource "google_cloudfunctions2_function_iam_member" "cloud_function_invoker" {
   # but given the limited damage potential of calling this function it doesn't seem worth the extra effort.
   member = "allUsers"
 
-  # Explicitly depend on the function to ensure IAM binding is applied after function creation
-  # This prevents 403 errors when the function is recreated
+  # Keep both public invoker bindings attached across revisions. A
+  # replace_triggered_by on the function also fires on in-place updates, so it
+  # would revoke public access, and QuickNode would get 403s, on every deploy.
   depends_on = [google_cloudfunctions2_function.onchain_event_handler]
-
-  # Force IAM binding to be reapplied when the function is recreated
-  # This ensures bindings persist across function replacements
-  lifecycle {
-    replace_triggered_by = [
-      google_cloudfunctions2_function.onchain_event_handler
-    ]
-  }
 }
 
 # Also set IAM on the underlying Cloud Run service (required for Cloud Functions Gen2)
@@ -315,14 +310,6 @@ resource "google_cloud_run_v2_service_iam_member" "cloud_run_invoker" {
   member   = "allUsers"
 
   depends_on = [google_cloudfunctions2_function.onchain_event_handler]
-
-  # Force IAM binding to be reapplied when the function is recreated
-  # This ensures bindings persist across function replacements (which recreate the underlying Cloud Run service)
-  lifecycle {
-    replace_triggered_by = [
-      google_cloudfunctions2_function.onchain_event_handler
-    ]
-  }
 }
 
 
@@ -363,13 +350,12 @@ resource "google_secret_manager_secret" "quicknode_signing_secret" {
   labels = var.common_labels
 }
 
-# Store the secret value
-# Include secret data in the version name to force Cloud Function redeploy when secret changes
+# Store the secret value. Functions reference the version number, so a rotation
+# rolls a revision. create_before_destroy keeps the old version until then.
 resource "google_secret_manager_secret_version" "quicknode_signing_secret" {
   secret      = google_secret_manager_secret.quicknode_signing_secret.id
   secret_data = var.quicknode_signing_secret
 
-  # Force Cloud Function to redeploy when secret changes by including secret hash in lifecycle
   lifecycle {
     create_before_destroy = true
   }

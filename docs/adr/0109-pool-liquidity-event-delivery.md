@@ -138,7 +138,7 @@ bindings remain attached across updates. Terraform `prevent_destroy` rejects
 accidental destruction or replacement while the resource remains declared;
 removing the resource block also removes that Terraform guard and still needs
 review. We retain internal-only ingress and both scoped invoker grants.
-The public webhook's existing replacement behavior is unchanged.
+The public webhook kept its replacement behavior until December 2026, see below.
 
 Removing only the source replacement trigger was rejected: retaining the
 ignored environment map would leave routing changes stale. Secrets are
@@ -151,3 +151,21 @@ plan; the guard must not be weakened by an agent to unblock its own apply.
 After deployment, a naturally scheduled attempt starting after apply completes
 must return HTTP 200. Pending-state inspection is a separate proof: a successful
 bounded scan is not evidence that every retained candidate was delivered.
+
+### Public webhook deployment availability (December 2026)
+
+The public function now follows the same rules: in-place revisions, a managed
+environment map, numeric secret versions, attached invoker bindings, and
+`prevent_destroy`. Each replacement had also deleted every QuickNode webhook,
+because the unknown function URL is an input to the webhook hash. QuickNode
+does not deliver events from that window later. An on-chain check found no
+monitored Safe event in the two December windows.
+
+The ignored environment map cited a provider bug
+(hashicorp/terraform-provider-google#7467). That bug concerned the order of
+environment entries on Cloud Run resources, was fixed in 2025, and never applied
+to this resource, whose environment is a map.
+
+Rejected: creating the new webhook before deleting the old one, which needs
+duplicate handling, and replaying missed blocks after each deployment, which
+repairs the gap instead of removing it.

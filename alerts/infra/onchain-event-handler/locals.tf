@@ -5,11 +5,11 @@ locals {
   # fileset() returns paths relative to path.module; filemd5() resolves against
   # the TF working dir. Prefix each entry with ${path.module}/ so the hash
   # actually reflects src/** changes (otherwise Cloud Function never redeploys
-  # on code edits). Excludes mirror archive_file.excludes so a test-only edit
-  # doesn't flip the hash and force an identical-zip redeploy.
+  # on code edits). Excludes mirror archive_file.excludes so an edit to a test
+  # or type declaration doesn't flip the hash and roll an identical revision.
   source_files_relative = [
     for f in fileset(path.module, "src/**") :
-    f if !can(regex("\\.test\\.(ts|js)$", f)) && f != "src/fixtures-pool-liquidity-withdrawal.json"
+    f if !can(regex("\\.(test\\.(ts|js)|d\\.ts)$", f)) && f != "src/fixtures-pool-liquidity-withdrawal.json"
   ]
   source_files = [for f in local.source_files_relative : "${path.module}/${f}"]
   package_files = [
@@ -18,20 +18,12 @@ locals {
     "${path.module}/pnpm-workspace.yaml",
     "${path.module}/tsconfig.json",
   ]
-  # Include multisig config and Slack routing in the hash so adding/removing a
-  # Safe address or changing destination channels forces a full Cloud Function
-  # redeploy with the new env vars. Without this, ignore_changes on
-  # environment_variables (workaround for the Google provider sensitive-env-var
-  # bug) would leave the running function with stale config indefinitely.
-  multisig_config_hash     = md5(jsonencode(local.multisig_config_for_json))
-  notification_config_hash = md5(jsonencode(local.shared_channel_ids))
-  source_hash = md5(join("", concat(
-    [
-      for f in sort(concat(local.source_files, local.package_files)) :
-      fileexists(f) ? filemd5(f) : ""
-    ],
-    [local.multisig_config_hash, local.notification_config_hash, md5(jsonencode(var.pool_liquidity_watches)), var.pool_alert_channel_id, var.pool_polygon_rpc_url],
-  )))
+  # Source only. Configuration reaches both functions through the
+  # environment_variables diff, which rolls a revision by itself.
+  source_hash = md5(join("", [
+    for f in sort(concat(local.source_files, local.package_files)) :
+    fileexists(f) ? filemd5(f) : ""
+  ]))
 
   # Extract non-sensitive values from multisig_notifications to avoid provider
   # bugs. The entire variable is marked sensitive because it includes routing

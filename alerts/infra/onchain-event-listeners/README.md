@@ -47,7 +47,9 @@ resulting drift before the next apply.
 
 ## Update and state behavior
 
-QuickNode does not support in-place updates for this webhook shape. The module:
+QuickNode documents an [update call for template
+webhooks](https://www.quicknode.com/docs/webhooks/rest-api/webhooks/webhooks-rest-update-webhook-template),
+but this module does not use it yet. Instead it:
 
 1. hashes the name, network, lowercased addresses, normalized endpoint, signing
    secret, compression, and Safe plus extra event hashes;
@@ -55,8 +57,22 @@ QuickNode does not support in-place updates for this webhook shape. The module:
 3. removes only the matching chain instance from Terraform state; and
 4. creates a replacement through the `evmContractEvents` template.
 
+A webhook deleted this way misses the events until its replacement exists;
+QuickNode does not deliver them later. A deployment that changes only the
+handler keeps the endpoint and the hash, so it leaves the webhooks alone. These
+changes still replace webhooks:
+
+- a new or removed Safe: its chain's webhook;
+- a changed set of watched pool addresses: the Polygon webhook;
+- a regenerated `event-hashes.json` or a rotated signing secret: all webhooks.
+
+Rotating the QuickNode API key pauses every live webhook without recreating it
+([#2768](https://github.com/mento-protocol/monitoring-monorepo/issues/2768)).
+Until that is fixed, resume them right after such an apply.
+
 `update_path` and `update_method` are deliberately absent. Do not add them: the
-REST provider would attempt unsupported PUT/PATCH operations.
+REST provider would send its own update request, which this module has not been
+built or tested for.
 
 If a webhook was deleted outside Terraform and planning reports a 404, stop
 before applying. After explicit state-repair approval, run

@@ -31,6 +31,8 @@ dist
 # Test files — bundled-into-prod-zip noise + leak the test fixture.
 **/*.test.ts
 **/*.test.js
+# Type declarations: no runtime effect, excluded from tsconfig.json as well.
+**/*.d.ts
 src/fixtures-pool-liquidity-withdrawal.json
 
 # Operator scripts, formatter configs, vitest config. None needed at runtime;

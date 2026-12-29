@@ -321,6 +321,12 @@ function printChanged(args) {
   }
 }
 
+function hasTerraformTests(stack) {
+  return readdirSync(path.join(repoRoot, stack.path)).some((name) =>
+    name.endsWith(".tftest.hcl"),
+  );
+}
+
 function validateStacks(stackIds) {
   const stacks =
     stackIds.length > 0 ? stackIds.map(stackById) : registry.stacks;
@@ -339,6 +345,11 @@ function validateStacks(stackIds) {
     runTerraform(stack, ["validate", "-no-color"], {
       env: { TF_DATA_DIR: tfDataDir },
     });
+    if (hasTerraformTests(stack)) {
+      runTerraform(stack, ["test", "-no-color"], {
+        env: { TF_DATA_DIR: tfDataDir },
+      });
+    }
   }
 }
 

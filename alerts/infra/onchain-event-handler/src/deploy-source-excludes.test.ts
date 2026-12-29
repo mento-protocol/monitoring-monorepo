@@ -55,3 +55,19 @@ it("keeps the receipt fixture out of both handler deploy sources", () => {
   expect(terraformArchiveExcludes("onchain-event-handler")).toContain(fixture);
   expect(gcloudIgnorePatterns("onchain-event-handler")).toContain(fixture);
 });
+
+it("keeps type declarations out of the handler deploy source, its hash and tsc", () => {
+  const pkg = "onchain-event-handler";
+  const pattern = "**/*.d.ts";
+  expect(terraformArchiveExcludes(pkg)).toContain(pattern);
+  expect(gcloudIgnorePatterns(pkg)).toContain(pattern);
+  // Cloud Build must not miss a file that a local typecheck can see.
+  expect(JSON.parse(read(pkg, "tsconfig.json")).exclude).toContain(pattern);
+  // A file in the hash but not in the zip would roll an identical revision.
+  const hashFilter = read(pkg, "locals.tf").match(
+    /!can\(regex\("(.+)", f\)\)/,
+  )?.[1];
+  const excluded = new RegExp(JSON.parse(`"${hashFilter}"`));
+  expect(excluded.test("src/globals.d.ts")).toBe(true);
+  expect(excluded.test("src/logger.ts")).toBe(false);
+});

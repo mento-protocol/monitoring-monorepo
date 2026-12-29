@@ -12,13 +12,13 @@ locals {
 
   # Normalize the webhook URL to a stable string value for comparison
   # This ensures Terraform compares the actual URL string, not the resource reference
-  # When the function is replaced but URL doesn't change, this prevents unnecessary webhook recreation
+  # This only helps while the URL is known at plan time. A replaced function has
+  # an unknown URL, which recreates every webhook; the handler rolls in place.
   webhook_url_normalized = trim(var.webhook_endpoint_url, " \t\n\r")
 
   # Create a hash of the webhook data to detect changes (excluding status).
   # Triggers the pause resource before updates. destination_url is normalized
-  # so a Cloud Function recreation that ends up at the same URL doesn't
-  # cause unnecessary webhook rotation.
+  # so whitespace alone doesn't cause unnecessary webhook rotation.
   webhook_data_hash = md5(jsonencode({
     name            = var.webhook_name
     network         = var.quicknode_network_name

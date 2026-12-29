@@ -52,7 +52,7 @@ create, replace, or revoke those keys.
 
 Without a stack, `pnpm tf validate` validates every registered stack. It formats
 tracked and non-ignored untracked Terraform, then runs backend-free init and
-validate. On Darwin, it applies the [immutable provider trust and cache
+validate, and the stack's `*.tftest.hcl` tests if its root has any. On Darwin, it applies the [immutable provider trust and cache
 rules](notes/pr-operating-card.md). Land trust updates through
 reviewed `main` and CI. Then refresh `origin/main` and rerun
 `pnpm tf validate <stack>`. Gitignored operator `*.tfvars` stay outside the
