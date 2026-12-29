@@ -4,7 +4,11 @@
 
 import type { EvmOnEventContext, OracleSnapshot, Pool } from "envio";
 import { indexer } from "../indexer.js";
-import { medianUpdatedWhere, oracleReportedWhere } from "../celoRateFeeds.js";
+import {
+  medianUpdatedWhere,
+  oracleReportedWhere,
+  oracleReportsFetched,
+} from "../celoRateFeeds.js";
 import { eventId, asAddress, asBigInt, isVirtualPool } from "../helpers.js";
 import {
   computePriceDifference,
@@ -543,7 +547,10 @@ indexer.onEvent(
     // both up front so neither's emptiness suppresses the other, and so a
     // single preload-phase pass warms both entity caches.
     const [poolIds, breakerConfigs] = await Promise.all([
-      getPoolsByFeed(context, event.chainId, rateFeedID),
+      // Without the feed's reports there is no feed state for a pool to use.
+      oracleReportsFetched(event.chainId, rateFeedID)
+        ? getPoolsByFeed(context, event.chainId, rateFeedID)
+        : [],
       getBreakerConfigsByFeed(context, event.chainId, rateFeedID),
     ]);
     // Preload phase: warm feed, pool, and breaker entities with no writes.

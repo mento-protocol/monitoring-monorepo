@@ -24,7 +24,7 @@ const QUERY = `{
   }
 }`;
 
-/** Returns one problem per uncovered pool or breaker dependency.
+/** Returns one problem per uncovered pool or breaker dependency of a pool feed.
  * RateFeedDependency ids are `{chainId}-{feed}-{dependsOnFeed}`. */
 export function findUncoveredFeeds({ Pool, RateFeedDependency }, lists) {
   if (Pool.length === 0) return ["the indexer returned no Celo pools"];
@@ -41,9 +41,10 @@ export function findUncoveredFeeds({ Pool, RateFeedDependency }, lists) {
       (pool) =>
         `pool ${pool.id} uses unlisted rate feed ${pool.referenceRateFeedID || "(unknown)"}`,
     ),
-    ...RateFeedDependency.filter(
-      ({ id }) => !medianFeeds.has(id.split("-")[2]),
-    ).map(({ id }) => `breaker dependency ${id} uses an unlisted rate feed`),
+    ...RateFeedDependency.filter(({ id }) => {
+      const [, feed, dependsOn] = id.split("-");
+      return poolFeeds.has(feed) && !medianFeeds.has(dependsOn);
+    }).map(({ id }) => `breaker dependency ${id} uses an unlisted rate feed`),
   ];
 }
 

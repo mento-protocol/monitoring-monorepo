@@ -192,8 +192,8 @@ When a new `@mento-protocol/contracts` version is published:
 
 ### Adding a Celo pool
 
-On Celo the indexer fetches `OracleReported` and `MedianUpdated` only for the
-rate feeds in [`config/celo-rate-feeds.json`](config/celo-rate-feeds.json). A
+On Celo the indexer fetches oracle reports, report removals and medians only for
+the rate feeds in [`config/celo-rate-feeds.json`](config/celo-rate-feeds.json). A
 pool on an unlisted feed is indexed but gets no oracle prices. Before the pool
 is deployed:
 
@@ -203,9 +203,9 @@ is deployed:
 3. Deploy and promote the indexer. A new feed applies from the start block, so
    this needs the full resync that every deployment does.
 
-If the step is missed, the "Oracle Not Usable" alert fires for an FPMM pool, and
-the daily `Integration Probes` workflow fails for any pool, VirtualPools
-included. Check by hand with:
+If the step is missed, the daily `Integration Probes` workflow fails. For an
+FPMM pool, "Oracle Contract Down" or "Oracle Not Usable" can fire earlier.
+Check by hand with:
 
 ```bash
 NEXT_PUBLIC_HASURA_URL=<endpoint> pnpm --filter @mento-protocol/indexer-envio check:pool-rate-feeds
