@@ -267,11 +267,12 @@ export const POOL_LABELS_ALL = `
   }
 `;
 
+// Block numbers are not comparable between chains, so order by time.
 export const RECENT_SWAPS = `
   query RecentSwaps($chainIdIn: [Int!]!, $limit: Int!) {
     SwapEvent(
       where: { chainId: { _in: $chainIdIn } }
-      order_by: { blockNumber: desc }
+      order_by: [{ blockTimestamp: desc }, { id: desc }]
       limit: $limit
     ) {
       id chainId poolId sender recipient
