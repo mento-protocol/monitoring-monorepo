@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { Pool, PoolSnapshot } from "@/lib/types";
 import { parseWei } from "@/lib/format";
 import type { Network } from "@/lib/networks";
+import { hasOneUsdmLeg, USDM_SYMBOLS } from "@/lib/tokens";
 import { forwardFillSeries } from "@/lib/chart-gap-fill";
 import {
   PLOTLY_BASE_LAYOUT,
@@ -40,6 +41,7 @@ type LiquiditySeriesInput = {
   snapshots: PoolSnapshot[];
   pool: Pool | null;
   token0Symbol: string;
+  token1Symbol: string;
   range: TimeSeriesRange;
 };
 
@@ -47,13 +49,16 @@ function buildLiquiditySeries({
   snapshots,
   pool,
   token0Symbol,
+  token1Symbol,
   range,
 }: LiquiditySeriesInput): LiquiditySeries {
   const nonUsdmUsdPrice = parseSortedOracleFeedUsdPrice(
     pool?.oraclePrice ?? "0",
   );
-  const usdmIsToken0 = token0Symbol === "USDm";
-  const useUsd = nonUsdmUsdPrice > 0;
+  const usdmIsToken0 = USDM_SYMBOLS.has(token0Symbol);
+  // Without exactly one USDm leg the feed is no USD price: show token amounts.
+  const useUsd =
+    nonUsdmUsdPrice > 0 && hasOneUsdmLeg(token0Symbol, token1Symbol);
   const dec0 = pool?.token0Decimals ?? 18;
   const dec1 = pool?.token1Decimals ?? 18;
   const raw0Series = forwardFillSeries(
@@ -122,6 +127,7 @@ export function LiquidityChart({
       snapshots: sorted,
       pool,
       token0Symbol,
+      token1Symbol,
       range,
     });
   const trace0 = makeReserveTrace({

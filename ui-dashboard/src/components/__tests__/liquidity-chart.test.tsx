@@ -116,6 +116,30 @@ describe("LiquidityChart", () => {
     expect(usdmQuotePlot?.data?.[1]?.y).toEqual([200]);
   });
 
+  it("shows token amounts when neither token is USDm", () => {
+    renderToStaticMarkup(
+      <LiquidityChart
+        snapshots={[
+          snapshot({
+            reserves0: "100000000000000000000",
+            reserves1: "200000000000000000000",
+          }),
+        ]}
+        pool={{ ...BASE_POOL, oraclePrice: "2000000000000000000000000" }}
+        token0Symbol="axlEUROC"
+        token1Symbol="EURm"
+      />,
+    );
+    const traces = plotlyMock.capturedPlotProps.at(-1)?.data as Array<{
+      name: string;
+      y: number[];
+    }>;
+    expect(traces.map((t) => [t.name, t.y[0]])).toEqual([
+      ["axlEUROC", 100],
+      ["EURm", 200],
+    ]);
+  });
+
   it("wraps the plot in role=figure with a token-aware accessible name and sr-only summary (WCAG 1.1.1)", () => {
     const html = renderToStaticMarkup(
       <LiquidityChart

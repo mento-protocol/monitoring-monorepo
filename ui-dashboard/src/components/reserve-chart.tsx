@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import type { Pool, ReserveUpdate } from "@/lib/types";
-import { tokenSymbol, USDM_SYMBOLS } from "@/lib/tokens";
+import { hasOneUsdmLeg, tokenSymbol, USDM_SYMBOLS } from "@/lib/tokens";
 import { useNetwork } from "@/components/network-provider";
 import { parseWei } from "@/lib/format";
 import {
@@ -69,12 +69,13 @@ function reserveChartData(
 ) {
   // Convert to USD using current oracle price (same approach as liquidity chart).
   // feedValue = oraclePrice / 1e24 (feed direction = "feedToken/USD", no inversion needed).
+  // Without exactly one USDm leg the feed is no USD price: show token amounts.
   const rawOraclePrice = pool.oraclePrice ?? "0";
   const feedVal =
     rawOraclePrice && rawOraclePrice !== "0"
       ? Number(rawOraclePrice) / 10 ** 24
       : 0;
-  const useUsd = feedVal > 0;
+  const useUsd = feedVal > 0 && hasOneUsdmLeg(sym0, sym1);
   const usdmIsToken0 = USDM_SYMBOLS.has(sym0);
 
   const dec0 = pool.token0Decimals ?? 18;

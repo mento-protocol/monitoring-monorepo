@@ -86,9 +86,15 @@ function pricedUsdPairSymbol(
 ): string | null {
   const sym0 = tokenSymbol(network, pool.token0 ?? null);
   const sym1 = tokenSymbol(network, pool.token1 ?? null);
-  if (USDM_SYMBOLS.has(sym0) && !USDM_SYMBOLS.has(sym1)) return sym1;
-  if (USDM_SYMBOLS.has(sym1) && !USDM_SYMBOLS.has(sym0)) return sym0;
-  return null;
+  if (!hasOneUsdmLeg(sym0, sym1)) return null;
+  return USDM_SYMBOLS.has(sym0) ? sym1 : sym0;
+}
+
+/** True when exactly one token is USDm. Only then does the pool's oracle price
+ *  convert the other token to USD; for a pair like axlEUROC/EURm it converts
+ *  between two euro tokens. */
+export function hasOneUsdmLeg(sym0: string, sym1: string): boolean {
+  return USDM_SYMBOLS.has(sym0) !== USDM_SYMBOLS.has(sym1);
 }
 
 function addLegacyOracleAliases(rates: OracleRateMap, chainId: number): void {
