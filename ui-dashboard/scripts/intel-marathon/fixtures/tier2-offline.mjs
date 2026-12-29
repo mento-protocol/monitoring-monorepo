@@ -39,13 +39,13 @@ globalThis.setTimeout = (
 globalThis.fetch = async (url, init) => {
   const target = String(url);
   if (target.endsWith("/v1/graphql")) return respond({ data: { rows: [] } });
-  if (target === "https://redis.invalid/hgetall/labels")
-    return respond({
-      result: Object.entries(state.labels).flatMap(([field, value]) => [
-        field,
-        JSON.stringify(value),
-      ]),
-    });
+  if (target === "https://redis.invalid/hgetall/labels") {
+    const result = Object.entries(state.labels)
+      .filter(([, value]) => value)
+      .flatMap(([field, value]) => [field, JSON.stringify(value)]);
+    Object.assign(state.labels, state.editedAfterFirstRead);
+    return respond({ result });
+  }
   if (target === "https://redis.invalid/hkeys/intel_deep")
     return respond({ result: Object.keys(state.intel_deep) });
   if (target.startsWith("https://redis.invalid/hexists/intel_deep/"))

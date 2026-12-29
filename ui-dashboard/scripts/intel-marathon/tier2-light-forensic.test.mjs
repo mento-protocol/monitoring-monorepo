@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { mergeTier2Label } from "./tier2-labels.mjs";
 
 const ADDRESS = `0x${"1".repeat(40)}`;
 // CLUSTER_7DC0_DEPLOYER, which the script always queues.
@@ -171,6 +172,37 @@ describe("tier2-light-forensic", () => {
     expect(run(["arkham", "derived-tag"]).tags).toEqual(tags);
   });
 
+  it.each(["while it is queued", "while the queue is built"])(
+    "leaves a label deleted that a person deletes %s",
+    (moment) => {
+      const { labels, intel_deep } = runOffline({
+        labels: { [ADDRESS]: arkhamLabel },
+        [moment === "while it is queued"
+          ? "editedMeanwhile"
+          : "editedAfterFirstRead"]: { [ADDRESS]: null },
+      });
+      expect(labels[ADDRESS]).toBeNull();
+      expect(intel_deep[ADDRESS]).toBeDefined();
+    },
+  );
+
+  it("fits its own tags in when a refresh filled the list", () => {
+    const merged = mergeTier2Label(
+      { tags: ["type:contract"], arkhamTags: ["raw-1", "raw-2"] },
+      {
+        ...refreshed,
+        tags: [
+          "raw-1",
+          "raw-2",
+          ...Array.from({ length: 18 }, (_, i) => `t${i}`),
+        ],
+      },
+      arkhamLabel,
+    );
+    expect(merged.tags).toHaveLength(20);
+    expect(merged.tags).toContain("type:contract");
+  });
+
   it("starts an address over when the run dies before its tags are merged", () => {
     const { intel_deep } = runOffline(
       {
@@ -220,10 +252,15 @@ describe("tier2-light-forensic", () => {
     expect(failed).toEqual([CLUSTER_DEPLOYER, ADDRESS]);
   });
 
-  it("retries a failed address that is no longer a candidate, then forgets it", () => {
+  it("does not bring back a label that was deleted after its address failed", () => {
     const gone = `0x${"2".repeat(40)}`;
-    const { intel_deep, failed } = runOffline({}, { failedBefore: [gone] });
-    expect(intel_deep[gone]).toBeDefined();
+    const { labels, intel_deep } = runOffline({}, { failedBefore: [gone] });
+    expect(labels[gone]).toBeUndefined();
+    expect(intel_deep[gone]).toBeUndefined();
+  });
+
+  it("forgets a failure once the address is stored", () => {
+    const { failed } = runOffline({}, { failedBefore: [CLUSTER_DEPLOYER] });
     expect(failed).toEqual([]);
   });
 });

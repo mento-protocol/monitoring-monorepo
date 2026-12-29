@@ -8,7 +8,7 @@ import {
  * The label row for a Tier 2 result, or null when `existing` is a manual label,
  * which this pass must not touch. `before` is the row as the run first read it,
  * given only when it changed since. An edit in the dashboard keeps the Arkham
- * source, so that merge only adds: the name and tags someone may have set stay
+ * source, so that merge only adds: the name stays, someone's own tags stay
  * first, and a tag missing from `existing` but not from `before` stays removed.
  */
 export function mergeTier2Label(derived, existing, before) {
@@ -20,9 +20,11 @@ export function mergeTier2Label(derived, existing, before) {
   // the raw Arkham id dump last — so the 20-tag cap always drops raw ids
   // before anything curated (mirrors the tier1 buildWriteEntry ordering).
   const tags = before
-    ? [...current, ...derived.tags, ...arkhamTags].filter(
-        (tag) => current.includes(tag) || !before.tags?.includes(tag),
-      )
+    ? [
+        ...current.filter((tag) => !arkhamTags.includes(tag)),
+        ...derived.tags,
+        ...arkhamTags,
+      ].filter((tag) => current.includes(tag) || !before.tags?.includes(tag))
     : [...derived.tags, ...current, ...arkhamTags];
   const timestamp = new Date().toISOString();
   return {

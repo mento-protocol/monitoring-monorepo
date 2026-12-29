@@ -24,17 +24,14 @@ export async function selectTier2Queue(ranked, limit, hasDeepRecord) {
 
 /**
  * Put addresses that failed in an earlier run last, longest untried first, so
- * that they cannot use up every run's limit. One that today's candidate queries
- * no longer return is added back, or it would never be retried.
+ * that they cannot use up every run's limit. One that is no longer a candidate
+ * waits until it is again: its label may have been deleted since.
  */
 export function orderByEarlierFailure(ranked, failed) {
   const byAddress = new Map(ranked.map((c) => [c.address, c]));
   return [
     ...ranked.filter((candidate) => !failed.has(candidate.address)),
-    ...[...failed].map(
-      (address) =>
-        byAddress.get(address) ?? { address, priority: 6, sources: ["retry"] },
-    ),
+    ...[...failed].flatMap((address) => byAddress.get(address) ?? []),
   ];
 }
 

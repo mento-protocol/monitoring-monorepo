@@ -516,7 +516,8 @@ async function buildCandidateSet() {
     });
 
   console.log(`  TOTAL deduped: ${ranked.length}`);
-  return ranked;
+  // The label writes compare with these rows, so they must be the ones read here.
+  return { ranked, labels };
 }
 
 async function main() {
@@ -527,10 +528,9 @@ async function main() {
 
   // Resume: skip addresses already in intel_deep.
   const failures = openFailureList(`${OUT_DIR}/tier2-failed.json`);
-  const ranked = orderByEarlierFailure(
-    await buildCandidateSet(),
-    failures.failed,
-  );
+  const { ranked: candidates, labels: existingLabels } =
+    await buildCandidateSet();
+  const ranked = orderByEarlierFailure(candidates, failures.failed);
   writeFileSync(
     `${OUT_DIR}/tier2-candidates.json`,
     JSON.stringify(ranked, null, 2),
@@ -548,9 +548,6 @@ async function main() {
   if (prefilteredResume > 0) {
     console.log(`  skipped existing intel_deep records: ${prefilteredResume}`);
   }
-
-  // Load existing labels once for tag merge.
-  const existingLabels = await getLabels();
 
   let processed = 0;
   let attested = 0;
