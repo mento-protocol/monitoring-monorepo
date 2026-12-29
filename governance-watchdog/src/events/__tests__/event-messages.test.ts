@@ -68,6 +68,16 @@ describe("ProposalCreated titles chosen by the proposer", () => {
     expect(discord).toBe(`${"x".repeat(254)}…`);
   });
 
+  it.each(["Upgrade \ud83d now", `\udc00${"x".repeat(300)}`])(
+    "sends valid Unicode for the broken title %j",
+    (title) => {
+      const { discord, telegram } = render(title);
+      expect(discord.isWellFormed()).toBe(true);
+      expect(telegram.isWellFormed()).toBe(true);
+      expect(discord).toContain("\ufffd");
+    },
+  );
+
   it.each(["", "   "])("uses the default for the empty title %j", (title) => {
     const { discord, telegram } = render(title);
     expect(discord).toBe("Proposal Created");

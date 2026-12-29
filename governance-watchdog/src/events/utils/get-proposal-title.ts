@@ -14,7 +14,10 @@ export function getProposalTitle(
   let title = "";
   try {
     const parsed = JSON.parse(event.description) as { title?: unknown };
-    if (typeof parsed.title === "string") title = parsed.title.trim();
+    // JSON can carry half of a surrogate pair, which is not valid Unicode.
+    if (typeof parsed.title === "string") {
+      title = parsed.title.toWellFormed().trim();
+    }
   } catch {
     // Not JSON: use the fallback.
   }
