@@ -1,7 +1,7 @@
 # Alert rules for the metrics-bridge Cloud Run service itself. If the bridge
 # stops reporting, EVERY fpmms metric goes stale — so `no_data_state` here is
-# `Alerting` (not `OK` like the fpmms rules). That's the single place where the
-# absence of data is the signal, not noise.
+# `Alerting` (not `OK` or `KeepLast` like the fpmms rules). That's the single
+# place where the absence of data is the signal, not noise.
 
 resource "grafana_rule_group" "metrics_bridge" {
   name             = "Health"

@@ -2362,6 +2362,64 @@ test("rebalance-reason query B always returns a series per pool", () => {
   );
 });
 
+// `KeepLast` freezes a rule while any of its queries is empty. That holds an
+// open alert through a data gap, but a query that is also empty when every pool
+// is healthy would hold a recovered alert open forever. So the switch and the
+// always-present queries belong together.
+test("open pool alerts survive a data gap and still close on recovery", () => {
+  const read = (file) =>
+    stripComments(readFileSync(path.resolve(repoRoot, file), "utf8"));
+  const main = read("alerts/rules/main.tf");
+  const fpmmRules = read("alerts/rules/rules-fpmms.tf");
+  const stale = ruleBlockNamed(fpmmRules, /\bname\s*=\s*"Rebalancer Stale"/);
+  const breach = ruleBlockNamed(fpmmRules, /\bname\s*=\s*"Deviation Breach"/);
+
+  for (const [name, rule] of Object.entries({ stale, breach })) {
+    assert(
+      /\bno_data_state\s*=\s*"KeepLast"/.test(rule),
+      `${name} must hold an open alert through a data gap`,
+    );
+    assert(
+      /\bexpr\s*=\s*local\.deviation_breach_age_promql\b/.test(rule),
+      `${name} must read the breach age that stays present without a breach`,
+    );
+  }
+  assert(
+    /\bmissing_series_evals_to_resolve\s*=\s*1440\b/.test(stale),
+    "a vanished pool bypasses KeepLast, so the missing-series counter must hold it for a day",
+  );
+  assert(
+    stale.includes(
+      "or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start * 0)",
+    ),
+    "Rebalancer Stale A must read 0 for a pool that is not stale",
+  );
+  assert(
+    /deviation_breach_age_promql\s*=\s*"[^"]*> bool 0\)"/.test(main),
+    "the breach age must read 0, not vanish, for a pool that is not in breach",
+  );
+
+  const balances = [
+    ...main.matchAll(/\bref_id\s*=\s*"(Res\w+)"\s*expr\s*=\s*"([^\n]+)"\n/g),
+  ];
+  assert(balances.length === 5, "expected the five reserve-balance queries");
+  for (const [, refId, expression] of balances) {
+    assert(
+      /\) or on\(chain_id, pool_id, pair\) \(mento_pool_deviation_breach_start \* 0 - 1\)$/.test(
+        expression,
+      ),
+      `${refId} must fall back to -1 so an Aegis outage cannot blank the rule`,
+    );
+    const uses = main.split(`$values.${refId} (`).length - 1;
+    const guards =
+      main.split(`$values.${refId} (ge $values.${refId}.Value 0.0)`).length - 1;
+    assert(
+      uses > 0 && uses === guards,
+      `${refId} must be checked for the -1 sentinel before it is printed`,
+    );
+  }
+});
+
 // The depletion bands read gauges the bridge withholds whenever a pool has no
 // live median or an unread `invertRateFeed`, and `no_data_state = "OK"` turns
 // that withholding into no notification at all. A funded pool can therefore
