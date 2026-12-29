@@ -167,6 +167,17 @@ describe("tier2-light-forensic", () => {
     expect(intel_deep[ADDRESS]).toBeUndefined();
   });
 
+  it("leaves an address open when its label changes on every attempt", () => {
+    const { labels, intel_deep, failed } = runOffline({
+      labels: { [ADDRESS]: arkhamLabel },
+      editedMeanwhile: { [ADDRESS]: refreshed },
+      refreshAfterReread: true,
+    });
+    expect(labels[ADDRESS].tags).toEqual(["exchange"]);
+    expect(intel_deep[ADDRESS]).toBeUndefined();
+    expect(failed).toEqual([ADDRESS]);
+  });
+
   it("queues an address that failed before behind the untried ones", () => {
     // The deployer ranks first, so without the list it takes the only slot.
     const { intel_deep, failed } = runOffline(

@@ -38,8 +38,8 @@ export function mergeTier2Label(derived, existing, now = () => new Date()) {
  * dates from the start of the run: a label someone added or edited since then
  * is never replaced. If the row changed but is still Arkham's (another refresh
  * ran), merge into the new version instead. The deep record marks the address
- * as done, so it comes last: a run that dies earlier starts this address over.
- * Returns the written label, or null when it was kept.
+ * as done, so it comes last, and not at all when every attempt met a new
+ * version. Returns `done` and the written label, or null when it was kept.
  */
 export async function writeTier2Result({
   pipeline,
@@ -48,23 +48,23 @@ export async function writeTier2Result({
   existing,
   deepJson,
 }) {
-  let written = null;
+  let label = null;
+  let entry = mergeTier2Label(derived, existing);
   let current = existing;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const entry = mergeTier2Label(derived, current);
-    if (!entry) break;
+  for (let attempt = 0; entry; attempt++) {
+    if (attempt === 3) return { done: false, label };
     const [reply] = await pipeline([
       guardedLabelWrite(address, entry, current),
     ]);
     if (labelWasWritten(reply)) {
-      written = entry;
+      label = entry;
       break;
     }
     const [row] = await pipeline([["HGET", "labels", address]]);
     current = row?.result ? JSON.parse(row.result) : null;
-    // Deleted during the run: that was a person's decision too.
-    if (!current) break;
+    // A row deleted during the run stays deleted, like any other edit.
+    entry = current && mergeTier2Label(derived, current);
   }
   await pipeline([["HSET", "intel_deep", address, deepJson]]);
-  return written;
+  return { done: true, label };
 }

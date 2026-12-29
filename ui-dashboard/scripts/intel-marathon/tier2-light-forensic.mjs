@@ -559,6 +559,13 @@ async function main() {
   let labelKept = 0;
   let skipResume = prefilteredResume;
 
+  const leaveOpen = async (address, reason) => {
+    errorCount++;
+    failures.add(address);
+    console.warn(`  ⚠ ${address} not saved: ${reason}`);
+    await sleep(HEAVY_SPACING_MS);
+  };
+
   for (const candidate of queue) {
     const address = candidate.address;
     if (await hasArkhamDeepRecord(address)) {
@@ -597,10 +604,7 @@ async function main() {
     // Any stored record counts as done, so an address whose counterparties are
     // unknown must stay out of intel_deep for the next run to retry it.
     if (cpError) {
-      errorCount++;
-      failures.add(address);
-      console.warn(`  ⚠ ${address} not saved: ${cpError}`);
-      await sleep(HEAVY_SPACING_MS);
+      await leaveOpen(address, cpError);
       continue;
     }
 
@@ -689,15 +693,19 @@ async function main() {
       derived.tags.length > 0 ||
       derived.arkhamTags.length > 0
     ) {
-      const written = await writeTier2Result({
+      const { done, label } = await writeTier2Result({
         pipeline,
         address: address.toLowerCase(),
         derived,
         existing: existingLabels[address],
         deepJson,
       });
-      if (written) {
-        existingLabels[address] = written;
+      if (!done) {
+        await leaveOpen(address, "its label kept changing");
+        continue;
+      }
+      if (label) {
+        existingLabels[address] = label;
         if (derived.name) attested++;
       } else {
         labelKept++;

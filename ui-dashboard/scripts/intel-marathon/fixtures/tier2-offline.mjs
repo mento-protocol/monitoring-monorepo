@@ -23,6 +23,8 @@ function run([command, ...args]) {
   if (command === "HGET") {
     if (state.failLabelReread) throw new Error("connection reset");
     const row = state[key][field];
+    if (state.refreshAfterReread)
+      state[key][field] = { ...row, updatedAt: `${row.updatedAt}+` };
     return row ? JSON.stringify(row) : null;
   }
   if (command === "HSETNX" && state[key][field]) return 0;
