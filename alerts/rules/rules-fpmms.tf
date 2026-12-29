@@ -1331,6 +1331,101 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
     }
   }
 
+  # Chain-wide companion to `Rebalancer Stale`. That rule names each pool the
+  # rebalancer left alone; when the rebalancer stops altogether it takes a
+  # message per pool to see it. This one fires once per chain when pools need a
+  # rebalance and the whole chain got none within its usual time. The clock, the
+  # limits and where they come from are in chain-rebalance-locals.tf.
+  rule {
+    name      = "No Rebalance on Chain"
+    condition = "threshold"
+    for       = "5m"
+    # `KeepLast`: only a rebalance, or pools returning to range, ends this alert.
+    # A data gap freezes it, and `Metrics Bridge Not Reporting` covers the gap.
+    # A chain that disappears while others still report takes Grafana's
+    # missing-series path instead, held here for 60 evaluations, one hour. No
+    # `keep_firing_for`: a rebalance resets the clock to zero, so there is
+    # nothing to flap.
+    missing_series_evals_to_resolve = 60
+    exec_err_state                  = "Error"
+    no_data_state                   = "KeepLast"
+
+    annotations = {
+      title            = "No Rebalance on {{ $labels.chain_name | title }}"
+      summary          = "{{ if $values.Pools }}Pools past their rebalance threshold: {{ printf \"%.0f\" $values.Pools.Value }}. {{ end }}No pool on this chain was rebalanced{{ if $values.LimitHours }} within the usual {{ printf \"%.0f\" $values.LimitHours.Value }}h{{ end }}."
+      description      = "One alert for the whole chain. Check first that the rebalancer runs and its wallet is funded, then the single pools."
+      last_rebalance   = "{{ if and $values.IdleAge $values.LastRebalancedAt (gt $values.LastRebalancedAt.Value 0.0) }}{{ humanizeDuration $values.IdleAge.Value }} ago{{ else if and $values.LastRebalancedAt (eq $values.LastRebalancedAt.Value 0.0) }}Never{{ end }}"
+      resolved_title   = "Rebalance Alert Stopped on {{ $labels.chain_name | title }}"
+      resolved_summary = "A pool on this chain was rebalanced, or the pools that waited are back in range."
+    }
+
+    labels = {
+      service  = "fpmms"
+      severity = "critical"
+    }
+
+    data {
+      ref_id         = "A"
+      datasource_uid = var.prometheus_datasource_uid
+      relative_time_range {
+        from = local.instant_query_range_seconds
+        to   = 0
+      }
+      model = jsonencode({
+        refId   = "A"
+        expr    = local.chain_rebalance_stall_promql
+        instant = true
+      })
+    }
+
+    dynamic "data" {
+      for_each = local.chain_rebalance_annotation_queries
+      content {
+        ref_id         = data.value.ref_id
+        datasource_uid = var.prometheus_datasource_uid
+        relative_time_range {
+          from = local.instant_query_range_seconds
+          to   = 0
+        }
+        model = jsonencode({
+          refId   = data.value.ref_id
+          expr    = data.value.expr
+          instant = true
+        })
+      }
+    }
+
+    data {
+      ref_id         = "threshold"
+      datasource_uid = "__expr__"
+      relative_time_range {
+        from = 0
+        to   = 0
+      }
+      model = jsonencode({
+        refId      = "threshold"
+        type       = "threshold"
+        expression = "A"
+        conditions = [{
+          evaluator = { params = [1], type = "gt" }
+          operator  = { type = "and" }
+          query     = { params = ["threshold"] }
+        }]
+        datasource = { type = "__expr__", uid = "__expr__" }
+      })
+    }
+
+    # Same channel and twice-daily repeat as `Rebalancer Stale`. The route groups
+    # by chain and pool; this alert has no pool, so each chain is its own group.
+    notification_settings {
+      contact_point   = local.notify_critical_pool_slow.contact_point
+      group_by        = local.notify_critical_pool_slow.group_by
+      group_wait      = local.notify_critical_pool_slow.group_wait
+      group_interval  = local.notify_critical_pool_slow.group_interval
+      repeat_interval = local.notify_critical_pool_slow.repeat_interval
+    }
+  }
+
   # KPI 4 effectiveness half: rebalancer is ALIVE (so `Rebalancer Stale` stays
   # quiet) but INEFFECTIVE. It is the earliest signal in the ladder: deviation
   # magnitude alone no longer escalates anywhere (ADR 0067), so without this

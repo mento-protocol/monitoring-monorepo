@@ -2522,6 +2522,7 @@ test("long-lived pool criticals repeat twice daily, short-lived ones hourly", ()
   const slowRules = [
     /\bname\s*=\s*"Pool Depletion Risk"/,
     /\bname\s*=\s*"Rebalancer Stale"/,
+    /\bname\s*=\s*"No Rebalance on Chain"/,
   ];
   const hourlyRules = [
     /\bname\s*=\s*"Oracle Contract Down"/,
@@ -2545,6 +2546,50 @@ test("long-lived pool criticals repeat twice daily, short-lived ones hourly", ()
       `${namePattern} should stay on the hourly notify_critical_pool route`,
     );
   }
+});
+
+// The PromQL behavior is tested with promtool in
+// alerts/rules/tests/chain-rebalance-stall.test.mjs. This pins what promtool
+// cannot see: how Grafana treats a data gap.
+test("a stalled chain stays open through a data gap", () => {
+  const rule = ruleBlockNamed(
+    stripComments(
+      readFileSync(
+        path.resolve(repoRoot, "alerts/rules/rules-fpmms.tf"),
+        "utf8",
+      ),
+    ),
+    /\bname\s*=\s*"No Rebalance on Chain"/,
+  );
+  assert(
+    /\bno_data_state\s*=\s*"KeepLast"/.test(rule),
+    "a data gap must not resolve a stalled chain",
+  );
+  assert(
+    /\bmissing_series_evals_to_resolve\s*=\s*60\b/.test(rule),
+    "a chain that disappears from the data must be held for an hour",
+  );
+
+  // Under KeepLast an empty query freezes the rule, so every query needs a
+  // value for every chain, including one with nothing to rebalance.
+  const locals = stripComments(
+    readFileSync(
+      path.resolve(repoRoot, "alerts/rules/chain-rebalance-locals.tf"),
+      "utf8",
+    ),
+  );
+  assert(
+    /chain_rebalance_stall_promql\s*=\s*format\(\s*"[^"]*\) or on\(chain_id\) \(%s \* 0\)"/.test(
+      locals,
+    ),
+    "the stall ratio must read 0 for a chain with nothing to rebalance",
+  );
+  assert(
+    /\bref_id\s*=\s*"Pools"\s*expr\s*=\s*"[^"]*or on\(chain_id\) \(\$\{local\.chain_rebalance_last_promql\} \* 0\)"/.test(
+      locals,
+    ),
+    "the pool count must read 0 for a chain with nothing to rebalance",
+  );
 });
 
 test("pool pages deliver through one bundled contact point, never the policy tree", () => {
