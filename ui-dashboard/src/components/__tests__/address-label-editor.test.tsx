@@ -523,6 +523,18 @@ describe("AddressLabelEditor — new-address draft sharing", () => {
   });
 });
 
+describe("AddressLabelEditor — label arriving while open", () => {
+  it("keeps the 'Add label' title, like the form keeps its create-only mode", () => {
+    const address = "0x" + "d".repeat(40);
+    const initial = { name: "Contract", tags: [], updatedAt: "" };
+    mockIsCustom.mockReturnValue(false);
+    render({ address, initial, onClose: () => undefined });
+    mockIsCustom.mockReturnValue(true);
+    render({ address, initial, onClose: () => undefined });
+    expect(container.querySelector("h2")?.textContent).toBe("Add label");
+  });
+});
+
 describe("AddressLabelEditor — focus handoff", () => {
   it("schedules focus on the form's first field after showModal via rAF", async () => {
     // Cursor flagged that running focus inside the form's own effect races

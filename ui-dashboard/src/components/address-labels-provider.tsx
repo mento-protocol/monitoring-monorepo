@@ -334,16 +334,18 @@ function useAddressLabelsValue(): AddressLabelsContextValue {
               createOnly: entry.createOnly,
             }),
           });
-          if (!res.ok) {
-            throw await responseError(res, "Failed to save entry");
-          }
+          if (!res.ok) throw await responseError(res, "Failed to save entry");
           return applyOptimistic(current, lower, buildOptimistic(current));
         },
-        {
-          optimisticData: (current: EntriesState = emptyState()) =>
-            applyOptimistic(current, lower, buildOptimistic(current)),
-          rollbackOnError: true,
-        },
+        // The server can refuse a create. Shown early, the entry would let a
+        // form opened meanwhile count as an edit of a colleague's label.
+        entry.createOnly
+          ? {}
+          : {
+              optimisticData: (current: EntriesState = emptyState()) =>
+                applyOptimistic(current, lower, buildOptimistic(current)),
+              rollbackOnError: true,
+            },
       );
     },
     [mutate],

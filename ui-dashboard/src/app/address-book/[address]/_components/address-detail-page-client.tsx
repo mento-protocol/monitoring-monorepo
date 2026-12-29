@@ -122,7 +122,7 @@ export function AddressDetailPageClient({ address }: { address: string }) {
   // because their `editTarget` is `null`.
   const handleSavingChange = useCallback(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    (saving: boolean, formId: string, _addr: string) => {
+    (saving: boolean, formId: string, _addr: string, refused?: boolean) => {
       if (saving) {
         savingOwnerRef.current = formId;
         setFormSaving(true);
@@ -131,7 +131,9 @@ export function AddressDetailPageClient({ address }: { address: string }) {
         // Always decrement pending — the request settled regardless of
         // whether the current latch owner matches.
         decPending(formId, "save");
-        if (formId === savingOwnerRef.current) {
+        // A refused create keeps the latch: the refetch delivers the colleague's
+        // entry, and a remount would drop the typed text and the reason.
+        if (formId === savingOwnerRef.current && !refused) {
           savingOwnerRef.current = null;
           setFormSaving(false);
         }

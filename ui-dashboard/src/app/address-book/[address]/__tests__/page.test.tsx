@@ -17,6 +17,8 @@ const mockReplace = vi.fn();
 const mockGetEntry = vi.fn();
 const mockHasReport = vi.fn();
 
+const mockUpsertEntry = vi.fn(async () => undefined);
+
 vi.mock("next/navigation", () => ({
   useParams: () => ({ address: mockParamsAddress }),
   useRouter: () => ({ replace: mockReplace, push: vi.fn() }),
@@ -25,7 +27,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/address-labels-provider", () => ({
   useAddressLabels: () => ({
     getEntry: mockGetEntry,
-    upsertEntry: vi.fn(async () => undefined),
+    upsertEntry: mockUpsertEntry,
     deleteEntry: vi.fn(async () => undefined),
     isCustom: () => false,
     customEntries: [],
@@ -287,5 +289,45 @@ describe("AddressDetailPage — contract row fallback", () => {
     // not "Edit label" — the contract row is the pre-fill, not the saved entry.
     expect(container.textContent).toContain("Add label");
     expect(mockFindContractInitial).toHaveBeenCalledWith(VALID_ADDR);
+  });
+});
+
+describe("AddressDetailPage — refused create", () => {
+  const input = () => container.querySelector<HTMLInputElement>("#al-name")!;
+  const typeAndSave = async (name: string) => {
+    act(() => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!.call(input(), name);
+      input().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      container
+        .querySelector("form")!
+        .dispatchEvent(
+          new Event("submit", { bubbles: true, cancelable: true }),
+        );
+    });
+  };
+  const colleague = {
+    entry: { name: "Theirs", tags: [], updatedAt: "2026-02-01T00:00:00Z" },
+  };
+
+  it("keeps the typed text and the reason when the refetch delivers the other label", async () => {
+    render();
+    mockUpsertEntry.mockRejectedValueOnce(new Error("already has a label"));
+    await typeAndSave("Mine");
+    mockGetEntry.mockReturnValue(colleague);
+    render();
+    expect(input().value).toBe("Mine");
+    expect(container.textContent).toContain("already has a label");
+  });
+
+  it("still remounts on a colleague's label when nothing was refused", () => {
+    render();
+    mockGetEntry.mockReturnValue(colleague);
+    render();
+    expect(input().value).toBe("Theirs");
   });
 });

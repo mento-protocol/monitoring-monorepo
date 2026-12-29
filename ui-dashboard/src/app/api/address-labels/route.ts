@@ -101,8 +101,7 @@ async function createLabel(input: PutLabelInput): Promise<NextResponse> {
   if (created) return NextResponse.json({ ok: true });
   return NextResponse.json(
     {
-      error:
-        "This address already has a label. Close this dialog and edit the existing entry.",
+      error: "This address already has a label. Reload the page to edit it.",
     },
     { status: 409 },
   );
