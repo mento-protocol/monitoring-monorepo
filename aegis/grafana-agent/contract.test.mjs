@@ -1662,3 +1662,16 @@ test('immutable verifier must prove the retired seed path is absent', () => {
   );
   expectFailure(files, /immutable verifier must fail closed while proving/u);
 });
+
+test('Alloy may listen on loopback only', () => {
+  for (const [from, to] of [
+    ['ALLOY_ADDR="127.0.0.1:12345"', 'ALLOY_ADDR="0.0.0.0:12345"'],
+    ['listen-addr="${ALLOY_ADDR}"', 'listen-addr="0.0.0.0:${PORT}"'],
+    ['    --server.http.listen-addr="${ALLOY_ADDR}" \\\n', ''],
+  ]) {
+    const files = sourceFiles();
+    assert.ok(files.entrypoint.includes(from), from);
+    files.entrypoint = files.entrypoint.replace(from, () => to);
+    expectFailure(files, /Alloy must listen on loopback only/u);
+  }
+});

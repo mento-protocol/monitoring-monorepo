@@ -838,6 +838,18 @@ export function validateContract(files = readContractFiles()) {
     /if activation_is_safe; then[\s\S]*?active_observations[\s\S]*?start_alloy[\s\S]*?\n    elif \[ \$\? -eq 2 \] && \[ -n "\$\{alloy_pid\}" \]; then\n(?:(?!stop_alloy)[\s\S])*?\n    else\n\s*active_observations=0\n\s*stop_alloy/u,
     `${CONTRACT_FILES.entrypoint}: supervisor must start Alloy only from the fail-closed handshake, stop it on a clear refusal and keep it when the state is unreadable`,
   );
+  const alloyListenFlags = entrypoint.match(
+    /--server\.http\.listen-addr=\S+/gu,
+  );
+  if (
+    !/^ALLOY_ADDR="127\.0\.0\.1:\d+"$/mu.test(entrypoint) ||
+    alloyListenFlags?.length !== 1 ||
+    alloyListenFlags[0] !== '--server.http.listen-addr="${ALLOY_ADDR}"'
+  ) {
+    errors.push(
+      `${CONTRACT_FILES.entrypoint}: Alloy must listen on loopback only; the public port serves health paths`,
+    );
+  }
   requirePattern(
     errors,
     passiveHealth,
