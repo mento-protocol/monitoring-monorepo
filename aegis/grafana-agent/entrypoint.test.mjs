@@ -106,6 +106,76 @@ test('activation requires an exhaustive inventory with every peer stopped', () =
   );
 });
 
+// Runs the real supervisor loop with one answer per poll: "ok", "fail" (the
+// API cannot be read), "garbled", "peer" (another version serves) or "moved"
+// (the traffic went to another version). Returns what the loop did, in order.
+function superviseThrough(polls) {
+  const run = spawnSync(
+    'sh',
+    [
+      '-c',
+      `ENTRYPOINT_SOURCE_ONLY=1 GAE_VERSION=target . "$1"
+shift
+get_access_token() { printf '%s' token; }
+curl() {
+  case "$answer:$*" in
+    fail:*) return 22 ;;
+    garbled:*) printf '%s' '<html>' ;;
+    peer:*"/versions?"*) printf '%s' '{"versions":[{"id":"old","servingStatus":"SERVING"}]}' ;;
+    *"/versions?"*) printf '%s' '{"versions":[{"id":"target","servingStatus":"SERVING"}]}' ;;
+    moved:*) printf '%s' '{"split":{"allocations":{"new":1}}}' ;;
+    *) printf '%s' '{"split":{"allocations":{"target":1}}}' ;;
+  esac
+}
+start_passive() { :; }
+start_alloy() { alloy_pid=$$; echo "start@$poll"; }
+stop_alloy() { [ -z "$alloy_pid" ] || echo "stop@$poll"; alloy_pid=""; }
+poll=1
+answers="$*"
+answer="$1"
+sleep() {
+  answers="\${answers#* }"
+  answer="\${answers%% *}"
+  [ "$answer" != end ] || { trap - EXIT; exit 0; }
+  poll=$((poll + 1))
+}
+main`,
+      'sh',
+      entrypoint,
+      ...polls,
+      'end',
+    ],
+    { encoding: 'utf8', timeout: 20_000 },
+  );
+  assert.equal(run.status, 0, run.stderr);
+  return run.stdout.trim().split('\n').filter(Boolean);
+}
+
+test('a running collector survives an unreadable activation state', () => {
+  assert.deepEqual(
+    superviseThrough(['ok', 'ok', 'ok', 'fail', 'garbled', 'fail', 'ok']),
+    ['start@3'],
+  );
+});
+
+test('a running collector stops at once when it may no longer collect', () => {
+  assert.deepEqual(superviseThrough(['ok', 'ok', 'ok', 'moved']), [
+    'start@3',
+    'stop@4',
+  ]);
+  assert.deepEqual(superviseThrough(['ok', 'ok', 'ok', 'fail', 'peer']), [
+    'start@3',
+    'stop@5',
+  ]);
+});
+
+test('starting still needs three readable answers in a row', () => {
+  assert.deepEqual(
+    superviseThrough(['ok', 'ok', 'fail', 'ok', 'ok', 'ok', 'ok']),
+    ['start@6'],
+  );
+});
+
 test('passive mode satisfies container health but exposes an inactive sentinel', () => {
   const passive = spawnSync('sh', [passiveHealth], {
     encoding: 'utf8',
