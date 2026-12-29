@@ -70,13 +70,25 @@ run "source_object_change_keeps_function_url" {
     error_message = "A source change must keep the handler URL known and unchanged."
   }
 
-  # The hashed object name is what makes new source reach the function.
   assert {
-    condition = (
-      google_cloudfunctions2_function.onchain_event_handler.build_config[0].source[0].storage_source[0].object == google_storage_bucket_object.function_source.name
-      && can(regex("-[0-9a-f]{32}\\.zip$", google_storage_bucket_object.function_source.name))
-    )
-    error_message = "The handler must build from an object whose name contains the source hash."
+    condition     = google_cloudfunctions2_function.onchain_event_handler.build_config[0].source[0].storage_source[0].object == google_storage_bucket_object.function_source.name
+    error_message = "The handler must build from the uploaded source object."
+  }
+
+  # New source reaches the function only because the object name changes with
+  # the content of every deployed file. Tests cannot edit files, so compute the
+  # expected name from the files on disk.
+  assert {
+    condition = google_storage_bucket_object.function_source.name == format("onchain-event-handler-%s.zip", md5(join("", [
+      for f in sort(concat(
+        ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json"],
+        [
+          for f in fileset("onchain-event-handler", "src/**") : f
+          if !endswith(f, ".test.ts") && !endswith(f, ".d.ts") && f != "src/fixtures-pool-liquidity-withdrawal.json"
+        ],
+      )) : filemd5("onchain-event-handler/${f}")
+    ])))
+    error_message = "The source object name must change with every deployed source file."
   }
 }
 
