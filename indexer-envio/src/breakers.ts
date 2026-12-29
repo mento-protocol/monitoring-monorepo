@@ -1035,11 +1035,13 @@ export async function hydrateFeedBreakerConfigs(args: {
     return { configs: await readConfigs(), added: false };
   }
   const before = await readConfigs();
+  // Read the state before this block: at its close the EMA already contains
+  // this block's median, which the MedianUpdated handler then blends in again.
   await bootstrapFeedBreakerConfigs(
     context,
     chainId,
     rateFeedID,
-    blockNumber,
+    blockNumber - 1n,
     blockTimestamp,
   );
   const configs = await readConfigs();
