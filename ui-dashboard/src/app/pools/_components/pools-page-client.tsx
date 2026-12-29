@@ -452,6 +452,23 @@ function networkForChainId(chainId: number): Network {
   return id ? NETWORKS[id] : NETWORKS[DEFAULT_NETWORK];
 }
 
+/** Both sides of a swap as "amount symbol", scaled with each token's decimals. */
+function swapAmounts(
+  swap: SwapEvent,
+  pool: Pool | undefined,
+  network: Network,
+): { sold: string; bought: string } {
+  const sym0 = tokenSymbol(network, pool?.token0 ?? null);
+  const sym1 = tokenSymbol(network, pool?.token1 ?? null);
+  const amount0 = (raw: string) =>
+    `${formatWei(raw, pool?.token0Decimals ?? 18)} ${sym0}`;
+  const amount1 = (raw: string) =>
+    `${formatWei(raw, pool?.token1Decimals ?? 18)} ${sym1}`;
+  return BigInt(swap.amount0In) > BigInt(0)
+    ? { sold: amount0(swap.amount0In), bought: amount1(swap.amount1Out) }
+    : { sold: amount1(swap.amount1In), bought: amount0(swap.amount0Out) };
+}
+
 function SwapTable({
   swaps,
   showPool,
@@ -483,13 +500,7 @@ function SwapTable({
           const entry = poolsByNamespacedId.get(s.poolId);
           const network = entry?.network ?? networkForChainId(s.chainId);
           const pool: Pool | undefined = entry?.pool;
-          const sym0 = tokenSymbol(network, pool?.token0 ?? null);
-          const sym1 = tokenSymbol(network, pool?.token1 ?? null);
-          const soldToken0 = BigInt(s.amount0In) > BigInt(0);
-          const soldAmt = soldToken0 ? s.amount0In : s.amount1In;
-          const boughtAmt = soldToken0 ? s.amount1Out : s.amount0Out;
-          const soldSym = soldToken0 ? sym0 : sym1;
-          const boughtSym = soldToken0 ? sym1 : sym0;
+          const { sold, bought } = swapAmounts(s, pool, network);
           return (
             <Row key={s.id}>
               <td className="px-4 py-2">
@@ -511,10 +522,10 @@ function SwapTable({
               <SenderCell address={s.sender} chainId={s.chainId} />
               <SenderCell address={s.recipient} chainId={s.chainId} />
               <Td mono small align="right">
-                {formatWei(soldAmt)} {soldSym}
+                {sold}
               </Td>
               <Td mono small align="right">
-                {formatWei(boughtAmt)} {boughtSym}
+                {bought}
               </Td>
               <Td mono small muted align="right">
                 {formatBlock(s.blockNumber)}
