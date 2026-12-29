@@ -14,7 +14,11 @@ import {
   isLiquidityStrategyAddress,
   makeCollateralId,
 } from "./config.js";
-import { flushLiquitySnapshots, touchLiquityInstance } from "./instance.js";
+import {
+  flushLiquitySnapshots,
+  rollOverLiquityInstance,
+  touchLiquityInstance,
+} from "./instance.js";
 import { pendingTroveKey } from "./keys.js";
 import { computeTroveIcrBps } from "./math.js";
 import { loadLiquityPrice } from "./priceFeed.js";
@@ -275,7 +279,7 @@ indexer.onEvent(
       blockNumber,
       blockTimestamp,
     );
-    instance = await flushLiquitySnapshots(
+    instance = await rollOverLiquityInstance(
       context,
       instance,
       blockTimestamp,
@@ -497,7 +501,7 @@ indexer.onEvent(
       blockNumber,
       blockTimestamp,
     );
-    instance = await flushLiquitySnapshots(
+    instance = await rollOverLiquityInstance(
       context,
       instance,
       blockTimestamp,

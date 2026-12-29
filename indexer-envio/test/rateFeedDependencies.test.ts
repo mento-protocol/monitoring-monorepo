@@ -172,11 +172,25 @@ describe("RateFeedDependenciesSet — RPC walk + edge reconcile (#712)", () => {
         breakerTripped: false,
       }),
     );
+    const ownPoolId = `${CHAIN_ID}-0x00000000000000000000000000000000000000a2`;
+    mockDb.entities.Pool.set(
+      makePool({
+        id: ownPoolId,
+        referenceRateFeedID: DEP_Y,
+        breakerTripped: false,
+      }),
+    );
 
     const next = await BreakerBox.RateFeedDependenciesSet.processEvent({
       event: depEvent([DEP_Y]),
       mockDb,
     });
+    assert.equal(
+      (next.entities.Pool.get(ownPoolId) as { breakerTripped: boolean })
+        .breakerTripped,
+      true,
+      "the dependency's own pools are halted too",
+    );
 
     const pool = next.entities.Pool.get(poolId) as
       | { breakerTripped: boolean }
@@ -184,7 +198,7 @@ describe("RateFeedDependenciesSet — RPC walk + edge reconcile (#712)", () => {
     assert.equal(
       pool?.breakerTripped,
       true,
-      "dependent pool inherits the pool-less dependency's halt",
+      "dependent pool inherits the dependency's halt",
     );
   });
 });

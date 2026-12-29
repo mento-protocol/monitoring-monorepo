@@ -2,8 +2,13 @@ import assert from "node:assert/strict";
 import {
   _clearBootstrapCaches,
   bootstrapFeedBreakerConfigs,
+  hydrateFeedBreakerConfigs,
 } from "../src/breakers.js";
-import { breakerKindEffect, breakerListEffect } from "../src/rpc/effects.js";
+import {
+  breakerFeedStateEffect,
+  breakerKindEffect,
+  breakerListEffect,
+} from "../src/rpc/effects.js";
 
 // Tests the negative-cache state machine added in PR #331:
 //   1. Failure → set TTL, calls within TTL window skip the RPC.
@@ -211,5 +216,50 @@ describe("bootstrapFeedBreakerConfigs — negative-cache TTL", () => {
       t0 + BACKOFF_SECONDS + 1n,
     );
     assert.equal(listCalls, 2, "post-TTL call should retry fan-out bootstrap");
+  });
+});
+
+describe("hydrateFeedBreakerConfigs", () => {
+  beforeEach(() => {
+    _clearBootstrapCaches();
+  });
+
+  it("reads the state before the event's block, so its median is blended once", async () => {
+    const reads: Array<[unknown, bigint]> = [];
+    const breaker = { address: "0x1111111111111111111111111111111111111111" };
+    const rows: unknown[] = [];
+    const context = {
+      Breaker: { get: async () => ({ ...breaker, kind: "MEDIAN_DELTA" }) },
+      BreakerConfig: {
+        get: async () => undefined,
+        getWhere: async () => [...rows],
+        set: (row: unknown) => rows.push(row),
+      },
+      effect: async (effect: unknown, input: { blockNumber: bigint }) => {
+        reads.push([effect, input.blockNumber]);
+        return effect === breakerListEffect
+          ? [breaker.address]
+          : {
+              enabled: true,
+              tradingMode: 0,
+              lastStatusUpdatedAt: 0n,
+              cooldownTime: 1n,
+              rateChangeThreshold: 1n,
+            };
+      },
+    };
+    const { added } = await hydrateFeedBreakerConfigs({
+      context: context as never,
+      chainId: CHAIN,
+      rateFeedID: FEED,
+      blockNumber: 500n,
+      blockTimestamp: 5_000n,
+    });
+    assert.equal(added, true);
+    assert.deepEqual(reads, [
+      // A breaker removed earlier in this block must not come back.
+      [breakerListEffect, 500n],
+      [breakerFeedStateEffect, 499n],
+    ]);
   });
 });

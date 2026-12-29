@@ -218,6 +218,17 @@ describe("isRateLimitError", () => {
     ["125/second request limit reached", true], // QuickNode
     ["too many requests", true],
     ["429 Too Many Requests", true],
+    ["HTTP request failed.\nStatus: 429\nURL: https://forno.celo.org", true],
+    ["HTTP/1.1 429", true],
+    ['{"code":429,"message":"slow down"}', true],
+    ['{"statusCode":429}', true],
+    // The CHFm token on Celo: viem names the contract in every read error.
+    [
+      'The contract function "decimals" returned no data ("0x").\naddress: 0x542191E79732A4498f263e793Cc47942956f33f7',
+      false,
+    ],
+    ["header not found\nblockNumber: 42900429", false],
+    ["execution reverted at block 429", false],
     ["throttled by provider", true],
     ["throttle: backoff and retry", true],
     ["Request exceeds defined limit.", true], // rpc2.monad.xyz

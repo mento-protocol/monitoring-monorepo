@@ -7,7 +7,10 @@ import {
   type WritableEntity,
 } from "./helpers/indexerTestHarness.js";
 import { createMockEventData } from "./helpers/eventFixtures.js";
-import { setHttpRpcMock } from "../src/rpc/http-test-mocks.js";
+import {
+  setHttpRpcErrorMock,
+  setHttpRpcMock,
+} from "../src/rpc/http-test-mocks.js";
 import {
   _clearMockVpExchangeIds,
   _setMockVpExchangeId,
@@ -66,6 +69,16 @@ function mockGetTradingLimits(
         netflow1: limits.netflow1,
       },
     ],
+  });
+}
+
+function failGetTradingLimits(token: string): void {
+  setHttpRpcErrorMock({
+    group: "tradingLimits",
+    chainId: CHAIN_ID,
+    address: POOL_ADDRESS,
+    functionName: "getTradingLimits",
+    callArgs: [token],
   });
 }
 
@@ -215,5 +228,67 @@ describe("Trading-limit config change mid-window (issue #1053 scenario 6)", () =
     };
     assert.equal(pool.limitPressure0, "0.4000");
     assert.equal(pool.limitStatus, "OK");
+  });
+
+  const CALM = {
+    limit0: 1_000n * INTERNAL_UNIT,
+    limit1: 1_000n * INTERNAL_UNIT,
+    netflow0: 50n * INTERNAL_UNIT,
+    netflow1: 300n * INTERNAL_UNIT,
+  };
+  const AT_LIMIT = { ...CALM, netflow0: 1_000n * INTERNAL_UNIT };
+
+  const poolLimits = (mockDb: MockDb) => {
+    const pool = mockDb.entities.Pool.get(
+      makePoolId(CHAIN_ID, POOL_ADDRESS),
+    ) as Record<"limitStatus" | "limitPressure0" | "limitPressure1", string>;
+    return [pool.limitStatus, pool.limitPressure0, pool.limitPressure1];
+  };
+
+  it.each([
+    [TOKEN0, ["CRITICAL", "0.3000", "1.0000"]],
+    [TOKEN1, ["CRITICAL", "1.0000", "0.3000"]],
+  ])(
+    "keeps the other token's breached limit when %s is reconfigured",
+    async (token, expected) => {
+      const other = token === TOKEN0 ? TOKEN1 : TOKEN0;
+      mockGetTradingLimits(token, CALM);
+      mockGetTradingLimits(other, AT_LIMIT);
+      let mockDb = MockDb.createMockDb();
+      mockDb = mockDb.entities.Pool.set(healedFpmmPool());
+      mockDb = await FPMM.Swap.processEvent({
+        event: swapEvent(1, 200),
+        mockDb,
+      });
+      assert.deepEqual(poolLimits(mockDb), expected);
+
+      mockDb = await FPMM.TradingLimitConfigured.processEvent({
+        event: FPMM.TradingLimitConfigured.createMockEvent({
+          token,
+          config: { limit0: CALM.limit0, limit1: CALM.limit1 },
+          mockEventData: createMockEventData({
+            chainId: CHAIN_ID,
+            logIndex: 2,
+            srcAddress: POOL_ADDRESS,
+            blockNumber: 300,
+            blockTimestamp: 1_700_000_300,
+          }),
+        }),
+        mockDb,
+      });
+      assert.deepEqual(poolLimits(mockDb), expected);
+    },
+  );
+
+  it("keeps a breached limit when a later swap cannot read that token", async () => {
+    mockGetTradingLimits(TOKEN0, CALM);
+    mockGetTradingLimits(TOKEN1, AT_LIMIT);
+    let mockDb = MockDb.createMockDb();
+    mockDb = mockDb.entities.Pool.set(healedFpmmPool());
+    mockDb = await FPMM.Swap.processEvent({ event: swapEvent(1, 200), mockDb });
+
+    failGetTradingLimits(TOKEN1);
+    mockDb = await FPMM.Swap.processEvent({ event: swapEvent(1, 201), mockDb });
+    assert.deepEqual(poolLimits(mockDb), ["CRITICAL", "0.3000", "1.0000"]);
   });
 });

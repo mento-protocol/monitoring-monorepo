@@ -39,8 +39,7 @@ import {
   getBreakerConfigsByFeed,
 } from "../rpc.js";
 import {
-  bootstrapAndResolveBreakerSnapshotFields,
-  bootstrapFeedBreakerConfigs,
+  hydrateFeedBreakerConfigs,
   nextMedianEMA,
   resolveBreakerSnapshotFields,
   syncDependencyHaltOnColdStart,
@@ -393,7 +392,7 @@ indexer.onEvent(
     // the processing phase — same pattern as MedianUpdated below. See
     // `maybePreloadPool` in pool.ts.
     // preload-handler-note: ordered processing must observe a feed bootstrap written by an earlier report; only the first tracked event performs the bounded exact bootstrap.
-    // preload-effect-helpers: ensureRateFeed, bootstrapAndResolveBreakerSnapshotFields
+    // preload-effect-helpers: ensureRateFeed, hydrateFeedBreakerConfigs
     // preload-effect-helpers: processOracleReportedPool, resolveOracleFeedState, syncDependencyHaltOnColdStart
     if (context.isPreload) {
       await Promise.all([
@@ -446,18 +445,23 @@ indexer.onEvent(
       blockTimestamp,
     });
 
-    // Bootstrap-if-needed + resolve in one call. See helper doc; bootstrap
-    // covers fresh-sync feeds whose BreakerBox events predate start_block.
-    const breakerSnapshotFields =
-      await bootstrapAndResolveBreakerSnapshotFields({
-        context,
-        chainId: event.chainId,
-        rateFeedID,
-        blockNumber,
-        blockTimestamp,
-        knownConfigsLength: breakerConfigs.length,
-        poolsLength: poolIds.length,
-      });
+    // Hydrate before resolving: the first event of a feed whose BreakerBox
+    // events predate start_block would otherwise persist null band fields.
+    const { added: breakerConfigsAdded } =
+      poolIds.length > 0
+        ? await hydrateFeedBreakerConfigs({
+            context,
+            chainId: event.chainId,
+            rateFeedID,
+            blockNumber,
+            blockTimestamp,
+          })
+        : { added: false };
+    const breakerSnapshotFields = await resolveBreakerSnapshotFields(
+      context,
+      event.chainId,
+      rateFeedID,
+    );
 
     const poolCtx: OracleReportedPoolCtx = {
       chainId: event.chainId,
@@ -493,11 +497,14 @@ indexer.onEvent(
         }
       }),
     );
-    // Cold-start: if this OracleReported is the first event for a feed whose
-    // BreakerBox configs predate start_block, the resolve above bootstrapped
-    // them (possibly already-TRIPPED) — recompute halt for the feed's pools.
-    const coldStart = breakerConfigs.length === 0 && poolIds.length > 0;
-    await syncHaltOnColdStart(context, event.chainId, rateFeedID, coldStart);
+    // Cold-start: rows added above may already be TRIPPED — recompute the halt
+    // for the feed's pools.
+    await syncHaltOnColdStart(
+      context,
+      event.chainId,
+      rateFeedID,
+      breakerConfigsAdded,
+    );
     // Cold-start dependency edges too: feeds that only emit OracleReported
     // after start_block still need inherited breaker halts applied.
     await syncDependencyHaltOnColdStart({
@@ -534,7 +541,7 @@ indexer.onEvent(
     // Mirrors `maybePreloadPool` semantics — return without proceeding to
     // writes.
     // preload-handler-note: MedianUpdated consumes state written by the immediately preceding report/removal log; no processing RPC fallback is permitted.
-    // preload-effect-helpers: ensureRateFeed, bootstrapFeedBreakerConfigs
+    // preload-effect-helpers: ensureRateFeed, hydrateFeedBreakerConfigs
     // preload-effect-helpers: selfHealInvertRateFeed, selfHealTokenDecimals
     // preload-effect-helpers: syncDependencyHaltOnColdStart
     if (context.isPreload) {
@@ -599,25 +606,18 @@ indexer.onEvent(
     // — `resolveBreakerSnapshotFields` would return null and the first
     // MedianUpdated snapshot would persist null historical band fields,
     // permanently mis-classifying that row as "fallback to current band"
-    // forever after. The mirror loop further down does its own bootstrap
-    // for the EMA write path; lift it here so both writes see the same
-    // hydrated entity set. `bootstrapFeedBreakerConfigs` is in-memory cached
-    // per feed, so paying it once per process is free.
-    let breakerConfigsHydrated = breakerConfigs;
-    if (breakerConfigsHydrated.length === 0 && poolIds.length > 0) {
-      await bootstrapFeedBreakerConfigs(
-        context,
-        event.chainId,
-        rateFeedID,
-        blockNumber,
-        blockTimestamp,
-      );
-      breakerConfigsHydrated = await getBreakerConfigsByFeed(
-        context,
-        event.chainId,
-        rateFeedID,
-      );
-    }
+    // forever after. The mirror loop further down reuses the same rows for the
+    // EMA write path.
+    const { configs: breakerConfigsHydrated, added: breakerConfigsAdded } =
+      poolIds.length > 0
+        ? await hydrateFeedBreakerConfigs({
+            context,
+            chainId: event.chainId,
+            rateFeedID,
+            blockNumber,
+            blockTimestamp,
+          })
+        : { configs: breakerConfigs, added: false };
 
     // Resolve breaker baseline/threshold BEFORE the per-pool fan-out so
     // every snapshot row reads the SAME pre-event EMA — the comparator the
@@ -946,34 +946,9 @@ indexer.onEvent(
     // non-zero), so we skip the EMA branch but still write the zero into
     // `lastMedianRate` + bump `lastUpdatedAt`.
     {
-      // Already-hydrated set from the earlier eager bootstrap. Cache is
-      // in-memory and per-feed, so this is a cheap reuse; the conditional
-      // re-bootstrap below remains as a defensive no-op in case future
-      // refactors split the two write paths.
-      let configsForMirror = breakerConfigsHydrated;
-      // Eager bootstrap: for v3 feeds whose breaker config was set entirely
-      // before our `start_block`, no later event triggers lazy hydration. On
-      // the first MedianUpdated for a feed with zero rows AND at least one
-      // indexed pool referencing it, enumerate BreakerBox.getBreakers() and
-      // seed the configs. The bootstrap is in-memory-cached per feed so the
-      // cost is paid exactly once.
-      if (configsForMirror.length === 0 && poolIds.length > 0) {
-        await bootstrapFeedBreakerConfigs(
-          context,
-          event.chainId,
-          rateFeedID,
-          blockNumber,
-          blockTimestamp,
-        );
-        configsForMirror = await getBreakerConfigsByFeed(
-          context,
-          event.chainId,
-          rateFeedID,
-        );
-      }
-      if (configsForMirror.length > 0) {
+      if (breakerConfigsHydrated.length > 0) {
         await Promise.all(
-          configsForMirror.map(async (cfg) => {
+          breakerConfigsHydrated.map(async (cfg) => {
             if (!cfg.enabled) return;
             const breaker = await context.Breaker.get(cfg.breaker_id);
             if (!breaker) return;
@@ -1013,15 +988,13 @@ indexer.onEvent(
         );
       }
     }
-    // Cold-start: if the configs for this feed were just bootstrapped (first
-    // MedianUpdated for a feed whose BreakerBox events predate start_block),
-    // an already-TRIPPED config hasn't flowed through a BreakerBox handler —
-    // recompute halt for the feed's pools once.
+    // Cold-start: an already-TRIPPED config that was just bootstrapped hasn't
+    // flowed through a BreakerBox handler — recompute halt for the feed's pools.
     await syncHaltOnColdStart(
       context,
       event.chainId,
       rateFeedID,
-      breakerConfigs.length === 0 && poolIds.length > 0,
+      breakerConfigsAdded,
     );
     // Cold-start the feed's dependency edges too (set pre-start_block) — an
     // already-tripped dependency must mark this feed's pools halted.

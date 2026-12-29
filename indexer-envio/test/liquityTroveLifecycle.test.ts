@@ -22,6 +22,7 @@ import type {
   LiquidationEvent,
   LiquityCollateral,
   LiquityInstance,
+  LiquityInstanceDailySnapshot,
   PendingBatchMembershipOperation,
   RedemptionEvent,
   StabilityPoolLossAccumulator,
@@ -51,6 +52,7 @@ type LifecycleMockDb = MockDbWith<{
   InterestRateBracket: EntityReader<InterestRateBracket>;
   LiquityCollateral: WritableEntity<LiquityCollateral>;
   LiquityInstance: WritableEntity<LiquityInstance>;
+  LiquityInstanceDailySnapshot: EntityReader<LiquityInstanceDailySnapshot>;
   Trove: WritableEntity<Trove>;
   PendingBatchMembershipOperation: EntityReader<PendingBatchMembershipOperation>;
   LiquidationEvent: EntityReader<LiquidationEvent>;
@@ -223,6 +225,70 @@ describe("Liquity trove lifecycle — harness-driven multi-entity consistency", 
     );
     // activeTroveCount must NOT double-increment on a same-status update.
     assert.equal(instance?.activeTroveCount, 1);
+  });
+
+  describe("first event of a new UTC day", () => {
+    const DAY = 86_400;
+    const D18 = 10n ** 18n;
+    const debtAt = (day: number, debt: bigint, logIndex = 1) =>
+      troveUpdatedEvent({
+        troveId: 1n,
+        debt: debt * D18,
+        coll: 500n * D18,
+        stake: 500n * D18,
+        blockNumber: day * 100,
+        blockTimestamp: day * DAY + 60,
+        logIndex,
+        txHash: fixtureTxHash(`day-${day}`),
+      });
+
+    it("books a TroveUpdated debt change to the new day, not the finished one", async () => {
+      let mockDb = MockDb.createMockDb();
+      seedLoadedCollateral(mockDb);
+      mockDb = await processMockEvents({
+        mockDb,
+        events: [debtAt(20, 1_000n), debtAt(21, 1_500n), debtAt(21, 1_600n, 2)],
+      });
+
+      const day20 = mockDb.entities.LiquityInstanceDailySnapshot.get(
+        `${collateralId}-${20 * DAY}`,
+      );
+      assert.equal(day20?.systemDebt, 1_000n * D18);
+      const instance = mockDb.entities.LiquityInstance.get(collateralId);
+      assert.equal(instance?.currentDayBucket, BigInt(21 * DAY));
+      assert.equal(instance?.systemDebt, 1_600n * D18);
+    });
+
+    it("keeps the day rollover when a BatchUpdated comes first", async () => {
+      let mockDb = MockDb.createMockDb();
+      seedLoadedCollateral(mockDb);
+      mockDb = await processMockEvents({
+        mockDb,
+        events: [
+          debtAt(20, 1_000n),
+          LiquityTroveManager.BatchUpdated.createMockEvent({
+            _interestBatchManager: "0x00000000000000000000000000000000000000b1",
+            _operation: OP.SET_INTEREST_BATCH_MANAGER,
+            _debt: 0n,
+            _coll: 0n,
+            _annualInterestRate: 0n,
+            _annualManagementFee: 0n,
+            _totalDebtShares: 0n,
+            _debtIncreaseFromUpfrontFee: 0n,
+            mockEventData: {
+              chainId: market.chainId,
+              srcAddress: market.troveManager,
+              logIndex: 1,
+              block: { number: 2_100, timestamp: 21 * DAY + 60 },
+              transaction: { hash: fixtureTxHash("day-21-batch") },
+            },
+          }),
+        ],
+      });
+
+      const instance = mockDb.entities.LiquityInstance.get(collateralId);
+      assert.equal(instance?.currentDayBucket, BigInt(21 * DAY));
+    });
   });
 
   it("liquidate: trove closes, activeTroveCount/systemDebt decrement, and a survivor absorbs redistribution via ordinary TroveUpdated", async () => {

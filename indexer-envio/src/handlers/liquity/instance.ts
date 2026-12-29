@@ -199,3 +199,24 @@ export const touchLiquityInstance = (
   lastEventBlock: blockNumber,
   lastEventTimestamp: blockTimestamp,
 });
+
+/** `flushLiquitySnapshots`, and store the result. For handlers that re-read the
+ * instance before their own write: the pre-flush row would flush the finished
+ * period a second time. */
+export async function rollOverLiquityInstance(
+  context: SnapshotContext & {
+    LiquityInstance: { set: (entity: LiquityInstance) => void };
+  },
+  instance: LiquityInstance,
+  timestamp: bigint,
+  blockNumber: bigint,
+): Promise<LiquityInstance> {
+  const next = await flushLiquitySnapshots(
+    context,
+    instance,
+    timestamp,
+    blockNumber,
+  );
+  context.LiquityInstance.set(next);
+  return next;
+}

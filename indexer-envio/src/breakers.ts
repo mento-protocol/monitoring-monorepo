@@ -170,9 +170,9 @@ export async function ensureBreakerConfig(
 
 /** Eager bootstrap path: many feeds had their breaker config set BEFORE our
  * `start_block`, so no event ever fires post-start to trigger lazy hydration.
- * On the first MedianUpdated for a feed with zero BreakerConfig rows, enumerate
- * the BreakerBox's registered breakers via RPC and bootstrap a config row for
- * each one. Bounded by an in-memory cache so we attempt only once per
+ * On a feed's first oracle event, enumerate the BreakerBox's registered breakers
+ * via RPC and bootstrap a config row for each one that is missing. Bounded by
+ * an in-memory cache so we succeed only once per
  * (chainId, rateFeedID) per process — the cost is one extra
  * `BreakerBox.getBreakers()` call + a handful of `ensureBreakerConfig` calls
  * per feed, paid exactly once. Soft-capped with FIFO eviction so the cache
@@ -218,6 +218,27 @@ export async function bootstrapFeedBreakerConfigs(
   blockNumber: bigint,
   blockTimestamp: bigint,
 ): Promise<boolean> {
+  return bootstrapFeedBreakers({
+    context,
+    chainId,
+    rateFeedID,
+    blockNumber,
+    blockTimestamp,
+    feedStateBlock: blockNumber,
+  });
+}
+
+async function bootstrapFeedBreakers(args: {
+  context: EvmOnEventContext;
+  chainId: number;
+  rateFeedID: string;
+  blockNumber: bigint;
+  blockTimestamp: bigint;
+  /** Block to read the per-feed state at. The breaker list and defaults always
+   * come from `blockNumber`. */
+  feedStateBlock: bigint;
+}): Promise<boolean> {
+  const { context, chainId, rateFeedID, blockNumber, blockTimestamp } = args;
   const cacheKey = `${chainId}:${rateFeedID.toLowerCase()}`;
   if (_bootstrapAttempted.has(cacheKey)) return true;
   // Skip retry while inside the negative-cache TTL window.
@@ -270,7 +291,7 @@ export async function bootstrapFeedBreakerConfigs(
       chainId,
       breaker,
       rateFeedID,
-      blockNumber,
+      args.feedStateBlock,
     );
     if (!cfg) allSucceeded = false;
   }
@@ -363,46 +384,6 @@ export function effectiveThreshold(
  *     would corrupt the chart's verdict math),
  *   - VALUE_DELTA `referenceValue` is null (breaker not yet configured).
  */
-/**
- * Bootstrap (if BreakerBox events predate start_block) + resolve in one
- * call. Used by both OracleReported and MedianUpdated handlers — without
- * the conditional bootstrap, the very first event for a feed whose
- * `BreakerAdded` predates start_block resolves to null and persists null
- * historical-band fields forever after.
- */
-export async function bootstrapAndResolveBreakerSnapshotFields(args: {
-  context: EvmOnEventContext;
-  chainId: number;
-  rateFeedID: string;
-  blockNumber: bigint;
-  blockTimestamp: bigint;
-  knownConfigsLength: number;
-  poolsLength: number;
-}): Promise<{
-  breakerBaselineAtSnapshot: bigint;
-  breakerThresholdAtSnapshot: bigint;
-} | null> {
-  const {
-    context,
-    chainId,
-    rateFeedID,
-    blockNumber,
-    blockTimestamp,
-    knownConfigsLength,
-    poolsLength,
-  } = args;
-  if (knownConfigsLength === 0 && poolsLength > 0) {
-    await bootstrapFeedBreakerConfigs(
-      context,
-      chainId,
-      rateFeedID,
-      blockNumber,
-      blockTimestamp,
-    );
-  }
-  return resolveBreakerSnapshotFields(context, chainId, rateFeedID);
-}
-
 export async function resolveBreakerSnapshotFields(
   context: EvmOnEventContext,
   chainId: number,
@@ -780,8 +761,8 @@ export async function breakerTrippedOnFeedAssign(
  * rows from current on-chain state — which can be already-TRIPPED — but the
  * bootstrap never flows through a BreakerBox handler, so existing pools on the
  * feed keep `breakerTripped=false` until the next live transition. Call this
- * after such a bootstrap (gated on `shouldSync` = "configs were absent and at
- * least one pool references the feed") to recompute the halt once. No-op
+ * after such a bootstrap (gated on `shouldSync` = "the bootstrap added rows and
+ * at least one pool references the feed") to recompute the halt once. No-op
  * otherwise, so it's safe to call on every event; `syncPoolsBreakerHalt` itself
  * skips VirtualPools and only writes pools whose flag actually changes.
  *
@@ -990,16 +971,24 @@ export async function loadFeedDependencies(args: {
   // silently drop an already-tripped dependency's halt. Bounded + cached.
   let allHydrated = true;
   for (const dep of deps) {
-    if (
-      !(await bootstrapFeedBreakerConfigs(
-        context,
-        chainId,
-        dep,
-        blockNumber,
-        blockTimestamp,
-      ))
-    ) {
-      allHydrated = false;
+    const rowCount = () =>
+      context.BreakerConfig.getWhere({
+        chainId: { _eq: chainId },
+        rateFeedID: { _eq: dep },
+      }).then((rows) => rows.length);
+    const before = await rowCount();
+    const hydrated = await bootstrapFeedBreakerConfigs(
+      context,
+      chainId,
+      dep,
+      blockNumber,
+      blockTimestamp,
+    );
+    if (!hydrated) allHydrated = false;
+    // The caller re-syncs only the dependent's pools, and the dependency's own
+    // next event no longer sees these rows as new.
+    if ((await rowCount()) > before) {
+      await syncPoolsBreakerHalt(context, chainId, dep);
     }
   }
   if (allHydrated) {
@@ -1048,4 +1037,37 @@ export async function syncDependencyHaltOnColdStart(args: {
   if (loaded) {
     await syncPoolsBreakerHalt(args.context, args.chainId, args.rateFeedID);
   }
+}
+
+/** Give `rateFeedID` a BreakerConfig row for every registered breaker and
+ * return the feed's rows. Oracle events call this every time: the bootstrap is
+ * cached per feed once complete, and backs off after a failed read. Do not
+ * gate it on "the feed has no rows": an event for one breaker saves a row while
+ * the others, configured before start_block, are still missing.
+ * `added` tells the caller to recompute the halt: a new row can already be
+ * TRIPPED without any BreakerBox event in our range. */
+export async function hydrateFeedBreakerConfigs(args: {
+  context: EvmOnEventContext;
+  chainId: number;
+  rateFeedID: string;
+  blockNumber: bigint;
+  blockTimestamp: bigint;
+}): Promise<{ configs: BreakerConfig[]; added: boolean }> {
+  const { context, chainId, rateFeedID, blockNumber } = args;
+  const readConfigs = () =>
+    context.BreakerConfig.getWhere({
+      chainId: { _eq: chainId },
+      rateFeedID: { _eq: rateFeedID },
+    });
+  // Oracle events are the hottest path: skip the second read once complete.
+  if (_bootstrapAttempted.has(`${chainId}:${rateFeedID.toLowerCase()}`)) {
+    return { configs: await readConfigs(), added: false };
+  }
+  const before = await readConfigs();
+  // Read the feed's state before this block: at its close the EMA already
+  // contains this block's median, which the MedianUpdated handler then blends
+  // in again.
+  await bootstrapFeedBreakers({ ...args, feedStateBlock: blockNumber - 1n });
+  const configs = await readConfigs();
+  return { configs, added: configs.length > before.length };
 }
