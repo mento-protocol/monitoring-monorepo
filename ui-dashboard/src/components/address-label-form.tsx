@@ -237,6 +237,8 @@ export function AddressLabelForm(props: Props) {
     isCustom: isCustomLabel(address),
   });
 
+  const hasExistingCustomEntry = initial !== undefined && !isContractRow;
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     const validationError = validateEntryForm({
@@ -272,8 +274,8 @@ export function AddressLabelForm(props: Props) {
         tags,
         notes: notes.trim() || undefined,
         isPublic,
-        // This form never showed what an existing entry holds.
-        createOnly: isNewAddress,
+        // Without a loaded entry the form cannot show what a save would drop.
+        createOnly: !hasExistingCustomEntry,
       });
       onSaved?.();
     } catch (err) {
@@ -305,8 +307,6 @@ export function AddressLabelForm(props: Props) {
       inFlightRef.current.deleting = false;
     }
   }
-
-  const hasExistingCustomEntry = initial !== undefined && !isContractRow;
 
   return (
     <form onSubmit={handleSave} noValidate>

@@ -175,8 +175,19 @@ describe("AddressLabelForm — adding a label for a labelled address", () => {
     );
   });
 
-  it("lets an edit replace the entry", async () => {
+  it("asks for a create-only save for a known address without a loaded entry", async () => {
     render({ address: VALID_ADDR });
+    setInputValue("al-name", "New name");
+    await submit();
+    expect(mockUpsertEntry.mock.calls[0]?.[1].createOnly).toBe(true);
+  });
+
+  it("lets an edit replace the entry", async () => {
+    mockIsCustom.mockReturnValue(true);
+    render({
+      address: VALID_ADDR,
+      initial: { name: "Old", tags: [], updatedAt: "2026-01-01T00:00:00Z" },
+    });
     setInputValue("al-name", "New name");
     await submit();
     expect(mockUpsertEntry.mock.calls[0]?.[1].createOnly).toBe(false);
