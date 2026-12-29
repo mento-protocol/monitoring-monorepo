@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
 import * as claudeReview from "./pr-feedback-state-claude.mjs";
+import {
+  isCodexLogin,
+  isReviewBotLogin,
+} from "./pr-ready-state-review-signals.mjs";
 
 const FINDING_EXCERPT_LENGTH = 240;
 const FAILURE_TERM = /\b(?:error|errors|fail|fails|failed|failure|failures)\b/i;
@@ -40,15 +44,27 @@ function commentTimestamp(comment) {
   return Date.parse(comment.updatedAt ?? comment.createdAt ?? "");
 }
 
-function referencedCommitShas(comment) {
-  const body = String(comment.body ?? "");
-  const patterns = [
-    /\bcommit(?:\s+sha|sha|_sha|id|_id)?["':=\s-]+([0-9a-f]{40})\b/gi,
-    /\/(?:blob|commit|commits|tree)\/([0-9a-f]{40})\b/gi,
-  ];
-  return patterns.flatMap((pattern) =>
-    Array.from(body.matchAll(pattern), ([, sha]) => sha.toLowerCase()),
-  );
+// The commits a comment says it reviewed: a line that holds only
+// "Reviewed commit <sha>" (Codex abbreviates the SHA), or the entries of Codex's state
+// marker. A commit that a finding only links to or mentions says nothing about
+// which head the review is for.
+const REVIEWED_COMMIT_LINE =
+  /^ {0,3}[*_]*reviewed[ \t]+(?:for\s+)?commit[:*`\s]+([0-9a-f]{7,40})[`*_.]*\s*$/gim;
+// Fenced code, up to the end of the text when it is never closed.
+const FENCED_CODE =
+  /^ {0,3}(`{3,}|~{3,})[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gm;
+const CODEX_STATE_MARKER = /^<!--\s*codex-review-state:v\d+\s.*?-->/gms;
+const MARKER_COMMIT = /"commit_sha"\s*:\s*"([0-9a-f]{40})"/gi;
+
+function reviewedCommitShas(comment) {
+  const body = String(comment.body ?? "").replace(FENCED_CODE, "");
+  const markers = isCodexLogin(comment.author)
+    ? (body.match(CODEX_STATE_MARKER) ?? []).join("\n")
+    : "";
+  return [
+    ...body.matchAll(REVIEWED_COMMIT_LINE),
+    ...markers.matchAll(MARKER_COMMIT),
+  ].map(([, sha]) => sha.toLowerCase());
 }
 
 function isCurrentHeadComment(comment, pr) {
@@ -56,9 +72,9 @@ function isCurrentHeadComment(comment, pr) {
   const reviewCommitSha = String(comment.commitOid ?? "").toLowerCase();
   if (headSha && reviewCommitSha) return reviewCommitSha === headSha;
 
-  const commitShas = referencedCommitShas(comment);
+  const commitShas = reviewedCommitShas(comment);
   if (headSha && commitShas.length > 0) {
-    return commitShas.includes(headSha);
+    return commitShas.some((sha) => headSha.startsWith(sha));
   }
 
   const headTimestamp = Date.parse(pr?.headUpdatedAt ?? "");
@@ -67,14 +83,6 @@ function isCurrentHeadComment(comment, pr) {
   return Number.isFinite(timestamp) && timestamp >= headTimestamp;
 }
 
-function isReviewBotComment(comment) {
-  return [
-    "chatgpt-codex-connector",
-    "chatgpt-codex-connector[bot]",
-    "claude",
-    "claude[bot]",
-  ].includes(String(comment.author ?? "").toLowerCase());
-}
 function hasUnnegatedFailure(value) {
   const scrubbed = String(value ?? "").replace(NEGATED_FAILURE, "");
   return FAILURE_TERM.test(scrubbed);
@@ -159,7 +167,7 @@ function isExplicitlyCleanClaudeReview(comment, pr) {
   );
 }
 function isActionableReviewBotComment(comment, pr) {
-  if (!isReviewBotComment(comment)) return false;
+  if (!isReviewBotLogin(comment.author)) return false;
   if (
     claudeReview.matchesCleanReviewCompatibilityRegistry(
       comment,
@@ -478,6 +486,7 @@ export function summarizeFeedbackState(readyState) {
   const topLevelBotComments = readyState.topLevelBotComments ?? [];
   const blockingTopLevelBotComments = topLevelBotComments.filter(
     (comment) =>
+      comment.state !== "DISMISSED" &&
       isCurrentHeadComment(comment, readyState.pr) &&
       isActionableReviewBotComment(comment, readyState.pr),
   );

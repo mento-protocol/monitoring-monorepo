@@ -12,7 +12,10 @@ import {
   parseFeedbackArgs,
   renderFeedbackState,
 } from "./pr-feedback-state.mjs";
-import { summarizeReadyState } from "./pr-ready-state-core.mjs";
+import {
+  findTopLevelBotReviewComments,
+  summarizeReadyState,
+} from "./pr-ready-state-core.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -936,6 +939,90 @@ test("does not block on bot comments tied to another head commit", () => {
   assertEqual(summary.ready, true);
   assertEqual(summary.counts.blockingTopLevelBotComments, 0);
   assertEqual(summary.counts.topLevelBotComments, 1);
+});
+
+test("blocks on a finding that only links to or names another commit", () => {
+  const head = "b".repeat(40);
+  const other = "a".repeat(40);
+  const blockingCount = (text, comment = {}) =>
+    summarizeFeedbackState({
+      ...readyState,
+      pr: {
+        ...readyState.pr,
+        headRefOid: head,
+        headUpdatedAt: "2026-06-05T16:30:00Z",
+      },
+      required: { ready: true, blockers: [] },
+      unresolvedReviewThreads: [],
+      unrepliedRootReviewComments: [],
+      topLevelBotComments: [
+        {
+          id: 456,
+          author: "claude[bot]",
+          updatedAt: "2026-06-05T16:31:00Z",
+          body: `[P1] Auth bypass\n${text}`,
+          ...comment,
+        },
+      ],
+    }).counts.blockingTopLevelBotComments;
+
+  const repo = "https://github.com/mento-protocol/monitoring-monorepo";
+  assertEqual(blockingCount(`See ${repo}/blob/${other}/src/a.ts#L1`), 1);
+  assertEqual(blockingCount(`Introduced in commit ${other}.`), 1);
+  assertEqual(blockingCount(`\`{"commit_sha": "${other}"}\` is accepted`), 1);
+  assertEqual(
+    blockingCount(`Broken since the last reviewed commit ${other}`),
+    1,
+  );
+  const quoted = `Reviewed commit ${other.slice(0, 7)}`;
+  assertEqual(blockingCount(`> ${quoted}`), 1, "block quote");
+  assertEqual(blockingCount(`${quoted} still permits this`), 1, "prose");
+  assertEqual(blockingCount(`\`\`\`text\n${quoted}\n\`\`\``), 1, "fence");
+  assertEqual(blockingCount(`~~~\n${quoted}`), 1, "open fence");
+  assertEqual(
+    blockingCount(`\`\`\`\`md\n\`\`\`\n${quoted}\n\`\`\`\n\`\`\`\``),
+    1,
+    "fence inside a longer fence",
+  );
+  assertEqual(
+    blockingCount(`\`\`\`\ncode\n\`\`\`\n${quoted}`),
+    0,
+    "statement after a fence",
+  );
+  const codex = { author: "chatgpt-codex-connector[bot]" };
+  const marker = (code, security) =>
+    `<!-- codex-review-state:v1 {"code_review":{"commit_sha":"${code}"},"security_review":{"commit_sha":"${security}"}} -->`;
+  assertEqual(blockingCount(marker(other, other)), 1, "marker not by Codex");
+  assertEqual(blockingCount(marker(other, head), codex), 1, "second entry");
+
+  // Statements about the reviewed commit still date the comment.
+  assertEqual(blockingCount(`Reviewed for commit ${other}.`), 0);
+  assertEqual(
+    blockingCount(`**Reviewed commit:** \`${other.slice(0, 10)}\``, codex),
+    0,
+  );
+  assertEqual(
+    blockingCount(`**Reviewed commit:** \`${head.slice(0, 10)}\``, codex),
+    1,
+  );
+  assertEqual(blockingCount(marker(other, other), codex), 0);
+
+  const review = { commitOid: head };
+  assertEqual(blockingCount("", { ...review, state: "COMMENTED" }), 1);
+  assertEqual(blockingCount("", { ...review, state: "DISMISSED" }), 0);
+});
+
+test("reads a review body whose author gh returns without a bot marker", () => {
+  const comments = findTopLevelBotReviewComments([
+    {
+      id: "R_1",
+      author: { login: "chatgpt-codex-connector" },
+      body: "[P1] Auth bypass",
+      commit: { oid: "b".repeat(40) },
+    },
+    { id: "R_2", author: { login: "octocat" }, body: "[P1] From a person" },
+  ]);
+  assertEqual(comments.map((comment) => comment.id).join(), "R_1");
 });
 
 test("does not treat contract-shaped hex tokens as commit references", () => {

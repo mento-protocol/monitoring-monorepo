@@ -87,10 +87,12 @@ assert.equal(
 
 assert.deepEqual(
   summarizeJobs([
-    { id: 1, started_at: null },
-    { id: 2, started_at: "2026-07-07T10:35:00Z" },
+    // GitHub fills started_at on a job that still waits for a runner.
+    { id: 1, status: "queued", started_at: "2026-07-07T10:35:00Z" },
+    { id: 2, status: "in_progress", started_at: "2026-07-07T10:35:00Z" },
+    { id: 3, status: "completed", started_at: "2026-07-07T10:35:00Z" },
   ]),
-  { total: 2, started: 1 },
+  { total: 3, started: 2 },
 );
 
 const runsByWorkflow = new Map([
@@ -111,13 +113,21 @@ const runsByWorkflow = new Map([
         status: "waiting",
         created_at: "2026-07-07T09:00:00Z",
       },
+      {
+        // An old run that someone re-ran a moment ago is not stuck.
+        ...staleQueuedRun,
+        id: 104,
+        run_number: 45,
+        run_started_at: "2026-07-07T11:59:00Z",
+      },
     ],
   ],
 ]);
 const jobsByRun = new Map([
   [101, []],
   [102, []],
-  [103, [{ id: 1, started_at: "2026-07-07T09:05:00Z" }]],
+  [104, []],
+  [103, [{ id: 1, status: "in_progress", started_at: "2026-07-07T09:05:00Z" }]],
 ]);
 
 const stalledRuns = classifyStalledRuns({

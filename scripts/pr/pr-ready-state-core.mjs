@@ -3,6 +3,7 @@ import {
   classifyCodexReviewSignal,
   hasCodexApprovalReaction,
   hasCodexInFlightReaction,
+  isBotAuthor,
   parseTimestamp,
 } from "./pr-ready-state-review-signals.mjs";
 import {
@@ -269,11 +270,7 @@ function summarizeRootReviewComments(
 
 export function findTopLevelBotComments(issueComments = []) {
   return issueComments
-    .filter((comment) => {
-      const user = comment.user ?? {};
-      const login = user.login ?? "";
-      return user.type === "Bot" || login.endsWith("[bot]");
-    })
+    .filter((comment) => isBotAuthor(comment.user))
     .map((comment) => ({
       id: comment.id,
       author: comment.user?.login ?? null,
@@ -286,14 +283,10 @@ export function findTopLevelBotComments(issueComments = []) {
 
 export function findTopLevelBotReviewComments(reviews = []) {
   return reviews
-    .filter((review) => {
-      const author = review.author ?? {};
-      const login = author.login ?? "";
-      return (
-        (author.type === "Bot" || login.endsWith("[bot]")) &&
-        String(review.body ?? "").trim() !== ""
-      );
-    })
+    .filter(
+      (review) =>
+        isBotAuthor(review.author) && String(review.body ?? "").trim() !== "",
+    )
     .map((review) => ({
       id: review.id ?? null,
       author: review.author?.login ?? null,
