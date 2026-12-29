@@ -208,7 +208,7 @@ the daily `Integration Probes` workflow fails for any pool, VirtualPools
 included. Check by hand with:
 
 ```bash
-NEXT_PUBLIC_HASURA_URL=<endpoint> pnpm check:pool-rate-feeds
+NEXT_PUBLIC_HASURA_URL=<endpoint> pnpm --filter @mento-protocol/indexer-envio check:pool-rate-feeds
 ```
 
 Monad and Polygon need no step: all their feeds are fetched.

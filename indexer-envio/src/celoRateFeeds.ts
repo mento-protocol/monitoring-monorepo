@@ -5,8 +5,8 @@ import celoRateFeeds from "../config/celo-rate-feeds.json" with { type: "json" }
  * limit, so the two high-volume events subscribe only to the listed feeds: the
  * filter becomes part of the log query and skipped events are never fetched.
  *
- * A pool on an unlisted feed gets no oracle updates. `pnpm check:pool-rate-feeds`
- * compares the list with the live pools; README.md § "Adding a Celo pool" has
+ * A pool on an unlisted feed gets no oracle updates. The `check:pool-rate-feeds`
+ * package script compares the list with the live pools; README.md § "Adding a Celo pool" has
  * the steps. Other chains have no unused feeds and stay unfiltered. */
 const CELO_CHAIN_ID = 42220;
 

@@ -24,6 +24,7 @@ pnpm install
 pnpm indexer:codegen              # Generate schema types
 pnpm indexer:dev                  # Start mainnet indexer
 pnpm --filter @mento-protocol/indexer-envio indexer:reserve-yield:test    # Codegen mainnet config, test sUSDS/stETH, restore mainnet codegen
+pnpm --filter @mento-protocol/indexer-envio check:pool-rate-feeds         # Every live Celo pool has an indexed rate feed; needs NEXT_PUBLIC_HASURA_URL
 pnpm indexer:mutation:canary       # Harness canary: 100% or the mutation harness is broken; run it first
 pnpm indexer:mutation              # Targeted StrykerJS baseline for indexer pure logic
 pnpm deploy:indexer                # Push HEAD to envio branch and trigger hosted reindex
