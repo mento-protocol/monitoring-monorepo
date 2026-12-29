@@ -12,10 +12,13 @@
 # `Deviation Breach` and `Rebalancer Stale` use `KeepLast` instead. Their open
 # alerts describe a pool that stays out of range for days, and with `OK` any
 # data gap longer than the recovery hold closed them as if the pool had
-# recovered. `KeepLast` freezes the rule for the length of the gap: an open alert
-# stays open and `Metrics Bridge Not Reporting` reports the outage itself. It is
-# only safe while every query of the rule returns a series for a healthy pool.
-# Otherwise "all pools are fine" reads as NoData too and the alert never closes.
+# recovered. With `KeepLast` a firing alert keeps firing for the whole gap and
+# `Metrics Bridge Not Reporting` reports the outage itself. Two states are not
+# held: a pending alert still fires once its `for` has passed, and an alert
+# already in its recovery hold still resolves when the hold ends.
+# `KeepLast` is only safe while every query of the rule returns a series for a
+# healthy pool. Otherwise "all pools are fine" reads as NoData too and the alert
+# never closes.
 #
 # ALERT THRESHOLD MIRRORS — the bare `1.05` (deviation alert line), `0.2` (pool
 # depletion critical side share) and `0.1` (pool depletion page side share)
@@ -501,7 +504,7 @@ resource "grafana_rule_group" "fpmms_deviation" {
   # KPI 2 warn: more than 5% past the rebalance boundary, sustained for
   # > 15 min. The 15m hold smooths weekend flicker on FX pools.
   #
-  # A gap that empties a whole query holds the alert for as long as it lasts
+  # A gap that empties a whole query holds a firing alert for as long as it lasts
   # (`KeepLast`, see the file header). `keep_firing_for = "30m"` covers a ratio
   # that dips under the line and comes back. Without it one breach posted as
   # several. A pool that genuinely recovers still resolves,
@@ -638,7 +641,9 @@ resource "grafana_rule_group" "fpmms_deviation" {
   # series it keeps firing for its 30m hold. Starting this fallback's pending
   # period at the same moment with 15m would post a second alert for the same
   # breach into the same notification group. 45m = the 30m hold + the usual 15m
-  # dwell, so the fallback only fires once the held instance has resolved.
+  # dwell, so the fallback only fires once the held instance has resolved. Only
+  # if every pool loses its ratio at once does `KeepLast` hold the first alert
+  # too; both then stay open in the same notification group.
   rule {
     name           = "Deviation Breach (anchored)"
     condition      = "threshold"
@@ -1202,11 +1207,12 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
     # A rebalancer that acts once and stalls again flips this rule in and out of
     # Alerting, and each flip re-notifies #alerts-critical. Hold the incident
     # open for an hour so one stalled rebalancer reads as one incident.
-    # A pool that disappears from the data while others still report takes
-    # Grafana's missing-series path, which bypasses `keep_firing_for` (ADR 0097).
-    # 60 evaluations of the 60s group interval give it the same hour.
+    # Every pool always has a value here, so a missing series means lost data: a
+    # pool that dropped out while others report, or failing queries. Both bypass
+    # `keep_firing_for` and `KeepLast` (ADR 0097). Hold the alert for a day (1440
+    # evaluations of 60s) before giving up on the series.
     keep_firing_for                 = "1h"
-    missing_series_evals_to_resolve = 60
+    missing_series_evals_to_resolve = 1440
     exec_err_state                  = "Error"
     no_data_state                   = "KeepLast"
 
@@ -1215,7 +1221,7 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
       # Neutral on purpose: the FX weekend gate also stops this alert, every
       # Friday 21:00 UTC, while the pool is still out of range.
       resolved_title   = "Rebalancer Alert Stopped"
-      resolved_summary = "The pool was rebalanced, its breach cleared, or the FX weekend paused this check."
+      resolved_summary = "The pool was rebalanced, its breach cleared, the FX weekend paused this check, or its data was missing for a day."
       last_rebalance   = "{{ if and $values.IdleAge $values.LastRebalancedAt (gt $values.LastRebalancedAt.Value 0.0) }}{{ humanizeDuration $values.IdleAge.Value }} ago{{ else if and $values.LastRebalancedAt (eq $values.LastRebalancedAt.Value 0.0) }}Never{{ end }}"
       root_cause       = local.deviation_rebalance_reason_annotation
     }

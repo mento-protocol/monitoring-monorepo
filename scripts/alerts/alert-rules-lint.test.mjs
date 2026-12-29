@@ -2385,8 +2385,8 @@ test("open pool alerts survive a data gap and still close on recovery", () => {
     );
   }
   assert(
-    /\bmissing_series_evals_to_resolve\s*=\s*60\b/.test(stale),
-    "a vanished pool bypasses keep_firing_for, so the missing-series counter must hold the same hour",
+    /\bmissing_series_evals_to_resolve\s*=\s*1440\b/.test(stale),
+    "a vanished pool bypasses KeepLast, so the missing-series counter must hold it for a day",
   );
   assert(
     stale.includes(
@@ -2405,7 +2405,7 @@ test("open pool alerts survive a data gap and still close on recovery", () => {
   assert(balances.length === 5, "expected the five reserve-balance queries");
   for (const [, refId, expression] of balances) {
     assert(
-      /\) or on\(chain_id, pool_id, pair\) \(mento_pool_deviation_breach_start\{.*\} \* 0 - 1\)$/.test(
+      /\) or on\(chain_id, pool_id, pair\) \(mento_pool_deviation_breach_start \* 0 - 1\)$/.test(
         expression,
       ),
       `${refId} must fall back to -1 so an Aegis outage cannot blank the rule`,

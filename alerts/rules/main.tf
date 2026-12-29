@@ -270,14 +270,14 @@ locals {
   # with the peak still at or below 1.05; the `max_over_time` arm keeps that
   # breach covered when its ratio then goes dark. Past a day of missing ratio
   # only the peak arm remains.
+  deviation_warning_active_promql             = "(mento_pool_deviation_ratio unless (${local.fx_weekend_suppressed_deviation_ratio_promql}))"
+  deviation_warning_unavailable_active_promql = "((time() - mento_pool_deviation_breach_start) and on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start > 0) and on(chain_id, pool_id, pair) ((mento_pool_deviation_open_breach_peak_ratio > 1.05) or on(chain_id, pool_id, pair) (max_over_time(mento_pool_deviation_ratio[1d]) > 1.05)) unless on(chain_id, pool_id, pair) mento_pool_deviation_ratio) unless (${local.fx_weekend_suppressed_breach_start_promql})"
+
   # Breach age in seconds, 0 for a pool that is not in breach. Never empty while
   # the bridge reports: a `> 0` filter would return nothing whenever no pool is
   # in breach, and one empty query turns the whole rule NoData. Templates must
   # check for a value above 0 before they print it.
   deviation_breach_age_promql = "(time() - mento_pool_deviation_breach_start) * (mento_pool_deviation_breach_start > bool 0)"
-
-  deviation_warning_active_promql             = "(mento_pool_deviation_ratio unless (${local.fx_weekend_suppressed_deviation_ratio_promql}))"
-  deviation_warning_unavailable_active_promql = "((time() - mento_pool_deviation_breach_start) and on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start > 0) and on(chain_id, pool_id, pair) ((mento_pool_deviation_open_breach_peak_ratio > 1.05) or on(chain_id, pool_id, pair) (max_over_time(mento_pool_deviation_ratio[1d]) > 1.05)) unless on(chain_id, pool_id, pair) mento_pool_deviation_ratio) unless (${local.fx_weekend_suppressed_breach_start_promql})"
 
   # ── Pool depletion risk ───────────────────────────────────────────────────
   # What makes a pool critical is user impact, not deviation magnitude. An
@@ -723,9 +723,9 @@ locals {
       expr   = "mento_pool_reserve_share_token1 * 100"
     },
     # B must return one series per pool on every evaluation. Grafana treats any
-    # data query that comes back empty as NoData for the whole rule, and with
-    # `no_data_state = "OK"` that silently resolves (or never fires) the rules
-    # that carry B: Deviation Breach, Rebalancer Stale, Rebalance Ineffective.
+    # data query that comes back empty as NoData for the whole rule. That freezes
+    # Deviation Breach and Rebalancer Stale (`KeepLast`) and silences Rebalance
+    # Ineffective (`OK`).
     # A bare `mento_pool_rebalance_blocked > 0` is empty whenever no pool is
     # blocked, i.e. most of the time. The `or on(...)` arm fills unblocked pools
     # with 0 and no reason labels, so the reason template renders nothing for
@@ -742,7 +742,9 @@ locals {
     # from Aegis, a separate exporter, so without the fallback an Aegis outage
     # empties these queries and turns Deviation Breach and Rebalancer Stale
     # NoData while the pool data itself is intact (166 minutes on 2026-11-25).
-    # The reason template prints a balance only when it is >= 0.
+    # The fallback covers every pool, not only the query's own pair, so the
+    # query survives a pair that leaves the data. The reason template picks the
+    # balance by chain and pair and prints it only when it is >= 0.
     #
     # ResUSDC is chain-AGNOSTIC: USDC/USDm pools exist on Celo, Monad, and Polygon.
     # Both operands omit a chain pin so `label_replace(...) * on(chain_name)
@@ -751,26 +753,26 @@ locals {
     # (those tokens are Celo-only; Monad uses USDT0 / AUSD below).
     {
       ref_id = "ResUSDC"
-      expr   = "(label_replace(USDC_balanceOf{owner=\"Reserve\"}, \"chain_name\", \"$1\", \"chain\", \"(.*)\") * on(chain_name) group_left(chain_id, pool_id, pair, pool_address_short, block_explorer_url, job, instance) (mento_pool_deviation_ratio{pair=\"USDC/USDm\"} * 0 + 1)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start{pair=\"USDC/USDm\"} * 0 - 1)"
+      expr   = "(label_replace(USDC_balanceOf{owner=\"Reserve\"}, \"chain_name\", \"$1\", \"chain\", \"(.*)\") * on(chain_name) group_left(chain_id, pool_id, pair, pool_address_short, block_explorer_url, job, instance) (mento_pool_deviation_ratio{pair=\"USDC/USDm\"} * 0 + 1)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start * 0 - 1)"
     },
     {
       ref_id = "ResUSDT"
-      expr   = "(label_replace(USDT_balanceOf{owner=\"Reserve\", chain=\"celo\"}, \"chain_name\", \"$1\", \"chain\", \"(.*)\") * on(chain_name) group_left(chain_id, pool_id, pair, pool_address_short, block_explorer_url, job, instance) (mento_pool_deviation_ratio{chain_name=\"celo\", pair=\"USDT/USDm\"} * 0 + 1)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start{chain_name=\"celo\", pair=\"USDT/USDm\"} * 0 - 1)"
+      expr   = "(label_replace(USDT_balanceOf{owner=\"Reserve\", chain=\"celo\"}, \"chain_name\", \"$1\", \"chain\", \"(.*)\") * on(chain_name) group_left(chain_id, pool_id, pair, pool_address_short, block_explorer_url, job, instance) (mento_pool_deviation_ratio{chain_name=\"celo\", pair=\"USDT/USDm\"} * 0 + 1)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start * 0 - 1)"
     },
     {
       ref_id = "ResAxlUSDC"
-      expr   = "(label_replace(axlUSDC_balanceOf{owner=\"Reserve\", chain=\"celo\"}, \"chain_name\", \"$1\", \"chain\", \"(.*)\") * on(chain_name) group_left(chain_id, pool_id, pair, pool_address_short, block_explorer_url, job, instance) (mento_pool_deviation_ratio{chain_name=\"celo\", pair=\"axlUSDC/USDm\"} * 0 + 1)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start{chain_name=\"celo\", pair=\"axlUSDC/USDm\"} * 0 - 1)"
+      expr   = "(label_replace(axlUSDC_balanceOf{owner=\"Reserve\", chain=\"celo\"}, \"chain_name\", \"$1\", \"chain\", \"(.*)\") * on(chain_name) group_left(chain_id, pool_id, pair, pool_address_short, block_explorer_url, job, instance) (mento_pool_deviation_ratio{chain_name=\"celo\", pair=\"axlUSDC/USDm\"} * 0 + 1)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start * 0 - 1)"
     },
     # Monad reserve tokens (issue #707). USDT0/AUSD are Monad-only; both
     # operands pin chain="monad" for parity with the Celo-token queries above,
     # so a future same-named token on another chain can't silently fan out.
     {
       ref_id = "ResUSDT0"
-      expr   = "(label_replace(USDT0_balanceOf{owner=\"Reserve\", chain=\"monad\"}, \"chain_name\", \"$1\", \"chain\", \"(.*)\") * on(chain_name) group_left(chain_id, pool_id, pair, pool_address_short, block_explorer_url, job, instance) (mento_pool_deviation_ratio{chain_name=\"monad\", pair=\"USDT0/USDm\"} * 0 + 1)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start{chain_name=\"monad\", pair=\"USDT0/USDm\"} * 0 - 1)"
+      expr   = "(label_replace(USDT0_balanceOf{owner=\"Reserve\", chain=\"monad\"}, \"chain_name\", \"$1\", \"chain\", \"(.*)\") * on(chain_name) group_left(chain_id, pool_id, pair, pool_address_short, block_explorer_url, job, instance) (mento_pool_deviation_ratio{chain_name=\"monad\", pair=\"USDT0/USDm\"} * 0 + 1)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start * 0 - 1)"
     },
     {
       ref_id = "ResAUSD"
-      expr   = "(label_replace(AUSD_balanceOf{owner=\"Reserve\", chain=\"monad\"}, \"chain_name\", \"$1\", \"chain\", \"(.*)\") * on(chain_name) group_left(chain_id, pool_id, pair, pool_address_short, block_explorer_url, job, instance) (mento_pool_deviation_ratio{chain_name=\"monad\", pair=\"AUSD/USDm\"} * 0 + 1)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start{chain_name=\"monad\", pair=\"AUSD/USDm\"} * 0 - 1)"
+      expr   = "(label_replace(AUSD_balanceOf{owner=\"Reserve\", chain=\"monad\"}, \"chain_name\", \"$1\", \"chain\", \"(.*)\") * on(chain_name) group_left(chain_id, pool_id, pair, pool_address_short, block_explorer_url, job, instance) (mento_pool_deviation_ratio{chain_name=\"monad\", pair=\"AUSD/USDm\"} * 0 + 1)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start * 0 - 1)"
     },
   ]
 
