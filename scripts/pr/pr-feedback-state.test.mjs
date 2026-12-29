@@ -976,6 +976,7 @@ test("blocks on a finding that only links to or names another commit", () => {
   );
   const quoted = `Reviewed commit ${other.slice(0, 7)}`;
   assertEqual(blockingCount(`> ${quoted}`), 1, "block quote");
+  assertEqual(blockingCount(`${quoted} still permits this`), 1, "prose");
   assertEqual(blockingCount(`\`\`\`text\n${quoted}\n\`\`\``), 1, "fence");
   assertEqual(blockingCount(`~~~\n${quoted}`), 1, "open fence");
   assertEqual(

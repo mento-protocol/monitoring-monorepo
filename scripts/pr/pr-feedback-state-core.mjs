@@ -44,12 +44,12 @@ function commentTimestamp(comment) {
   return Date.parse(comment.updatedAt ?? comment.createdAt ?? "");
 }
 
-// The commits a comment says it reviewed: a line of its own that starts with
-// "Reviewed commit" (Codex abbreviates the SHA), or the entries of Codex's state
+// The commits a comment says it reviewed: a line that holds only
+// "Reviewed commit <sha>" (Codex abbreviates the SHA), or the entries of Codex's state
 // marker. A commit that a finding only links to or mentions says nothing about
 // which head the review is for.
 const REVIEWED_COMMIT_LINE =
-  /^ {0,3}[*_]*reviewed[ \t]+(?:for\s+)?commit[:*`\s]+([0-9a-f]{7,40})\b/gim;
+  /^ {0,3}[*_]*reviewed[ \t]+(?:for\s+)?commit[:*`\s]+([0-9a-f]{7,40})[`*_.]*\s*$/gim;
 // Fenced code, up to the end of the text when it is never closed.
 const FENCED_CODE =
   /^ {0,3}(`{3,}|~{3,})[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gm;
