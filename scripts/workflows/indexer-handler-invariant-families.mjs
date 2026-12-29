@@ -38,6 +38,7 @@ export const INDEXER_HANDLER_INVARIANT_FAMILIES = [
     route: true,
     exact: [
       "indexer-envio/config/aggregators.json",
+      "indexer-envio/config/celo-rate-feeds.json",
       "indexer-envio/config/deployment-namespaces.json",
       "indexer-envio/config/fx-calendar.json",
       "indexer-envio/config/nttAddresses.json",
@@ -234,6 +235,7 @@ export const INDEXER_HANDLER_INVARIANT_FAMILIES = [
       "indexer-envio/src/bridge.ts",
       "indexer-envio/src/breakers.ts",
       "indexer-envio/src/brokerTradingLimits.ts",
+      "indexer-envio/src/celoRateFeeds.ts",
       "indexer-envio/src/constants.ts",
       "indexer-envio/src/contractAddresses.ts",
       "indexer-envio/src/deviationBreach.ts",
@@ -305,6 +307,7 @@ export const INDEXER_HANDLER_INVARIANT_FAMILIES = [
       "indexer-envio/test/broker.test.ts",
       "indexer-envio/test/brokerTradingLimits.handler.test.ts",
       "indexer-envio/test/brokerTradingLimits.test.ts",
+      "indexer-envio/test/celoRateFeeds.test.ts",
       "indexer-envio/test/code-quality-invariants.test.ts",
       "indexer-envio/test/config-contracts.test.ts",
       "indexer-envio/test/crossChainNamespacing.test.ts",

@@ -1,5 +1,6 @@
 import type { EvmOnEventContext, OracleFeedState, Pool } from "envio";
 import { indexer } from "../indexer.js";
+import { oracleReportedWhere } from "../celoRateFeeds.js";
 import { asAddress, asBigInt } from "../helpers.js";
 import { updateHealthAccumulators } from "../healthScore.js";
 import {
@@ -368,7 +369,11 @@ async function updatePoolsAfterReportRemoval(args: {
 }
 
 indexer.onEvent(
-  { contract: "SortedOracles", event: "OracleReportRemoved" },
+  {
+    contract: "SortedOracles",
+    event: "OracleReportRemoved",
+    where: oracleReportedWhere,
+  },
   async ({ event, context }) => {
     const rateFeedID = asAddress(event.params.token);
     const blockNumber = asBigInt(event.block.number);

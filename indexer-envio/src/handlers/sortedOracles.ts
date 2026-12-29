@@ -4,6 +4,11 @@
 
 import type { EvmOnEventContext, OracleSnapshot, Pool } from "envio";
 import { indexer } from "../indexer.js";
+import {
+  medianUpdatedWhere,
+  oracleReportedWhere,
+  oracleReportsFetched,
+} from "../celoRateFeeds.js";
 import { eventId, asAddress, asBigInt, isVirtualPool } from "../helpers.js";
 import {
   computePriceDifference,
@@ -366,7 +371,11 @@ async function processOracleReportedPool(
 // ---------------------------------------------------------------------------
 
 indexer.onEvent(
-  { contract: "SortedOracles", event: "OracleReported" },
+  {
+    contract: "SortedOracles",
+    event: "OracleReported",
+    where: oracleReportedWhere,
+  },
   async ({ event, context }) => {
     const rateFeedID = asAddress(event.params.token);
     const blockNumber = asBigInt(event.block.number);
@@ -523,7 +532,11 @@ indexer.onEvent(
 // ---------------------------------------------------------------------------
 
 indexer.onEvent(
-  { contract: "SortedOracles", event: "MedianUpdated" },
+  {
+    contract: "SortedOracles",
+    event: "MedianUpdated",
+    where: medianUpdatedWhere,
+  },
   // eslint-disable-next-line max-lines-per-function -- Existing median handler coordinates pool fan-out and breaker mirrors.
   async ({ event, context }) => {
     const rateFeedID = asAddress(event.params.token);
@@ -534,7 +547,10 @@ indexer.onEvent(
     // both up front so neither's emptiness suppresses the other, and so a
     // single preload-phase pass warms both entity caches.
     const [poolIds, breakerConfigs] = await Promise.all([
-      getPoolsByFeed(context, event.chainId, rateFeedID),
+      // Without the feed's reports there is no feed state for a pool to use.
+      oracleReportsFetched(event.chainId, rateFeedID)
+        ? getPoolsByFeed(context, event.chainId, rateFeedID)
+        : [],
       getBreakerConfigsByFeed(context, event.chainId, rateFeedID),
     ]);
     // Preload phase: warm feed, pool, and breaker entities with no writes.

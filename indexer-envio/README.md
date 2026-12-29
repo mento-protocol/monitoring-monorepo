@@ -190,6 +190,30 @@ When a new `@mento-protocol/contracts` version is published:
    mirror parity tests under `test/` enforce equality. The Dependencies section
    of [`AGENTS.md`](AGENTS.md) owns the rule.
 
+### Adding a Celo pool
+
+On Celo the indexer fetches oracle reports, report removals and medians only for
+the rate feeds in [`config/celo-rate-feeds.json`](config/celo-rate-feeds.json). A
+pool on an unlisted feed is indexed but gets no oracle prices. Before the pool
+is deployed:
+
+1. Add its `referenceRateFeedID`, in lower case, to `poolFeeds`.
+2. If the BreakerBox makes that feed depend on another feed that no pool uses,
+   add the other feed to `breakerDependencyFeeds`.
+3. Deploy the indexer, run the check below against the new deployment's endpoint,
+   then promote it. A new feed applies from the start block, so this needs the
+   full resync that every deployment does.
+
+If the step is missed, the daily `Integration Probes` workflow fails. For an
+FPMM pool, "Oracle Contract Down" or "Oracle Not Usable" can fire earlier.
+Check by hand with:
+
+```bash
+NEXT_PUBLIC_HASURA_URL=<endpoint> pnpm --filter @mento-protocol/indexer-envio check:pool-rate-feeds
+```
+
+Monad and Polygon need no step: all their feeds are fetched.
+
 ### Performance Diagnostics
 
 Enable opt-in sync profiling when comparing local replays or a hosted debug

@@ -92,9 +92,10 @@ describe("Issue #1052 scenario gap-closing", () => {
       token: UNKNOWN_FEED,
       value: 1_000_000_000_000_000_000_000_000n,
       mockEventData: {
-        chainId: CHAIN_ID,
+        // Monad: on Celo the subscription skips this feed (celoRateFeeds.test.ts).
+        chainId: 143,
         logIndex: 0,
-        srcAddress: "0xefb84935239dacdecf7c5ba76d8de40b077b7b33",
+        srcAddress: "0x6f92c745346057a61b259579256159458a0a6a92",
         block: { number: 100, timestamp: 1_700_000_500 },
       },
     });

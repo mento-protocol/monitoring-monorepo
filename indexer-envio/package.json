@@ -22,6 +22,7 @@
     "generate:ntt-addresses": "node ./scripts/generateNttAddresses.mjs",
     "generate:abis": "node ./scripts/generateAbis.mjs",
     "check:yaml-addresses": "node ./scripts/checkYamlAddresses.mjs",
+    "check:pool-rate-feeds": "node ./scripts/checkPoolRateFeeds.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:mutation": "stryker run",
