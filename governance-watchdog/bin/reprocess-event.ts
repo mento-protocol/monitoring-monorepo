@@ -294,18 +294,26 @@ async function fetchEventsByBlockHash(
   console.log(`📦 Found ${String(txCount)} transaction(s) in block`);
 
   const allEvents: QuicknodeEvent[] = [];
+  const failures: string[] = [];
 
   for (const tx of block.transactions) {
     try {
       const events = await fetchEventsByTxHash(tx);
       allEvents.push(...events);
     } catch (error: unknown) {
-      if (process.env.DEBUG) {
-        const errorMessage =
-          error instanceof Error ? error.message : String(error);
-        console.log(`⚠️  Error fetching events from tx ${tx}: ${errorMessage}`);
-      }
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      failures.push(`${tx}: ${errorMessage}`);
     }
+  }
+
+  // Stop before any notification goes out, so that a second run of the block
+  // does not send the others twice.
+  if (failures.length > 0) {
+    throw new Error(
+      `Could not read ${String(failures.length)} of ${String(txCount)} transaction(s), so nothing was sent. ` +
+        `Run the block again, or replay single transactions with --tx.\n${failures.join("\n")}`,
+    );
   }
 
   return allEvents;
