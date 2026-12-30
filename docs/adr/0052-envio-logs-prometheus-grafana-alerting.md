@@ -15,7 +15,8 @@ supersedes: ADR-0018
 # ADR 0052 — Envio logs diagnose; Prometheus and Grafana alert
 
 **Status:** Accepted (Jul 2026), in force. Supersedes
-[ADR 0018](0018-indexer-observability-loki.md).
+[ADR 0018](0018-indexer-observability-loki.md). The fresh-marker requirement for
+CDP SystemParams readiness is loosened by the amendment in this record.
 **Scope:** indexer-envio / metrics-bridge / alerts
 
 ## Context
@@ -76,6 +77,21 @@ transport.
   carries a `site=` field naming the guarded helper, because one event can
   reach more than one. It gets no
   alert rule for the same reason the families above get none.
+
+## Amendment — SystemParams warning bridges short data gaps
+
+[#2775](https://github.com/mento-protocol/monitoring-monorepo/pull/2775) loosens
+the fresh-marker requirement above for the `CDP System Parameters Not Loaded`
+warning. A sample still counts only under a marker younger than 90 seconds, but
+the rule now carries the last such sample for at most 6 minutes. The warning can
+therefore rest on a poll about 7.5 minutes old. Before, every gap closed a firing
+warning and restarted the 10-minute wait of a pending one; the query had 64 gaps
+of up to 5 minutes in the 90 days before this change. The carry is shorter than
+the wait, so one sighting before a long outage cannot fire.
+
+Grafana's `KeepLast` was rejected for this rule: it has no time limit, so a
+pending warning could fire on arbitrarily old data. The marker still owns CDP
+freshness, and poll errors and bridge liveness keep their separate rules.
 
 ## Alternatives considered
 

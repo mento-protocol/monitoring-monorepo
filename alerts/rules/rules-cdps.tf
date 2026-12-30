@@ -11,13 +11,37 @@
 # Routing: criticals → #alerts-critical (notify_critical_cdps); warnings →
 # #alerts-cdps (notify_warning_cdps). See contact-points.tf.
 #
-# no_data_state / exec_err_state = "OK" on every rule: a missing CDP gauge
-# (deploy-window rollout before the bridge ships, or a stale series after the
-# bridge restarts) must NOT page. The SystemParams rule also requires the
-# unlabeled `mento_cdp_last_successful_poll` marker to have a non-negative age
-# below 90 seconds. The marker advances only after a successful CDP query and
-# complete publication; it does not use the FPMM-owned bridge-last-poll gauge or poll
-# error labels. Bridge liveness and poll errors remain separate owners.
+# Missing data. A bridge restart leaves a gap of a minute or two. With a plain
+# `no_data_state = "OK"` that closed a firing alert and made a pending one wait
+# its whole `for` again, so each kind of rule bridges a short gap its own way:
+#
+#   - Shutdown, SP floor and SP thin use `KeepLast`. While the query returns
+#     nothing at all, a firing alert keeps firing without a time limit, and a
+#     pending one keeps its clock and fires once `for` has passed since the
+#     breach was first seen. So one sighting before an outage longer than `for`
+#     does fire. A healthy market stays Normal. If only one market's series
+#     disappears, Grafana closes that market's alert after its missing-series
+#     limit instead. `KeepLast` needs a query that returns a value for a healthy
+#     market: otherwise "all fine" reads as NoData and an alert never closes.
+#   - SystemParams carries its last value for 6 minutes in the query and keeps
+#     `OK`. A sample counts only under a fresh CDP publication (ADR 0052): the
+#     unlabeled `mento_cdp_last_successful_poll` marker must have a non-negative
+#     age below 90 seconds. So the alert can rest on a poll about 7.5 minutes
+#     old, then it closes. `KeepLast` would have no such limit. The marker
+#     advances only after a successful CDP query and complete publication; it
+#     does not use the FPMM-owned bridge-last-poll gauge or poll error labels.
+#   - Liquidations, redemptions and shortfall keep `OK`. Their `increase()`
+#     windows of 1h and 6h bridge a short gap by themselves, and once a whole
+#     window has no data the event is older than the alert claims.
+#
+# A long gap is reported elsewhere: `Metrics Bridge Not Reporting` when the
+# bridge or its scrape stops (every `mento_cdp_*` gauge comes from the same
+# process and scrape as its marker), `Metrics Bridge Poll Errors` when only the
+# CDP query or update keeps failing. Then the gauges keep their last value until
+# the bridge restarts. Nothing reports a successful CDP query without markets.
+#
+# `exec_err_state = "OK"` on every rule: a query that fails must not page here.
+# It still closes a firing alert and restarts a pending one.
 #
 # NOT covered here (deliberate): TCR / ICR rules. `LiquityInstance.tcrBps`,
 # `icrP1Bps`, and `icrFracBelowMcrBps` are hardcoded −1 sentinels in the
@@ -41,7 +65,7 @@ resource "grafana_rule_group" "cdps" {
     name           = "CDP System Shutdown"
     condition      = "threshold"
     for            = "1m"
-    no_data_state  = "OK"
+    no_data_state  = "KeepLast"
     exec_err_state = "OK"
 
     annotations = {
@@ -143,7 +167,10 @@ resource "grafana_rule_group" "cdps" {
       model = jsonencode({
         refId   = "metric"
         instant = true
-        expr    = "mento_cdp_system_params_loaded and on() ((time() - mento_cdp_last_successful_poll >= 0) and (time() - mento_cdp_last_successful_poll < 90))"
+        # The last value seen under a fresh marker, for at most 6 minutes: one more
+        # than the longest gap in 90 days, and less than `for`, so one sighting
+        # before a long outage cannot fire.
+        expr = "last_over_time((mento_cdp_system_params_loaded and on() ((time() - mento_cdp_last_successful_poll >= 0) and (time() - mento_cdp_last_successful_poll < 90)))[6m:30s])"
       })
     }
     data {
@@ -193,13 +220,15 @@ resource "grafana_rule_group" "cdps" {
   # `spHeadroom = spDeposits − MIN_BOLD_IN_SP` went negative: the SP is below
   # the on-chain governance floor, so liquidation-absorption capacity is
   # exhausted. The gauge is withheld until SystemParams is loaded (sentinel
-  # guard in the bridge), so a negative read is always a real breach. 15m
-  # dwell absorbs transient dips around the floor.
+  # guard in the bridge), so a negative read is always a real breach. While no
+  # market has loaded parameters this rule has no data and holds its state, and
+  # `CDP System Parameters Not Loaded` reports why. 15m dwell absorbs transient
+  # dips around the floor.
   rule {
     name           = "CDP Stability Pool Below Floor"
     condition      = "threshold"
     for            = "15m"
-    no_data_state  = "OK"
+    no_data_state  = "KeepLast"
     exec_err_state = "OK"
 
     annotations = {
@@ -276,7 +305,7 @@ resource "grafana_rule_group" "cdps" {
     name           = "CDP Stability Pool Thin"
     condition      = "threshold"
     for            = "30m"
-    no_data_state  = "OK"
+    no_data_state  = "KeepLast"
     exec_err_state = "OK"
 
     annotations = {

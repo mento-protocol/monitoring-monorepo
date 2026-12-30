@@ -14,13 +14,20 @@ templates for Mento monitoring.
 
 The CDP folder includes the `CDP System Parameters Not Loaded` warning. It
 fires when a joined CDP market row reports an incomplete SystemParams snapshot
-for 10 minutes and the unlabeled
-`mento_cdp_last_successful_poll` marker proves a successful CDP query and full
-publication within 90 seconds. `liquity.systemParams.deadContract` is one
+for 10 minutes. A sample counts only while the unlabeled
+`mento_cdp_last_successful_poll` marker, which proves a successful CDP query and
+full publication, is younger than 90 seconds. The rule carries the last such
+sample for at most 6 minutes, so a short data gap neither closes nor restarts
+the alert, and the alert can rest on a poll about 7.5 minutes old.
+`liquity.systemParams.deadContract` is one
 possible exact diagnostic cause; inspect the indexer logs for the cause. Query
 and update failures keep the prior CDP bundle while the marker ages. Metrics
 Bridge Poll Errors owns `cdp_query` and `cdp_update` failures, the CDP marker
 owns CDP freshness, and the bridge liveness rule owns a full bridge outage.
+
+The other three CDP state rules (`CDP System Shutdown`, `CDP Stability Pool
+Below Floor` and `CDP Stability Pool Thin`) use `KeepLast`: they hold their state
+while the query returns nothing, without a time limit.
 
 ## State
 

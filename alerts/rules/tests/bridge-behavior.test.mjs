@@ -12,8 +12,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-// CI installs promtool for this file only, so the other promtool test runs from
+// CI installs promtool for this file only, so the other promtool tests run from
 // here too.
+import "./cdp-alert-gaps.test.mjs";
 import "./chain-rebalance-stall.test.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
