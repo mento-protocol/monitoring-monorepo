@@ -31,6 +31,7 @@ function sources({
   evaluatorDepletionCritical = depletionCritical,
   evaluatorDepletionPage = depletionPage,
   bandFloor = depletionPage,
+  confirmedTolerance = tolerance,
   bannerAlertLine = alertLine,
   bannerDepletionCritical = depletionCritical,
   bannerDepletionPage = depletionPage,
@@ -47,6 +48,7 @@ export const POOL_DEPLETION_PAGE_SHARE = ${depletionPage};
 pool_min_reserve_value_share_promql = "min without(token_symbol) (mento_pool_reserve_value_share_token0 or mento_pool_reserve_value_share_token1)"
 pool_depletion_critical_active_promql = "(\${local.pool_min_reserve_value_share_promql}) >= ${bandFloor}"
 deviation_warning_unavailable_active_promql = "((time() - mento_pool_deviation_breach_start) and on(chain_id, pool_id, pair) ((mento_pool_deviation_open_breach_peak_ratio > ${anchoredAlertLine}) or on(chain_id, pool_id, pair) (max_over_time(mento_pool_deviation_ratio[1d]) > ${anchoredAlertLine})))"
+deviation_breach_confirmed_promql = "((mento_pool_deviation_breach_start > 0) unless on(chain_id, pool_id, pair) (max_over_time(mento_pool_deviation_ratio[1h]) <= ${confirmedTolerance}))"
 deviation_warning_resolved_summary_annotation = <<-EOT
 {{- if and (not $reason) $values.A (le $values.A.Value ${resolvedAlertLine}) -}}
 Pool is back under the ${annotationAlertPercent}% alert line.
@@ -105,6 +107,7 @@ test("passes when Terraform literals mirror shared-config thresholds", () => {
 
   assert.deepEqual(result.failures, []);
   assert.deepEqual(result.thresholds, {
+    tolerance: "1.01",
     alertLine: "1.05",
     depletionCritical: "0.2",
     depletionPage: "0.1",
@@ -131,12 +134,13 @@ test("fails when the shared-config alert line changes without Terraform updates"
   assert.match(result.failures.join("\n"), /threshold banner/);
 });
 
-test("ignores the tolerance ratio, which no Grafana evaluator reads", () => {
+test("fails when the tolerance line of the confirmed breach drifts", () => {
   const result = validateDeviationThresholdDrift(
-    sources({ tolerance: "1.02" }),
+    sources({ tolerance: "1.02", confirmedTolerance: "1.01" }),
   );
 
-  assert.deepEqual(result.failures, []);
+  assert.equal(result.failures.length, 1);
+  assert.match(result.failures.join("\n"), /confirmed breach/);
 });
 
 test("fails when the depletion critical share is not mirrored", () => {
@@ -265,6 +269,7 @@ test("scopes the band-floor check to its own local", () => {
 test("ignores commented threshold export statements", () => {
   const fixture = sources({ alertLine: "1.06", annotationAlertPercent: "6" });
   fixture[THRESHOLDS_PATH] = `// export const DEVIATION_CRITICAL_RATIO = 1.05;
+export const DEVIATION_TOLERANCE_RATIO = 1.01;
 export const DEVIATION_CRITICAL_RATIO = 1.06;
 export const POOL_DEPLETION_CRITICAL_SHARE = 0.2;
 export const POOL_DEPLETION_PAGE_SHARE = 0.1;
@@ -281,22 +286,12 @@ test("fails when a mirrored threshold export is missing", () => {
     () =>
       validateDeviationThresholdDrift({
         ...sources(),
-        [THRESHOLDS_PATH]: "export const DEVIATION_CRITICAL_RATIO = 1.05;",
+        [THRESHOLDS_PATH]: `export const DEVIATION_TOLERANCE_RATIO = 1.01;
+export const DEVIATION_CRITICAL_RATIO = 1.05;
+`,
       }),
     /missing numeric export POOL_DEPLETION_CRITICAL_SHARE/,
   );
-});
-
-test("does not require the tolerance ratio", () => {
-  const fixture = sources();
-  fixture[THRESHOLDS_PATH] = `export const DEVIATION_CRITICAL_RATIO = 1.05;
-export const POOL_DEPLETION_CRITICAL_SHARE = 0.2;
-export const POOL_DEPLETION_PAGE_SHARE = 0.1;
-`;
-
-  const result = validateDeviationThresholdDrift(fixture);
-
-  assert.deepEqual(result.failures, []);
 });
 
 test("fails when a Terraform consumer source is missing", () => {
@@ -305,7 +300,7 @@ test("fails when a Terraform consumer source is missing", () => {
 
   const result = validateDeviationThresholdDrift(incomplete);
 
-  assert.equal(result.failures.length, 5);
+  assert.equal(result.failures.length, 6);
   assert.match(
     result.failures.join("\n"),
     /alerts\/rules\/main\.tf: missing source/,

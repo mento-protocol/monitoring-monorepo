@@ -6,7 +6,9 @@
 # on the chain. The chain's wait is the longest of those. Consequences:
 #   - a chain whose pools are all in range has no wait, however long it is idle;
 #   - any rebalance on the chain sets the wait back to zero;
-#   - a pool that breaches after a quiet week starts at zero, not at a week.
+#   - a pool that breaches after a quiet week starts at zero, not at a week;
+#   - a pool back in range does not count, even if its breach marker stayed open
+#     (`deviation_breach_confirmed_promql` in main.tf).
 #
 # FX pools count trading time only. Their market is closed from Friday 21:00 to
 # Monday 00:00 UTC (`fx_weekend_gate_promql` plus the reopen grace hour in
@@ -35,7 +37,7 @@ locals {
   chain_rebalance_trading_seconds_format = "(floor((%s - 345600) / 604800) * 421200 + clamp_max((%s - 345600) %% 604800, 421200))"
 
   chain_rebalance_last_promql   = "max by (chain_id, chain_name) (mento_pool_last_rebalanced_at)"
-  chain_rebalance_needed_promql = "(mento_pool_deviation_breach_start > 0)"
+  chain_rebalance_needed_promql = local.deviation_breach_confirmed_promql
   # Per needy pool: the later of its breach start and the chain's last rebalance.
   chain_rebalance_wait_start_promql = format(
     "((%s > on(chain_id) group_left() max by (chain_id) (mento_pool_last_rebalanced_at)) or (%s * 0 + on(chain_id) group_left() max by (chain_id) (mento_pool_last_rebalanced_at)))",

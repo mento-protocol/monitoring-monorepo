@@ -279,6 +279,19 @@ locals {
   # check for a value above 0 before they print it.
   deviation_breach_age_promql = "(time() - mento_pool_deviation_breach_start) * (mento_pool_deviation_breach_start > bool 0)"
 
+  # Pools that need a rebalance now: the breach marker is open and the deviation
+  # confirms it. The marker alone is not enough, because the indexer can leave it
+  # open after the pool is back in range. 1.01 is the line at which the indexer
+  # opens a breach (`isInDeviationBreach` in indexer-envio/src/pool/health.ts).
+  #
+  # `unless ... <= 1.01`, not `and ... > 1.01`, so that a marker without any
+  # ratio still counts: lost deviation data must not silence a real breach. The
+  # hour of look-back keeps a pool in when its ratio dips below the line for
+  # less than that, or when a few samples are missing. It never delays an alert
+  # for a pool above the line; it only lets a pool whose marker stays open count
+  # for up to an hour after it came back into range.
+  deviation_breach_confirmed_promql = "((mento_pool_deviation_breach_start > 0) unless on(chain_id, pool_id, pair) (max_over_time(mento_pool_deviation_ratio[1h]) <= 1.01))"
+
   # ── Pool depletion risk ───────────────────────────────────────────────────
   # What makes a pool critical is user impact, not deviation magnitude. An
   # oracle-priced FPMM quotes the same price at 60/40 as at 50/50, so a wide
