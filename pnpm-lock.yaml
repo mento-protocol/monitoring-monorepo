@@ -87,8 +87,8 @@ overrides:
   uuid@<11.1.1: 11.1.1
   undici@>=7.23.0 <7.29.0: 7.29.0
   webpack@>=5.0.0 <5.104.1: 5.106.2
-  lighthouse>ws: 7.5.14
-  ws@>=8.0.0 <8.23.1: 8.23.1
+  lighthouse>ws: 7.5.16
+  ws@>=8.0.0 <8.23.4: 8.23.4
   undici@<6.29.1: 6.29.1
   undici@>=8.0.0 <8.12.2: ^8.12.2
   yaml@^2.0.0: ^2.8.3
@@ -7714,7 +7714,7 @@ packages:
   isows@1.0.7:
     resolution: {integrity: sha512-I1fSfDCZL5P0v33sVqeTDSpcstAg/N+wF5HS033mogOVIp4B+oHC7oOCsA3axAbBSGTJ8QubbNmnIRN/h8U7hg==}
     peerDependencies:
-      ws: 8.23.1
+      ws: 8.23.4
 
   istanbul-lib-coverage@3.2.2:
     resolution: {integrity: sha512-O8dpsF+r0WV/8MNRKfnmrtCWhuKjxrq2w+jpzBL5UZKTi2LeVWnWOmWRxFlesJONmc+wLAGvKQZEOanko0LFTg==}
@@ -10717,8 +10717,8 @@ packages:
     resolution: {integrity: sha512-+QU2zd6OTD8XWIJCbffaiQeH9U73qIqafo1x6V1snCWYGJf6cVE0cDR4D8xRzcEnfI21IFrUPzPGtcPf8AC+Rw==}
     engines: {node: ^14.17.0 || ^16.13.0 || >=18.0.0}
 
-  ws@7.5.14:
-    resolution: {integrity: sha512-u9Oi2nQ8SZnTUAf6spLLKF5TyqoG3Nbbrd4ai6Sjo4P24bycDewhQqtNMIg4bFpnpH/TD4qk4IuAVhT0HIIqug==}
+  ws@7.5.16:
+    resolution: {integrity: sha512-8CbXTtQSYrAg8TnuSFQ6ZDRN/hNd5hgzFIaB5M+qintUkMQdDJZ0tfKFUP7J4ZMpv4QKhSohzr+DJvxOJx75PQ==}
     engines: {node: '>=8.3.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -10729,8 +10729,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -18040,9 +18040,9 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  isows@1.0.7(ws@8.23.1):
+  isows@1.0.7(ws@8.23.4):
     dependencies:
-      ws: 8.23.1
+      ws: 8.23.4
 
   istanbul-lib-coverage@3.2.2: {}
 
@@ -18705,7 +18705,7 @@ snapshots:
       speedline-core: 1.4.3
       third-party-web: 0.26.7
       tldts-icann: 6.1.86
-      ws: 7.5.14
+      ws: 7.5.16
       yargs: 17.7.2
       yargs-parser: 21.1.1
     transitivePeerDependencies:
@@ -20051,7 +20051,7 @@ snapshots:
       devtools-protocol: 0.0.1696802
       typed-query-selector: 2.12.3
       webdriver-bidi-protocol: 1.0.1
-      ws: 8.23.1
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - proxy-agent
@@ -21493,9 +21493,9 @@ snapshots:
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(@typescript/typescript6@6.0.2)(zod@4.6.6)
-      isows: 1.0.7(ws@8.23.1)
+      isows: 1.0.7(ws@8.23.4)
       ox: 0.14.67(@typescript/typescript6@6.0.2)(zod@4.6.6)
-      ws: 8.23.1
+      ws: 8.23.4
     optionalDependencies:
       typescript: '@typescript/typescript6@6.0.2'
     transitivePeerDependencies:
@@ -21510,9 +21510,9 @@ snapshots:
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@6.0.3)(zod@4.6.7)
-      isows: 1.0.7(ws@8.23.1)
+      isows: 1.0.7(ws@8.23.4)
       ox: 0.14.67(typescript@6.0.3)(zod@4.6.7)
-      ws: 8.23.1
+      ws: 8.23.4
     optionalDependencies:
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -21809,9 +21809,9 @@ snapshots:
       imurmurhash: 0.1.4
       signal-exit: 4.1.0
 
-  ws@7.5.14: {}
+  ws@7.5.16: {}
 
-  ws@8.23.1: {}
+  ws@8.23.4: {}
 
   xdg-app-paths@5.5.1:
     dependencies:

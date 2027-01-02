@@ -68,8 +68,8 @@ overrides:
   # GHSA-587h-7wmj-h5pm, GHSA-p4f5-76q4-ffq7: patched 8.0/8.1 floor; retain the Vite 8 line.
   "vite@>=8.0.0 <8.1.7": 8.1.7
   # GHSA-96hv-2xvq-fx4p: 8.21.0 fixes fragment-driven memory exhaustion.
-  # GHSA-37g9-w4hg-h9qr: 8.23.0 is the patched 8.x floor.
-  ws@<8.23.1: 8.23.1
+  # GHSA-25qv-j4h4-x525 / GHSA-8862-65x6-997w: 8.23.4 is the patched 8.x floor.
+  ws@<8.23.4: 8.23.4
 
 # pnpm 11 records dependency build-script policy explicitly.
 allowBuilds:
