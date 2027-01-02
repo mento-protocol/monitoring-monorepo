@@ -22,20 +22,21 @@
 #
 # ALERT THRESHOLD MIRRORS — the bare `1.05` (deviation alert line), `0.2` (pool
 # depletion critical side share) and `0.1` (pool depletion page side share)
-# literals in this file, plus the depletion literal in main.tf, mirror the TS
-# canonical source at `shared-config/src/thresholds.ts`
+# literals in this file, plus the depletion and `1.01` literals in main.tf,
+# mirror the TS canonical source at `shared-config/src/thresholds.ts`
 # (`DEVIATION_CRITICAL_RATIO`, `POOL_DEPLETION_CRITICAL_SHARE`,
-# `POOL_DEPLETION_PAGE_SHARE`). HCL can't import TS, so any threshold change is
-# a coordinated edit across packages: bump the TS constants, then mirror them in
-# Terraform. `scripts/alerts/check-deviation-threshold-drift.mjs` enforces that
-# mirror.
+# `POOL_DEPLETION_PAGE_SHARE`, `DEVIATION_TOLERANCE_RATIO`). HCL can't import
+# TS, so any threshold change is a coordinated edit across packages: bump the TS
+# constants, then mirror them in Terraform.
+# `scripts/alerts/check-deviation-threshold-drift.mjs` enforces that mirror.
 #
 # The `Deviation Breach` warning fires at `DEVIATION_CRITICAL_RATIO` (5% past
 # the rebalance boundary), not at `DEVIATION_TOLERANCE_RATIO` (1%). A pool 1–5%
 # past its boundary costs a swapper nothing on an oracle-priced FPMM, and at 1%
 # the rule kept a channel full of pools that sat just past the line for weeks.
 # The 1% tolerance stays the indexer's breach anchor and the dashboard's
-# OK/WARN boundary; no Grafana threshold evaluator reads it any more.
+# OK/WARN boundary. Here it only confirms that an open breach marker is still
+# true, for the two rebalancer rules (`deviation_breach_confirmed_promql`).
 
 # ── Oracle liveness ──────────────────────────────────────────────────────────
 resource "grafana_rule_group" "fpmms_oracle" {
@@ -1240,7 +1241,7 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
     # No `last_rebalanced_at > 0` guard on purpose: a pool that has NEVER
     # been rebalanced while sitting in an active breach is the strongest
     # case of "rebalancer never acted" — exactly the KPI 4 critical we
-    # want to page on. The `breach_start > 0` + `breach > 1h` clauses
+    # want to page on. The confirmed-breach + `breach > 24h` clauses
     # already filter out healthy never-rebalanced pools, so the raw
     # `time() - 0` arithmetic can't false-fire on its own.
     data {
@@ -1256,7 +1257,8 @@ resource "grafana_rule_group" "fpmms_rebalancer" {
           "(%s unless (%s)) or on(chain_id, pool_id, pair) (mento_pool_deviation_breach_start * 0)",
           join(" and ", [
             "(time() - mento_pool_last_rebalanced_at)",
-            "(mento_pool_deviation_breach_start > 0)",
+            # Marker open and deviation still past the line, see main.tf.
+            local.deviation_breach_confirmed_promql,
             # 24h breach and 24h idle (Philip, 2026-11-19): a rebalancer
             # only pages once it has left a breached pool alone for a day.
             "((time() - mento_pool_deviation_breach_start) > 86400)",

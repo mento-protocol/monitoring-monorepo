@@ -24,7 +24,8 @@
 // HCL can't import TS exports, so any change to a mirrored constant must be
 // mirrored there manually; `scripts/alerts/check-deviation-threshold-drift.mjs`
 // enforces that mirror and names every site it checks.
-// `DEVIATION_TOLERANCE_RATIO` is not mirrored: no Grafana evaluator reads it.
+// `DEVIATION_TOLERANCE_RATIO` is mirrored once, in main.tf: the two rebalancer
+// rules use it to check that an open breach marker is still true.
 
 /**
  * OK/WARN boundary. A pool is considered "within tolerance" while

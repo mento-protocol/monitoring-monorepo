@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 // CI installs promtool for this file only, so the other promtool tests run from
 // here too.
+import "./breach-marker-ratio.test.mjs";
 import "./cdp-alert-gaps.test.mjs";
 import "./chain-rebalance-stall.test.mjs";
 

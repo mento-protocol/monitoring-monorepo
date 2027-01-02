@@ -9,11 +9,11 @@ const ALERTS_MAIN_PATH = "alerts/rules/main.tf";
 const FPMM_RULES_PATH = "alerts/rules/rules-fpmms.tf";
 
 // Only the constants Terraform actually mirrors. The `Deviation Breach`
-// warning fires at `DEVIATION_CRITICAL_RATIO` (the 5% alert line);
-// `DEVIATION_TOLERANCE_RATIO` (1%) is intentionally absent: it stays the
-// indexer's breach anchor and the dashboard's OK/WARN boundary, and no Grafana
-// threshold evaluator reads it.
+// warning fires at `DEVIATION_CRITICAL_RATIO` (the 5% alert line). The two
+// rebalancer rules use `DEVIATION_TOLERANCE_RATIO` (1%), the indexer's breach
+// anchor, to check that an open breach marker is still true.
 const THRESHOLD_EXPORTS = {
+  tolerance: "DEVIATION_TOLERANCE_RATIO",
   alertLine: "DEVIATION_CRITICAL_RATIO",
   depletionCritical: "POOL_DEPLETION_CRITICAL_SHARE",
   depletionPage: "POOL_DEPLETION_PAGE_SHARE",
@@ -209,6 +209,17 @@ function requiredChecks(thresholds) {
         ),
       pattern: new RegExp(
         `max_over_time\\(mento_pool_deviation_ratio\\[1d\\]\\)\\s*>\\s*${numberLiteral(thresholds.alertLine)}`,
+      ),
+    },
+    {
+      // A different line than the indexer's would drop real breaches or keep
+      // pools whose breach is over.
+      file: ALERTS_MAIN_PATH,
+      description: "confirmed breach gates its ratio on the tolerance line",
+      extract: (source) =>
+        extractQuotedLocal(source, "deviation_breach_confirmed_promql"),
+      pattern: new RegExp(
+        `max_over_time\\(mento_pool_deviation_ratio\\[1h\\]\\)\\s*<=\\s*${numberLiteral(thresholds.tolerance)}`,
       ),
     },
     {
