@@ -220,9 +220,10 @@ overrides:
   # GHSA-4cwx-7wf7-3272: 7.29.0 fixes private cache directive handling.
   "undici@>=7.23.0 <7.29.0": 7.29.0
   "webpack@>=5.0.0 <5.104.1": 5.106.2
-  # GHSA-37g9-w4hg-h9qr: patched floors 7.5.14 and 8.23.0.
-  "lighthouse>ws": 7.5.14
-  "ws@>=8.0.0 <8.23.1": 8.23.1
+  # GHSA-rx28-c24h-x234 / GHSA-w7p6-25gg-jppr / GHSA-25qv-j4h4-x525 /
+  # GHSA-8862-65x6-997w: patched floors 7.5.16 and 8.23.4.
+  "lighthouse>ws": 7.5.16
+  "ws@>=8.0.0 <8.23.4": 8.23.4
   # GHSA-8xcm-r25x-g524, GHSA-m8rv-5g2x-5cg5, GHSA-v3r7-h72x-cjcm.
   # GHSA-rfgv-xxqx-mfg5 / GHSA-xjj6-f33q-929c: patched 6.x floor.
   "undici@<6.29.1": 6.29.1
