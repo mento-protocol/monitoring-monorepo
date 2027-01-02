@@ -297,6 +297,7 @@ export const INDEXER_HANDLER_INVARIANT_FAMILIES = [
       "indexer-envio/test/aggregators.test.ts",
       "indexer-envio/test/biPoolManager.test.ts",
       "indexer-envio/test/blockFallback.test.ts",
+      "indexer-envio/test/breachCloseWithoutMedian.test.ts",
       "indexer-envio/test/breakerBootstrapBackoff.test.ts",
       "indexer-envio/test/breakerHaltSync.test.ts",
       "indexer-envio/test/breakerHandlers.test.ts",

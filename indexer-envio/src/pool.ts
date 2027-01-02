@@ -12,6 +12,8 @@ import {
 } from "./priceDifference.js";
 import { recordBreachTransition } from "./deviationBreach.js";
 import {
+  DEVIATION_TOLERANCE_DEN,
+  DEVIATION_TOLERANCE_NUM,
   computeHealthStatus,
   isNeverRebalance,
   nextDeviationBreachStartedAt,
@@ -501,7 +503,8 @@ function hasDeferredBreachClose(pool: Pool, blockTimestamp: bigint): boolean {
     pool.deviationBreachStartedAt > 0n &&
     pool.lastOracleSnapshotTimestamp === blockTimestamp &&
     sampledRatio >= 0 &&
-    sampledRatio <= 1.01
+    sampledRatio <=
+      Number(DEVIATION_TOLERANCE_NUM) / Number(DEVIATION_TOLERANCE_DEN)
   );
 }
 
