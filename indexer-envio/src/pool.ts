@@ -420,13 +420,14 @@ export const upsertPool = async ({
   // early-exit in `nextDeviationBreachStartedAt` is the evidence needed to
   // close the breach immediately.
   //
-  // A Swap / Mint / Burn on a pool without a usable median (Polygon EURm/EUROP
-  // has a hardcoded 1:1 feed) is not frozen either: the UpdateReserves before
-  // it stored the contract value and left the close to this event.
+  // EXCEPTION: when UpdateReserves left a close to this Swap / Mint / Burn. On
+  // a pool without a usable median (Polygon EURm/EUROP has a hardcoded 1:1
+  // feed) the event cannot recompute the value, but UpdateReserves just stored
+  // the one from the contract.
   const priceDifferenceTrustworthy =
     hasContractPriceDiff ||
     canRecompute ||
-    hasOpenBreachSampledAt(existing, blockTimestamp);
+    hasDeferredBreachClose(existing, blockTimestamp);
   const becameNeverRebalance = isNeverRebalance(next);
   const shouldCloseDegenerateBreach =
     degenerateReserves && existing.deviationBreachStartedAt > 0n;
@@ -489,12 +490,18 @@ export const upsertPool = async ({
   return final;
 };
 
-/** True when `pool` has an open breach and its stored `priceDifference` is the
- * value the contract reported at `blockTimestamp`, not an older one. */
-function hasOpenBreachSampledAt(pool: Pool, blockTimestamp: bigint): boolean {
+/** True when the breach is still open although the deviation sampled at
+ * `blockTimestamp` was in range: UpdateReserves defers the close to the event
+ * after it (see `nextDeviationBreachStartedAt`). The sampled ratio decides, not
+ * `priceDifference` against the current threshold, because the threshold can
+ * heal later in the same block without a new sample. */
+function hasDeferredBreachClose(pool: Pool, blockTimestamp: bigint): boolean {
+  const sampledRatio = Number(pool.lastDeviationRatio);
   return (
     pool.deviationBreachStartedAt > 0n &&
-    pool.lastOracleSnapshotTimestamp === blockTimestamp
+    pool.lastOracleSnapshotTimestamp === blockTimestamp &&
+    sampledRatio >= 0 &&
+    sampledRatio <= 1.01
   );
 }
 

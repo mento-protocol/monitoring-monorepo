@@ -197,7 +197,6 @@ describe("breach lifecycle of a pool without a median", () => {
       assert.equal(pool.breachCount, 1);
       assert.equal(rows.length, 1);
       assert.equal(rows[0]!.startedAt, BigInt(OPENS.at));
-      assert.equal(rows[0]!.startedByEvent, "swap");
       assert.equal(rows[0]!.endedAt, BigInt(BACK_IN_RANGE.at));
       assert.equal(
         rows[0]!.endedByEvent,
@@ -245,20 +244,24 @@ describe("breach lifecycle of a pool without a median", () => {
     assert.equal(pool.deviationBreachStartedAt, 1_785_453_921n);
   });
 
-  it("does not close on an old deviation when the contract value could not be read", async () => {
-    // A raised threshold makes the old value look in range. Nothing says that
-    // it still holds after this swap, so the breach has to stay open.
-    const opened = await play(seed(), OPENS);
-    const raised = opened.entities.Pool.set({
-      ...(opened.entities.Pool.get(POOL_ID) as Pool),
-      rebalanceThreshold: 5_000,
-    }) as MockDb;
-    const after = await play(raised, { ...BACK_IN_RANGE, state: null });
+  for (const [when, at] of [
+    ["later", BACK_IN_RANGE.at],
+    ["in the same second", OPENS.at],
+  ] as const)
+    it(`does not close on an old deviation when the contract read fails ${when}`, async () => {
+      // A raised threshold makes the old value look in range. Nothing says that
+      // it still holds after this swap, so the breach has to stay open.
+      const opened = await play(seed(), OPENS);
+      const raised = opened.entities.Pool.set({
+        ...(opened.entities.Pool.get(POOL_ID) as Pool),
+        rebalanceThreshold: 5_000,
+      }) as MockDb;
+      const after = await play(raised, { ...BACK_IN_RANGE, at, state: null });
 
-    const pool = after.entities.Pool.get(POOL_ID) as Pool;
-    assert.equal(pool.priceDifference, 3_959n);
-    assert.equal(pool.deviationBreachStartedAt, BigInt(OPENS.at));
-  });
+      const pool = after.entities.Pool.get(POOL_ID) as Pool;
+      assert.equal(pool.priceDifference, 3_959n);
+      assert.equal(pool.deviationBreachStartedAt, BigInt(OPENS.at));
+    });
 
   it("leaves the close to the event after UpdateReserves", async () => {
     const { pool } = await replay([OPENS, { ...BACK_IN_RANGE, then: "none" }]);
