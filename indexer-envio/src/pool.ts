@@ -12,6 +12,8 @@ import {
 } from "./priceDifference.js";
 import { recordBreachTransition } from "./deviationBreach.js";
 import {
+  DEVIATION_TOLERANCE_DEN,
+  DEVIATION_TOLERANCE_NUM,
   computeHealthStatus,
   isNeverRebalance,
   nextDeviationBreachStartedAt,
@@ -419,7 +421,15 @@ export const upsertPool = async ({
   // open, run the pipeline even with a frozen priceDifference. The degenerate
   // early-exit in `nextDeviationBreachStartedAt` is the evidence needed to
   // close the breach immediately.
-  const priceDifferenceTrustworthy = hasContractPriceDiff || canRecompute;
+  //
+  // EXCEPTION: when UpdateReserves left a close to this Swap / Mint / Burn. On
+  // a pool without a usable median (Polygon EURm/EUROP has a hardcoded 1:1
+  // feed) the event cannot recompute the value, but UpdateReserves just stored
+  // the one from the contract.
+  const priceDifferenceTrustworthy =
+    hasContractPriceDiff ||
+    canRecompute ||
+    hasDeferredBreachClose(existing, blockTimestamp);
   const becameNeverRebalance = isNeverRebalance(next);
   const shouldCloseDegenerateBreach =
     degenerateReserves && existing.deviationBreachStartedAt > 0n;
@@ -481,6 +491,22 @@ export const upsertPool = async ({
   context.Pool.set(final);
   return final;
 };
+
+/** True when the breach is still open although the deviation sampled at
+ * `blockTimestamp` was in range: UpdateReserves defers the close to the event
+ * after it (see `nextDeviationBreachStartedAt`). The sampled ratio decides, not
+ * `priceDifference` against the current threshold, because the threshold can
+ * heal later in the same block without a new sample. */
+function hasDeferredBreachClose(pool: Pool, blockTimestamp: bigint): boolean {
+  const sampledRatio = Number(pool.lastDeviationRatio);
+  return (
+    pool.deviationBreachStartedAt > 0n &&
+    pool.lastOracleSnapshotTimestamp === blockTimestamp &&
+    sampledRatio >= 0 &&
+    sampledRatio <=
+      Number(DEVIATION_TOLERANCE_NUM) / Number(DEVIATION_TOLERANCE_DEN)
+  );
+}
 
 function shouldSkipFrozenPriceBreachPipeline({
   priceDifferenceTrustworthy,
