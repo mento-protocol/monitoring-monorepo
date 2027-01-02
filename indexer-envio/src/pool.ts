@@ -419,7 +419,14 @@ export const upsertPool = async ({
   // open, run the pipeline even with a frozen priceDifference. The degenerate
   // early-exit in `nextDeviationBreachStartedAt` is the evidence needed to
   // close the breach immediately.
-  const priceDifferenceTrustworthy = hasContractPriceDiff || canRecompute;
+  //
+  // A Swap / Mint / Burn on a pool without a usable median (Polygon EURm/EUROP
+  // has a hardcoded 1:1 feed) is not frozen either: the UpdateReserves before
+  // it stored the contract value and left the close to this event.
+  const priceDifferenceTrustworthy =
+    hasContractPriceDiff ||
+    canRecompute ||
+    hasOpenBreachSampledAt(existing, blockTimestamp);
   const becameNeverRebalance = isNeverRebalance(next);
   const shouldCloseDegenerateBreach =
     degenerateReserves && existing.deviationBreachStartedAt > 0n;
@@ -481,6 +488,15 @@ export const upsertPool = async ({
   context.Pool.set(final);
   return final;
 };
+
+/** True when `pool` has an open breach and its stored `priceDifference` is the
+ * value the contract reported at `blockTimestamp`, not an older one. */
+function hasOpenBreachSampledAt(pool: Pool, blockTimestamp: bigint): boolean {
+  return (
+    pool.deviationBreachStartedAt > 0n &&
+    pool.lastOracleSnapshotTimestamp === blockTimestamp
+  );
+}
 
 function shouldSkipFrozenPriceBreachPipeline({
   priceDifferenceTrustworthy,
